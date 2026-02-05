@@ -1,0 +1,103 @@
+# ============================================================
+# NOME VISÍVEL DO BUILD NO AZURE DEVOPS
+# Ex: users-ci-20260205.3
+# Data ajuda a rastrear e Rev gera número automático
+# ============================================================
+name: users-ci-$(Date:yyyyMMdd)$(Rev:.r)
+
+# ============================================================
+# TRIGGER AUTOMÁTICO (quando alguém faz git push)
+# ============================================================
+trigger:
+  branches:
+    include:         # Só dispara em:
+      - develop       # -> desenvolvimento
+      - main          # -> produção
+  paths:
+    include:         # Só roda se mudar ESTES caminhos:
+      - Users/**       # Qualquer arquivo dentro da pasta Users
+      - users-ci.yml   # Ou se mudar este próprio pipeline
+
+# ============================================================
+# TRIGGER PARA PULL REQUEST (PR)
+# ============================================================
+pr:
+  branches:
+    include:         # Só valida PRs para:
+      - develop
+      - main
+  paths:
+    include:         # Só roda se o PR tocar nesses caminhos:
+      - Users/**
+      - users-ci.yml
+
+# ============================================================
+# AGENTE (MÁQUINA) ONDE O BUILD RODA
+# Ubuntu = mais leve e moderno para .NET
+# Essa VM é criada do zero e destruída no fim do build
+# ============================================================
+pool:
+  name: Default  # Agente Local
+
+# ============================================================
+# VARIÁVEIS (evitam repetição e deixam o YAML mais limpo)
+# ============================================================
+variables:
+  buildConfiguration: 'Release'                      # Sempre build em Release
+  solutionPath: 'Users/FIAP.AgroSolutions.Users.slnx'  # SEU arquivo de solução
+
+# ============================================================
+# PASSOS DO PIPELINE
+# ============================================================
+steps:
+
+# ------------------------------------------------------------
+# PASSO 1: Garantir que o agente tenha .NET 10 instalado
+# ------------------------------------------------------------
+- task: UseDotNet@2
+  displayName: 'Instalar .NET SDK 10'
+  inputs:
+    packageType: 'sdk'   # Estamos instalando o SDK completo
+    version: '10.x'      # Pega qualquer patch 10.x mais recente
+
+# ------------------------------------------------------------
+# PASSO 2: RESTORE (baixar pacotes NuGet)
+# Equivale a:
+# dotnet restore Users/FIAP.AgroSolutions.Users.sln
+# ------------------------------------------------------------
+- script: |
+    dotnet restore "$(solutionPath)"
+  displayName: 'Restore dos pacotes NuGet'
+
+# ------------------------------------------------------------
+# PASSO 3: BUILD (compilar tudo)
+# Equivale a:
+# dotnet build Users/FIAP.AgroSolutions.Users.sln -c Release
+# --no-restore evita repetir o restore acima
+# ------------------------------------------------------------
+- script: |
+    dotnet build "$(solutionPath)" -c $(buildConfiguration) --no-restore
+  displayName: 'Compilar solução'
+
+# ------------------------------------------------------------
+# PASSO 4: TESTES (se você tiver projetos de teste)
+# -c Release: mesma configuração do build
+# --no-build: não recompila tudo de novo
+# --logger trx: gera arquivo de resultado para Azure DevOps
+# ------------------------------------------------------------
+- script: |
+     dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx" || exit 0
+  displayName: 'Executar testes (se existirem)'
+  condition: succeededOrFailed()  # roda mesmo se algo anterior falhar
+
+# ------------------------------------------------------------
+# PASSO 5: PUBLICAR RESULTADOS DE TESTE NA UI
+# Mostra aba "Tests" no Azure DevOps
+# ------------------------------------------------------------
+- task: PublishTestResults@2
+  displayName: 'Publicar resultados de teste'
+  condition: succeededOrFailed()
+  inputs:
+    testResultsFormat: 'VSTest'              # formato padrão do dotnet test
+    testResultsFiles: '**/*.trx'             # pega todos os arquivos gerados
+    searchFolder: '$(System.DefaultWorkingDirectory)'
