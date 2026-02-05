@@ -37,7 +37,7 @@ pr:
 # Essa VM é criada do zero e destruída no fim do build
 # ============================================================
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: Default
 
 # ============================================================
 # VARIÁVEIS (evitam repetição e deixam o YAML mais limpo)
