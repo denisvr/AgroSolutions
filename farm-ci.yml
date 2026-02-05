@@ -16,7 +16,7 @@ trigger:
   paths:
     include:         # Só roda se mudar ESTES caminhos:
       - Farm/**       # Qualquer arquivo dentro da pasta Farm
-      - pipelines/farm-ci.yml   # Ou se mudar este próprio pipeline
+      - farm-ci.yml   # Ou se mudar este próprio pipeline
 
 # ============================================================
 # TRIGGER PARA PULL REQUEST (PR)
@@ -29,7 +29,7 @@ pr:
   paths:
     include:         # Só roda se o PR tocar nesses caminhos:
       - Farm/**
-      - pipelines/farm-ci.yml
+      - farm-ci.yml
 
 # ============================================================
 # AGENTE (MÁQUINA) ONDE O BUILD RODA
@@ -37,7 +37,7 @@ pr:
 # Essa VM é criada do zero e destruída no fim do build
 # ============================================================
 pool:
-  vmImage: Default
+  name: Default  # Agente Local
 
 # ============================================================
 # VARIÁVEIS (evitam repetição e deixam o YAML mais limpo)
