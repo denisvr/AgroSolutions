@@ -50,7 +50,12 @@ if (isDevelopment)
 
 var app = builder.Build();
 
-await DatabaseInitializer.EnsureDatabaseMigratedAsync(app.Services);
+var runMigrations = builder.Configuration.GetValue<bool>("RunMigrations");
+
+if (runMigrations)
+{
+    await DatabaseInitializer.EnsureDatabaseMigratedAsync(app.Services);
+}
 
 app.UseSwagger();
 app.UseSwaggerUI();

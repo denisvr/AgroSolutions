@@ -52,14 +52,19 @@ if (isDevelopment)
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<AlertsDbContext>();
-    await db.Database.MigrateAsync();
+var runMigrations = builder.Configuration.GetValue<bool>("RunMigrations");
 
-    if (app.Environment.IsDevelopment())
+if (runMigrations)
+{
+    using (var scope = app.Services.CreateScope())
     {
-        await RulesSeeder.SeedAsync(db);
+        var db = scope.ServiceProvider.GetRequiredService<AlertsDbContext>();
+        await db.Database.MigrateAsync();
+
+        if (app.Environment.IsDevelopment())
+        {
+            await RulesSeeder.SeedAsync(db);
+        }
     }
 }
 

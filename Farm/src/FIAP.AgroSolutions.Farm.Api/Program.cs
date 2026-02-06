@@ -69,9 +69,13 @@ if (isDevelopment)
 
 var app = builder.Build();
 
-using (var scope = app.Services.CreateScope())
+var runMigrations = builder.Configuration.GetValue<bool>("RunMigrations");
+
+if (runMigrations)
 {
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<FarmDbContext>();
+
     await db.Database.MigrateAsync();
 
     if (app.Environment.IsDevelopment())
