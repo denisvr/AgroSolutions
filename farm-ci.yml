@@ -10,46 +10,114 @@ name: farm-ci-$(Date:yyyyMMdd)$(Rev:.r)
 # ============================================================
 trigger:
   branches:
-    include:         # Só dispara em:
-      - develop       # -> desenvolvimento
-      - main          # -> produção
+    include:           # Só dispara em:
+      - develop        # -> desenvolvimento
+      - main           # -> produção
   paths:
-    include:         # Só roda se mudar ESTES caminhos:
-      - Farm/**       # Qualquer arquivo dentro da pasta Farm
-      - farm-ci.yml   # Ou se mudar este próprio pipeline
+    include:           # Só roda se mudar ESTES caminhos:
+      - Farm/**        # Qualquer arquivo dentro da pasta Farm
+      - farm-ci.yml    # Ou se mudar este próprio pipeline
 
 # ============================================================
 # TRIGGER PARA PULL REQUEST (PR)
 # ============================================================
 pr:
   branches:
-    include:         # Só valida PRs para:
+    include:           # Só valida PRs para:
       - develop
       - main
   paths:
-    include:         # Só roda se o PR tocar nesses caminhos:
+    include:           # Só roda se o PR tocar nesses caminhos:
       - Farm/**
       - farm-ci.yml
 
 # ============================================================
 # AGENTE (MÁQUINA) ONDE O BUILD RODA
-# Ubuntu = mais leve e moderno para .NET
-# Essa VM é criada do zero e destruída no fim do build
+# Você está usando um agente LOCAL (Windows).
 # ============================================================
 pool:
-  name: Default  # Agente Local
+  name: Default  # Agente Local (Windows)
 
 # ============================================================
 # VARIÁVEIS (evitam repetição e deixam o YAML mais limpo)
 # ============================================================
 variables:
-  buildConfiguration: 'Release'                      # Sempre build em Release
-  solutionPath: 'Farm/FIAP.AgroSolutions.Farm.slnx'  # SEU arquivo de solução
+  buildConfiguration: 'Release'                       # Sempre build em Release
+  solutionPath: 'Farm/FIAP.AgroSolutions.Farm.slnx'   # SEU arquivo de solução
+
+  # ----------------------------------------------------------
+  # DOCKER HUB (Build/Push de imagem)
+  # IMPORTANTE:
+  # - dockerHubServiceConnection: nome da Service Connection (Docker Registry) no Azure DevOps
+  # - dockerRepository: repo no Docker Hub (sem tag)
+  # ----------------------------------------------------------
+  dockerHubServiceConnection: 'sc-dockerhub-denisvr'
+  dockerRepository: 'denisvr/agro-farm'               # Seu repo no Docker Hub
+  dockerfilePath: 'Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile'                  # Ajuste se seu Dockerfile estiver em outro local
+  dockerBuildContext: 'Farm'                          # Pasta usada como contexto do docker build
+
+  # ----------------------------------------------------------
+  # AZURE CONTAINER APPS (Deploy)
+  # IMPORTANTE:
+  # - azureServiceConnection: nome da Service Connection (Azure RM) no Azure DevOps
+  # - Os valores DEV/PROD podem ser trocados conforme seus RGs reais
+  # ----------------------------------------------------------
+  azureServiceConnection: 'sc-agrosolutions-dev'
+
+  # DEV (branch develop)
+  azureDevResourceGroup: 'rg-agrosolutions-train-dev'
+  azureDevContainerAppName: 'agro-farm-dev'
+  azureDevEnvironmentName: 'cae-agrosolutions-dev'
+  azureLocation: 'spaincentral'                       # Usar o mesmo do seu Portal
+
+  # PROD (branch main) - placeholders
+  azureProdResourceGroup: 'rg-agrosolutions-train-prod'
+  azureProdContainerAppName: 'agro-farm-prod'
+  azureProdEnvironmentName: 'cae-agrosolutions-prod'
+
+  # Porta interna do container (a mesma que você configurou no Ingress)
+  containerPort: '8080'
 
 # ============================================================
 # PASSOS DO PIPELINE
 # ============================================================
 steps:
+
+# ------------------------------------------------------------
+# PASSO 0 (CORRIGIDO): Definir TAGS de imagem dinamicamente
+# Agora funciona para:
+# - develop -> dev + build-<id>
+# - main    -> latest + build-<id>
+# - PR      -> pr-<id> + build-<id>
+# Isso mantém seu padrão de tags (ambiente + rastreável)
+# ------------------------------------------------------------
+- task: PowerShell@2
+  displayName: 'Definir tags Docker por branch (inclui PR)'
+  inputs:
+    targetType: 'inline'
+    script: |
+      Write-Host "Branch atual: $env:BUILD_SOURCEBRANCHNAME"
+      Write-Host "BuildReason: $env:BUILD_REASON"
+      Write-Host "BuildId: $env:BUILD_BUILDID"
+
+      if ($env:BUILD_REASON -eq "PullRequest") {
+          $tag1 = "pr-$env:SYSTEM_PULLREQUEST_PULLREQUESTID"
+      }
+      elseif ($env:BUILD_SOURCEBRANCHNAME -eq "main") {
+          $tag1 = "latest"
+      }
+      else {
+          $tag1 = "dev"
+      }
+
+      $tag2 = "build-$env:BUILD_BUILDID"
+
+      Write-Host "Definindo tags:"
+      Write-Host "$tag1"
+      Write-Host "$tag2"
+
+      Write-Host "##vso[task.setvariable variable=imageTag1]$tag1"
+      Write-Host "##vso[task.setvariable variable=imageTag2]$tag2"
 
 # ------------------------------------------------------------
 # PASSO 1: Garantir que o agente tenha .NET 10 instalado
@@ -84,11 +152,14 @@ steps:
 # -c Release: mesma configuração do build
 # --no-build: não recompila tudo de novo
 # --logger trx: gera arquivo de resultado para Azure DevOps
+# Observação:
+# - Sem "|| exit 0" para evitar problemas no Windows.
+# - condition abaixo garante que os resultados sejam publicados mesmo se falhar.
 # ------------------------------------------------------------
 - script: |
-     dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx" || exit 0
+    dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx"
   displayName: 'Executar testes (se existirem)'
-  condition: succeededOrFailed()  # roda mesmo se algo anterior falhar
+  condition: succeededOrFailed()
 
 # ------------------------------------------------------------
 # PASSO 5: PUBLICAR RESULTADOS DE TESTE NA UI
@@ -101,3 +172,119 @@ steps:
     testResultsFormat: 'VSTest'              # formato padrão do dotnet test
     testResultsFiles: '**/*.trx'             # pega todos os arquivos gerados
     searchFolder: '$(System.DefaultWorkingDirectory)'
+
+# ------------------------------------------------------------
+# PASSO 6: BUILD + PUSH da imagem Docker no Docker Hub
+# - Usa Docker Hub Service Connection
+# - Publica 2 tags: ambiente (dev/latest/pr-<id>) + build-<BuildId>
+# ------------------------------------------------------------
+- task: Docker@2
+  displayName: 'Docker build + push (Docker Hub)'
+  inputs:
+    command: 'buildAndPush'
+    containerRegistry: '$(dockerHubServiceConnection)'
+    repository: '$(dockerRepository)'
+    dockerfile: '$(dockerfilePath)'
+    buildContext: '$(dockerBuildContext)'
+    tags: |
+      $(imageTag1)
+      $(imageTag2)
+
+# ------------------------------------------------------------
+# PASSO 7: DEPLOY no Azure Container Apps (DEV) quando branch = develop
+# Estratégia:
+# - Se a Container App já existe -> update
+# - Se não existe -> create
+# Observação:
+# - Em PR a gente NÃO faz deploy (somente validação).
+# - Deploy em PowerShell para funcionar nativamente no Windows.
+# ------------------------------------------------------------
+- task: AzureCLI@2
+  displayName: 'Deploy DEV (develop -> agro-farm-dev)'
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'))
+  inputs:
+    azureSubscription: '$(azureServiceConnection)'
+    scriptType: 'ps'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+      $RG   = "$(azureDevResourceGroup)"
+      $APP  = "$(azureDevContainerAppName)"
+      $ENV  = "$(azureDevEnvironmentName)"
+      $LOC  = "$(azureLocation)"
+      $IMAGE = "$(dockerRepository):$(imageTag1)"
+      $PORT = "$(containerPort)"
+
+      Write-Host "Deploy DEV"
+      Write-Host "RG: $RG"
+      Write-Host "APP: $APP"
+      Write-Host "ENV: $ENV"
+      Write-Host "LOC: $LOC"
+      Write-Host "IMAGE: $IMAGE"
+      Write-Host "PORT: $PORT"
+
+      # Verifica se a Container App existe
+      az containerapp show -g $RG -n $APP 1>$null 2>$null
+      if ($LASTEXITCODE -eq 0) {
+        Write-Host "Container App existe. Fazendo update da imagem..."
+        az containerapp update -g $RG -n $APP --image $IMAGE
+      }
+      else {
+        Write-Host "Container App NÃO existe. Criando do zero..."
+        az containerapp create `
+          -g $RG `
+          -n $APP `
+          --environment $ENV `
+          --image $IMAGE `
+          --target-port $PORT `
+          --ingress external `
+          --transport auto `
+          --query properties.configuration.ingress.fqdn -o tsv
+      }
+
+# ------------------------------------------------------------
+# PASSO 8: DEPLOY no Azure Container Apps (PROD) quando branch = main
+# (placeholder pronto)
+# Observação:
+# - Em PR a gente NÃO faz deploy (somente validação).
+# - Deploy em PowerShell para funcionar nativamente no Windows.
+# ------------------------------------------------------------
+- task: AzureCLI@2
+  displayName: 'Deploy PROD (main -> agro-farm-prod)'
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'))
+  inputs:
+    azureSubscription: '$(azureServiceConnection)'
+    scriptType: 'ps'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+      $RG   = "$(azureProdResourceGroup)"
+      $APP  = "$(azureProdContainerAppName)"
+      $ENV  = "$(azureProdEnvironmentName)"
+      $LOC  = "$(azureLocation)"
+      $IMAGE = "$(dockerRepository):$(imageTag1)"
+      $PORT = "$(containerPort)"
+
+      Write-Host "Deploy PROD"
+      Write-Host "RG: $RG"
+      Write-Host "APP: $APP"
+      Write-Host "ENV: $ENV"
+      Write-Host "LOC: $LOC"
+      Write-Host "IMAGE: $IMAGE"
+      Write-Host "PORT: $PORT"
+
+      az containerapp show -g $RG -n $APP 1>$null 2>$null
+      if ($LASTEXITCODE -eq 0) {
+        Write-Host "Container App existe. Fazendo update da imagem..."
+        az containerapp update -g $RG -n $APP --image $IMAGE
+      }
+      else {
+        Write-Host "Container App NÃO existe. Criando do zero..."
+        az containerapp create `
+          -g $RG `
+          -n $APP `
+          --environment $ENV `
+          --image $IMAGE `
+          --target-port $PORT `
+          --ingress external `
+          --transport auto `
+          --query properties.configuration.ingress.fqdn -o tsv
+      }
