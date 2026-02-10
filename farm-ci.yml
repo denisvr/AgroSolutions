@@ -119,8 +119,8 @@ steps:
       Write-Host "$tag1"
       Write-Host "$tag2"
 
-      Write-Host "##vso[task.setvariable variable=imageTag1]$tag1"
-      Write-Host "##vso[task.setvariable variable=imageTag2]$tag2"
+      Write-Host "##vso[task.setvariable variable=imageTag1]$($tag1.Trim())"
+      Write-Host "##vso[task.setvariable variable=imageTag2]$($tag2.Trim())"
 
       # ---------------------------
       # 3) REVISION SUFFIX (Azure Container Apps)
@@ -177,14 +177,8 @@ steps:
 
 # ------------------------------------------------------------
 # PASSO 6: BUILD + PUSH da imagem Docker no Docker Hub
-# Regras:
 # - NÃO gera imagem em Pull Request (evita tag órfã)
 # - SÓ gera imagem quando houver push/merge em develop (complete do PR em dev)
-#
-# OPÇÃO A (a que você escolheu):
-# - Push de 2 tags:
-#   - dev         (tag fixa para o ambiente DEV)
-#   - build-<id>  (rastreabilidade do build)
 # ------------------------------------------------------------
 - task: Docker@2
   displayName: 'Docker build + push (Docker Hub) - SOMENTE develop (merge/complete)'
@@ -196,8 +190,8 @@ steps:
     dockerfile: '$(dockerfilePath)'
     buildContext: '$(dockerBuildContext)'
     tags: |
-      $(imageTag1)   # dev
-      $(imageTag2)   # build-<id> (rastreabilidade)
+      $(imageTag1)
+      $(imageTag2)
 
 # ------------------------------------------------------------
 # PASSO 7: DEPLOY no Azure Container Apps (DEV) quando branch = develop
