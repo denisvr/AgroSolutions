@@ -10,41 +10,65 @@ name: alerts-ci-$(Date:yyyyMMdd)$(Rev:.r)
 # ============================================================
 trigger:
   branches:
-    include:         # Só dispara em:
-      - develop       # -> desenvolvimento
-      - main          # -> produção
+    include:           # Só dispara em:
+      - develop        # -> desenvolvimento
+      - main           # -> produção
   paths:
-    include:         # Só roda se mudar ESTES caminhos:
-      - Alerts/**       # Qualquer arquivo dentro da pasta Alerts
-      - alerts-ci.yml   # Ou se mudar este próprio pipeline
+    include:           # Só roda se mudar ESTES caminhos:
+      - Alerts/**        # Qualquer arquivo dentro da pasta Alerts
+      - alerts-ci.yml    # Ou se mudar este próprio pipeline
 
 # ============================================================
 # TRIGGER PARA PULL REQUEST (PR)
 # ============================================================
 pr:
   branches:
-    include:         # Só valida PRs para:
+    include:           # Só valida PRs para:
       - develop
       - main
   paths:
-    include:         # Só roda se o PR tocar nesses caminhos:
+    include:           # Só roda se o PR tocar nesses caminhos:
       - Alerts/**
       - alerts-ci.yml
 
 # ============================================================
 # AGENTE (MÁQUINA) ONDE O BUILD RODA
-# Ubuntu = mais leve e moderno para .NET
-# Essa VM é criada do zero e destruída no fim do build
+# Agora usando Microsoft-hosted agent (Ubuntu), já vem com Docker/Azure CLI.
 # ============================================================
 pool:
-  name: Default  # Agente Local
+  vmImage: 'ubuntu-latest'  # Agente Microsoft-hosted (Ubuntu)
 
 # ============================================================
 # VARIÁVEIS (evitam repetição e deixam o YAML mais limpo)
 # ============================================================
 variables:
-  buildConfiguration: 'Release'                      # Sempre build em Release
-  solutionPath: 'Alerts/FIAP.AgroSolutions.Alerts.slnx'  # SEU arquivo de solução
+  buildConfiguration: 'Release'                       # Sempre build em Release
+  solutionPath: 'Alerts/FIAP.AgroSolutions.Alerts.slnx'   # SEU arquivo de solução
+
+  # ----------------------------------------------------------
+  # DOCKER HUB (Build/Push de imagem)
+  # IMPORTANTE:
+  # - dockerHubServiceConnection: nome da Service Connection (Docker Registry) no Azure DevOps
+  # - dockerRepository: repo no Docker Hub (sem tag)
+  # ----------------------------------------------------------
+  dockerHubServiceConnection: 'sc-dockerhub-denisvr'
+  dockerRepository: 'denisvr/agro-alerts'               # Seu repo no Docker Hub
+  dockerfilePath: 'Alerts/src/FIAP.AgroSolutions.Alerts.Api/Dockerfile'  # Dockerfile do Alerts.Api
+  dockerBuildContext: 'Alerts'                          # Contexto do docker build (pasta Alerts)
+
+  # ----------------------------------------------------------
+  # AZURE CONTAINER APPS (Deploy)
+  # IMPORTANTE:
+  # - azureServiceConnection: nome da Service Connection (Azure RM) no Azure DevOps
+  # ----------------------------------------------------------
+  azureServiceConnection: 'sc-agrosolutions-dev'
+
+  # DEV (branch develop)
+  azureDevResourceGroup: 'rg-agrosolutions-train-dev'
+  azureDevContainerAppName: 'agro-alerts-dev'
+  azureDevEnvironmentName: 'cae-agrosolutions-dev'
+  azureLocation: 'spaincentral'                       # Mantido por consistência (não usado no update)
+  containerPort: '8080'                               # Porta interna do container
 
 # ============================================================
 # PASSOS DO PIPELINE
@@ -52,18 +76,74 @@ variables:
 steps:
 
 # ------------------------------------------------------------
+# PASSO 0: Definir TAGS de imagem dinamicamente + REVISION SUFFIX do Azure
+# Regras (tags Docker):
+# - develop -> dev + build-<id>
+# - main    -> latest + build-<id>   (hoje você não usa, mas deixei pronto)
+# - PR      -> pr-<id> + build-<id>  (mas NÃO vai gerar/push imagem por condition no passo do Docker)
+#
+# Regras (Azure revisionSuffix):
+# - Para DEV, vamos gerar: yyyymmdd-b<BuildId>
+#   Ex: 20260210-b25  -> aparece no Azure como agro-alerts-dev-20260210-b25
+# ------------------------------------------------------------
+- task: PowerShell@2
+  displayName: 'Definir tags Docker por branch (inclui PR) + revisionSuffix Azure'
+  inputs:
+    targetType: 'inline'
+    pwsh: true
+    script: |
+      Write-Host "Branch atual: $env:BUILD_SOURCEBRANCHNAME"
+      Write-Host "BuildReason: $env:BUILD_REASON"
+      Write-Host "BuildId: $env:BUILD_BUILDID"
+
+      # ---------------------------
+      # 1) TAG PRINCIPAL (dev/latest/pr-<id>)
+      # ---------------------------
+      if ($env:BUILD_REASON -eq "PullRequest") {
+          $tag1 = "pr-$env:SYSTEM_PULLREQUEST_PULLREQUESTID"
+      }
+      elseif ($env:BUILD_SOURCEBRANCHNAME -eq "main") {
+          $tag1 = "latest"
+      }
+      else {
+          $tag1 = "dev"
+      }
+
+      # ---------------------------
+      # 2) TAG RASTREÁVEL (build-<id>)
+      # (OPÇÃO A: mantém a tag de build para rastrear exatamente qual build gerou a imagem)
+      # ---------------------------
+      $tag2 = "build-$env:BUILD_BUILDID"
+
+      Write-Host "Definindo tags:"
+      Write-Host "$tag1"
+      Write-Host "$tag2"
+
+      Write-Host "##vso[task.setvariable variable=imageTag1]$($tag1.Trim())"
+      Write-Host "##vso[task.setvariable variable=imageTag2]$($tag2.Trim())"
+
+      # ---------------------------
+      # 3) REVISION SUFFIX (Azure Container Apps)
+      # Ex: 20260210-b25
+      # Observação: usar somente letras/números/hífen (safe) e tudo minúsculo.
+      # ---------------------------
+      $date = (Get-Date).ToString("yyyyMMdd")
+      $revSuffix = "$date-b$env:BUILD_BUILDID".ToLower()
+
+      Write-Host "RevisionSuffix Azure: $revSuffix"
+      Write-Host "##vso[task.setvariable variable=revisionSuffix]$revSuffix"
+
+# ------------------------------------------------------------
 # PASSO 1: Garantir que o agente tenha .NET 10 instalado
 # ------------------------------------------------------------
 - task: UseDotNet@2
   displayName: 'Instalar .NET SDK 10'
   inputs:
-    packageType: 'sdk'   # Estamos instalando o SDK completo
-    version: '10.x'      # Pega qualquer patch 10.x mais recente
+    packageType: 'sdk'
+    version: '10.x'
 
 # ------------------------------------------------------------
 # PASSO 2: RESTORE (baixar pacotes NuGet)
-# Equivale a:
-# dotnet restore Alerts/FIAP.AgroSolutions.Alerts.sln
 # ------------------------------------------------------------
 - script: |
     dotnet restore "$(solutionPath)"
@@ -71,9 +151,6 @@ steps:
 
 # ------------------------------------------------------------
 # PASSO 3: BUILD (compilar tudo)
-# Equivale a:
-# dotnet build Alerts/FIAP.AgroSolutions.Alerts.sln -c Release
-# --no-restore evita repetir o restore acima
 # ------------------------------------------------------------
 - script: |
     dotnet build "$(solutionPath)" -c $(buildConfiguration) --no-restore
@@ -81,23 +158,149 @@ steps:
 
 # ------------------------------------------------------------
 # PASSO 4: TESTES (se você tiver projetos de teste)
-# -c Release: mesma configuração do build
-# --no-build: não recompila tudo de novo
-# --logger trx: gera arquivo de resultado para Azure DevOps
 # ------------------------------------------------------------
 - script: |
-     dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx" || exit 0
+    dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx"
   displayName: 'Executar testes (se existirem)'
-  condition: succeededOrFailed()  # roda mesmo se algo anterior falhar
+  condition: succeededOrFailed()
 
 # ------------------------------------------------------------
 # PASSO 5: PUBLICAR RESULTADOS DE TESTE NA UI
-# Mostra aba "Tests" no Azure DevOps
 # ------------------------------------------------------------
 - task: PublishTestResults@2
   displayName: 'Publicar resultados de teste'
   condition: succeededOrFailed()
   inputs:
-    testResultsFormat: 'VSTest'              # formato padrão do dotnet test
-    testResultsFiles: '**/*.trx'             # pega todos os arquivos gerados
+    testResultsFormat: 'VSTest'
+    testResultsFiles: '**/*.trx'
     searchFolder: '$(System.DefaultWorkingDirectory)'
+
+# ------------------------------------------------------------
+# PASSO 6: BUILD + PUSH da imagem Docker no Docker Hub
+# - NÃO gera imagem em Pull Request (evita tag órfã)
+# - SÓ gera imagem quando houver push/merge em develop (complete do PR em dev)
+# ------------------------------------------------------------
+- task: Docker@2
+  displayName: 'Docker build + push (Docker Hub) - SOMENTE develop (merge/complete)'
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'), ne(variables['Build.Reason'], 'PullRequest'))
+  inputs:
+    command: 'buildAndPush'
+    containerRegistry: '$(dockerHubServiceConnection)'
+    repository: '$(dockerRepository)'
+    dockerfile: '$(dockerfilePath)'
+    buildContext: '$(dockerBuildContext)'
+    tags: |
+      $(imageTag1)
+      $(imageTag2)
+
+# ------------------------------------------------------------
+# PASSO 7: DEPLOY no Azure Container Apps (DEV) quando branch = develop
+# Regras:
+# - Só faz deploy quando houve push/merge em develop (não em PR)
+# - Atualiza SEMPRE para a tag "dev" (mais simples para DEV)
+# - Define revision-suffix para aparecer no portal:
+#   agro-alerts-dev-20260210-b25
+# ------------------------------------------------------------
+- task: AzureCLI@2
+  displayName: 'Deploy DEV (develop -> agro-alerts-dev) + revisionSuffix'
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'), ne(variables['Build.Reason'], 'PullRequest'))
+  inputs:
+    azureSubscription: '$(azureServiceConnection)'
+    scriptType: 'bash'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+      set -e
+
+      RG="$(azureDevResourceGroup)"
+      APP="$(azureDevContainerAppName)"
+      ENV="$(azureDevEnvironmentName)"
+      IMAGE="$(dockerRepository):$(imageTag1)"     # dev
+      PORT="$(containerPort)"
+      REV_SUFFIX="$(revisionSuffix)"              # 20260210-b25
+
+      echo "Deploy DEV"
+      echo "RG: $RG"
+      echo "APP: $APP"
+      echo "ENV: $ENV"
+      echo "IMAGE: $IMAGE"
+      echo "PORT: $PORT"
+      echo "REV_SUFFIX: $REV_SUFFIX"
+
+      if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
+        echo "Container App existe. Atualizando imagem + revision-suffix..."
+        az containerapp update \
+          -g "$RG" \
+          -n "$APP" \
+          --image "$IMAGE" \
+          --revision-suffix "$REV_SUFFIX"
+      else
+        echo "Container App NÃO existe. Criando do zero..."
+        az containerapp create \
+          -g "$RG" \
+          -n "$APP" \
+          --environment "$ENV" \
+          --image "$IMAGE" \
+          --target-port "$PORT" \
+          --ingress external \
+          --transport auto \
+          --revision-suffix "$REV_SUFFIX" \
+          --query properties.configuration.ingress.fqdn -o tsv
+      fi
+
+# ------------------------------------------------------------
+# PASSO 8: CHECK FINAL (verificação automática) - revisão ativa e imagem no Azure
+# "Checkagem no final" (como você pediu):
+# - Lista revisões e mostra qual está ativa, com o revision suffix
+# - Mostra a imagem ativa (pode vir como docker.io/<repo>:tag)
+# - NÃO falha o pipeline por causa de prefixo docker.io (apenas avisa)
+# ------------------------------------------------------------
+- task: AzureCLI@2
+  displayName: 'Check final: revisão + imagem ativa no Azure Container App (DEV)'
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'), ne(variables['Build.Reason'], 'PullRequest'))
+  inputs:
+    azureSubscription: '$(azureServiceConnection)'
+    scriptType: 'bash'
+    scriptLocation: 'inlineScript'
+    inlineScript: |
+      set -e
+      RG="$(azureDevResourceGroup)"
+      APP="$(azureDevContainerAppName)"
+      EXPECTED_IMAGE="$(dockerRepository):$(imageTag1)"   # denisvr/agro-alerts:dev
+      EXPECTED_SUFFIX="$(revisionSuffix)"                # 20260210-b25
+
+      echo "=== Revisões (com a ativa marcada) ==="
+      az containerapp revision list \
+        -g "$RG" \
+        -n "$APP" \
+        --query "[].{name:name,active:properties.active,created:properties.createdTime,replicas:properties.replicas,trafficWeight:properties.trafficWeight,image:properties.template.containers[0].image}" \
+        -o table
+
+      echo ""
+      echo "=== Revisão ativa (nome) ==="
+      ACTIVE_REV=$(az containerapp revision list \
+        -g "$RG" \
+        -n "$APP" \
+        --query "[?properties.active==\`true\`].name | [0]" \
+        -o tsv)
+      echo "Revisão ativa: $ACTIVE_REV"
+      echo "Suffix esperado: $EXPECTED_SUFFIX"
+
+      echo ""
+      echo "=== Imagem ativa (apenas) ==="
+      ACTIVE_IMAGE=$(az containerapp revision list \
+        -g "$RG" \
+        -n "$APP" \
+        --query "[?properties.active==\`true\`].properties.template.containers[0].image | [0]" \
+        -o tsv)
+      echo "Imagem ativa no Azure: $ACTIVE_IMAGE"
+      echo "Imagem esperada (dev): $EXPECTED_IMAGE"
+
+      # Observação: o Azure às vezes retorna "docker.io/denisvr/agro-alerts:dev"
+      # então a comparação correta é "termina com repo:tag"
+      if [[ "$ACTIVE_IMAGE" == *"$EXPECTED_IMAGE" ]]; then
+        echo "OK: Azure está rodando a imagem esperada (dev)."
+      else
+        echo "ATENÇÃO: a imagem ativa NÃO bate com a esperada (dev)."
+        echo "Isso pode acontecer se ainda estiver propagando ou se existe outra revisão com tráfego."
+        # Não falhar pipeline aqui, só reportar no log.
+      fi
