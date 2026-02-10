@@ -168,8 +168,8 @@ steps:
     dockerfile: '$(dockerfilePath)'
     buildContext: '$(dockerBuildContext)'
     tags: |
-      $(imageTag1)   # dev
-      $(imageTag2)   # build-<id> (rastreabilidade)
+      dev
+      build-$(Build.BuildId)
 
 # ------------------------------------------------------------
 # PASSO 7: DEPLOY no Azure Container Apps (DEV) quando branch = develop
@@ -191,7 +191,7 @@ steps:
       RG="$(azureDevResourceGroup)"
       APP="$(azureDevContainerAppName)"
       ENV="$(azureDevEnvironmentName)"
-      IMAGE="$(dockerRepository):$(imageTag1)"   # dev
+      IMAGE="$(dockerRepository):dev"
       PORT="$(containerPort)"
 
       echo "Deploy DEV"
