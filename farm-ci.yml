@@ -78,23 +78,30 @@ variables:
   containerPort: '8080'                               # Porta interna do container
 
 # ============================================================
-# STAGES
-# IMPORTANTE:
-# - Para "Environments" do Azure DevOps funcionarem (e aparecer "deployed"),
-#   o deploy precisa rodar em um "deployment job" com: environment: <nome>.
-# - CI (build/test/push) fica em um stage separado.
-# - Deploy DEV vira outro stage e passa a registrar no Environment "dev".
+# PASSOS DO PIPELINE
 # ============================================================
+#
+# OBS IMPORTANTE (novo, mas pertinente):
+# - Agora vamos separar em 2 STAGES:
+#   1) CI: build/test/docker push
+#   2) Deploy DEV: deployment job com Environment "dev"
+#
+# - Por padrão, o Environment "dev" NÃO deve pedir aprovação.
+#   Se aparecer "Permission needed", é PERMISSÃO do Environment:
+#   Vá em Pipelines > Environments > dev > Security e dê "Use" para:
+#     - Project Collection Build Service (ou <ProjectName> Build Service)
+#   E/ou habilite "Grant access permission to all pipelines" (se você quiser simplificar em treino).
+# ============================================================
+
 stages:
 
 # ============================================================
-# STAGE 1: CI (Build/Test/Push)
-# Contém os passos 0 a 6 como você já tinha.
+# STAGE 1: CI (Build/Test/Docker Push)
 # ============================================================
 - stage: CI
   displayName: 'CI - Build/Test/Docker Push'
   jobs:
-  - job: BuildAndPush
+  - job: ci
     displayName: 'Build/Test + Docker Push'
     steps:
 
@@ -108,8 +115,13 @@ stages:
     # Regras (Azure revisionSuffix):
     # - Para DEV, vamos gerar: yyyymmdd-b<BuildId>
     #   Ex: 20260210-b25  -> aparece no Azure como agro-farm-dev-20260210-b25
+    #
+    # (NOVO, mas necessário para funcionar com deployment job):
+    # - As variáveis imageTag1/imageTag2/revisionSuffix precisam "sair" do job CI para o job de Deploy.
+    # - Para isso usamos isOutput=true + name do step (setTags).
     # ------------------------------------------------------------
     - task: PowerShell@2
+      name: setTags
       displayName: 'Definir tags Docker por branch (inclui PR) + revisionSuffix Azure'
       inputs:
         targetType: 'inline'
@@ -142,6 +154,7 @@ stages:
           Write-Host "$tag1"
           Write-Host "$tag2"
 
+          # Variáveis "normais" (visíveis dentro do mesmo job)
           Write-Host "##vso[task.setvariable variable=imageTag1]$($tag1.Trim())"
           Write-Host "##vso[task.setvariable variable=imageTag2]$($tag2.Trim())"
 
@@ -155,6 +168,14 @@ stages:
 
           Write-Host "RevisionSuffix Azure: $revSuffix"
           Write-Host "##vso[task.setvariable variable=revisionSuffix]$revSuffix"
+
+          # ---------------------------
+          # (NOVO) Exportar variáveis como OUTPUT do job CI
+          # Isso permite que o Deployment Job (em outro stage) enxergue os valores.
+          # ---------------------------
+          Write-Host "##vso[task.setvariable variable=imageTag1;isOutput=true]$($tag1.Trim())"
+          Write-Host "##vso[task.setvariable variable=imageTag2;isOutput=true]$($tag2.Trim())"
+          Write-Host "##vso[task.setvariable variable=revisionSuffix;isOutput=true]$revSuffix"
 
     # ------------------------------------------------------------
     # PASSO 1: Garantir que o agente tenha .NET 10 instalado
@@ -217,21 +238,35 @@ stages:
           $(imageTag2)
 
 # ============================================================
-# STAGE 2: DEPLOY DEV
-# Contém os passos 7 e 8, porém dentro de um "deployment job".
-#
-# IMPORTANTE:
-# - A linha: environment: dev é o que faz o Azure DevOps marcar
-#   o Environment "dev" como "deployed" (e permitir approvals/checks no futuro).
-# - Para DEV, normalmente NÃO configuramos approvals.
+# STAGE 2: Deploy DEV (Deployment Job + Environment "dev")
 # ============================================================
 - stage: Deploy_DEV
   displayName: 'Deploy DEV'
   dependsOn: CI
+  # ------------------------------------------------------------
+  # Só faz deploy quando houve push/merge em develop (não em PR)
+  # (Mantive a mesma regra que você já tinha)
+  # ------------------------------------------------------------
   condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'), ne(variables['Build.Reason'], 'PullRequest'))
+  variables:
+    # ----------------------------------------------------------
+    # (NOVO, mas necessário)
+    # Puxar as variáveis do Job CI via stageDependencies:
+    # - CI.ci.outputs['setTags.imageTag1'] etc
+    # ----------------------------------------------------------
+    imageTag1: $[ stageDependencies.CI.ci.outputs['setTags.imageTag1'] ]
+    imageTag2: $[ stageDependencies.CI.ci.outputs['setTags.imageTag2'] ]
+    revisionSuffix: $[ stageDependencies.CI.ci.outputs['setTags.revisionSuffix'] ]
+
   jobs:
-  - deployment: DeployDev
-    displayName: 'Deploy DEV (develop -> agro-farm-dev)'
+  # ------------------------------------------------------------
+  # Deployment job usa "environment:" do Azure DevOps.
+  # - Isso permite approvals/checks por Environment (depois: staging/prod com aprovação).
+  # - Para DEV: você quer AUTOMÁTICO => não configure approvals/checks no Environment dev.
+  # - Se aparecer "Permission needed": é Security/Permission do Environment (não é approval).
+  # ------------------------------------------------------------
+  - deployment: deploy_dev
+    displayName: 'Deploy DEV (develop -> agro-farm-dev) + revisionSuffix'
     environment: dev
     strategy:
       runOnce:
@@ -246,9 +281,12 @@ stages:
           # - Define revision-suffix para aparecer no portal:
           #   agro-farm-dev-20260210-b25
           #
-          # OBS (novo e importante):
-          # - Este deploy está num "deployment job" com environment: dev.
-          # - Isso faz o Azure DevOps registrar o deployment no Environment "dev".
+          # (IMPORTANTE, do jeito que você queria):
+          # - Secret fica no Container App (não “vaza” como texto em env var)
+          # - Env var ConnectionStrings__FarmDb aponta para secretref:<secret>
+          # - RunMigrations=true e ASPNETCORE_ENVIRONMENT=Development para:
+          #   - rodar MigrateAsync
+          #   - rodar SeedData quando IsDevelopment()
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy DEV (develop -> agro-farm-dev) + revisionSuffix'
@@ -330,6 +368,10 @@ stages:
           # - Lista revisões e mostra qual está ativa, com o revision suffix
           # - Mostra a imagem ativa (pode vir como docker.io/<repo>:tag)
           # - NÃO falha o pipeline por causa de prefixo docker.io (apenas avisa)
+          #
+          # (NOVO, mas pertinente):
+          # - Aqui usamos $(imageTag1) e $(revisionSuffix) vindos do job CI via stageDependencies,
+          #   por isso o deploy/check fica consistente (não depende de recalcular tag).
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Check final: revisão + imagem ativa no Azure Container App (DEV)'
