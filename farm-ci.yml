@@ -12,7 +12,7 @@ trigger:
   branches:
     include:           # Só dispara em:
       - develop        # -> desenvolvimento
-      - main           # -> produção
+      - main           # -> staging/prod (via approvals)
   paths:
     include:           # Só roda se mudar ESTES caminhos:
       - Farm/**        # Qualquer arquivo dentro da pasta Farm
@@ -53,6 +53,23 @@ variables:
   # ================================================================================
 
   # ----------------------------------------------------------
+  # (NOVO, mas pertinente) Valores padrão por ambiente
+  # IMPORTANTE:
+  # - DEV: roda migrations + seed (Development)
+  # - STAGING: normalmente roda migrations (sem seed) (Staging)
+  # - PROD: normalmente NÃO roda migrations automaticamente (Production)
+  #
+  # Se você quiser rodar migrations em PROD, troque runMigrationsProd para "true".
+  # ----------------------------------------------------------
+  aspnetEnvDev: 'Development'
+  aspnetEnvStaging: 'Staging'
+  aspnetEnvProd: 'Production'
+
+  runMigrationsDev: 'true'
+  runMigrationsStaging: 'true'
+  runMigrationsProd: 'false'
+
+  # ----------------------------------------------------------
   # DOCKER HUB (Build/Push de imagem)
   # IMPORTANTE:
   # - dockerHubServiceConnection: nome da Service Connection (Docker Registry) no Azure DevOps
@@ -77,20 +94,39 @@ variables:
   azureLocation: 'spaincentral'                       # Mantido por consistência (não usado no update)
   containerPort: '8080'                               # Porta interna do container
 
+  # ----------------------------------------------------------
+  # (NOVO, mas pertinente) STAGING e PROD
+  # Observação:
+  # - Ajuste RG/APP/ENV para os nomes reais do seu Azure
+  # - Eu deixei placeholders coerentes com o padrão que você já usa
+  # ----------------------------------------------------------
+  azureStgResourceGroup: 'rg-agrosolutions-train-stg'
+  azureStgContainerAppName: 'agro-farm-staging'
+  azureStgEnvironmentName: 'cae-agrosolutions-staging'
+
+  azureProdResourceGroup: 'rg-agrosolutions-train-prod'
+  azureProdContainerAppName: 'agro-farm-prod'
+  azureProdEnvironmentName: 'cae-agrosolutions-prod'
+
 # ============================================================
 # PASSOS DO PIPELINE
 # ============================================================
 #
 # OBS IMPORTANTE (novo, mas pertinente):
-# - Agora vamos separar em 2 STAGES:
+# - Agora vamos separar em 4 STAGES:
 #   1) CI: build/test/docker push
-#   2) Deploy DEV: deployment job com Environment "dev"
+#   2) Deploy DEV: deployment job com Environment "dev" (automático)
+#   3) Deploy STAGING: deployment job com Environment "staging" (com approvals/checks)
+#   4) Deploy PROD: deployment job com Environment "prod" (com approvals/checks)
 #
-# - Por padrão, o Environment "dev" NÃO deve pedir aprovação.
+# - DEV NÃO deve pedir aprovação:
 #   Se aparecer "Permission needed", é PERMISSÃO do Environment:
 #   Vá em Pipelines > Environments > dev > Security e dê "Use" para:
 #     - Project Collection Build Service (ou <ProjectName> Build Service)
 #   E/ou habilite "Grant access permission to all pipelines" (se você quiser simplificar em treino).
+#
+# - STAGING e PROD: a aprovação NÃO fica no YAML.
+#   A aprovação fica configurada no próprio Environment (Pipelines > Environments > staging/prod > Approvals and checks).
 # ============================================================
 
 stages:
@@ -109,15 +145,15 @@ stages:
     # PASSO 0: Definir TAGS de imagem dinamicamente + REVISION SUFFIX do Azure
     # Regras (tags Docker):
     # - develop -> dev + build-<id>
-    # - main    -> latest + build-<id>   (hoje você não usa, mas deixei pronto)
+    # - main    -> latest + build-<id>
     # - PR      -> pr-<id> + build-<id>  (mas NÃO vai gerar/push imagem por condition no passo do Docker)
     #
     # Regras (Azure revisionSuffix):
-    # - Para DEV, vamos gerar: yyyymmdd-b<BuildId>
-    #   Ex: 20260210-b25  -> aparece no Azure como agro-farm-dev-20260210-b25
+    # - Para qualquer ambiente, vamos gerar: yyyymmdd-b<BuildId>
+    #   Ex: 20260210-b25
     #
     # (NOVO, mas necessário para funcionar com deployment job):
-    # - As variáveis imageTag1/imageTag2/revisionSuffix precisam "sair" do job CI para o job de Deploy.
+    # - As variáveis imageTag1/imageTag2/revisionSuffix precisam "sair" do job CI para os jobs de Deploy.
     # - Para isso usamos isOutput=true + name do step (setTags).
     # ------------------------------------------------------------
     - task: PowerShell@2
@@ -171,7 +207,7 @@ stages:
 
           # ---------------------------
           # (NOVO) Exportar variáveis como OUTPUT do job CI
-          # Isso permite que o Deployment Job (em outro stage) enxergue os valores.
+          # Isso permite que os Deployment Jobs (em outros stages) enxerguem os valores.
           # ---------------------------
           Write-Host "##vso[task.setvariable variable=imageTag1;isOutput=true]$($tag1.Trim())"
           Write-Host "##vso[task.setvariable variable=imageTag2;isOutput=true]$($tag2.Trim())"
@@ -222,13 +258,14 @@ stages:
     # ------------------------------------------------------------
     # PASSO 6: BUILD + PUSH da imagem Docker no Docker Hub
     # - NÃO gera imagem em Pull Request (evita tag órfã)
-    # - SÓ gera imagem quando houver push/merge em develop (complete do PR em dev)
+    # - Em develop: gera dev + build-<id>
+    # - Em main: gera latest + build-<id> (necessário para staging/prod consumirem a mesma imagem)
     # ------------------------------------------------------------
     - task: Docker@2
       displayName: 'Docker build + push (Docker Hub) - SOMENTE develop (merge/complete)'
       condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'), ne(variables['Build.Reason'], 'PullRequest'))
       inputs:
-        command: 'buildAndPush'
+        command: buildAndPush
         containerRegistry: '$(dockerHubServiceConnection)'
         repository: '$(dockerRepository)'
         dockerfile: '$(dockerfilePath)'
@@ -236,6 +273,7 @@ stages:
         tags: |
           $(imageTag1)
           $(imageTag2)
+
 
 # ============================================================
 # STAGE 2: Deploy DEV (Deployment Job + Environment "dev")
@@ -261,7 +299,7 @@ stages:
   jobs:
   # ------------------------------------------------------------
   # Deployment job usa "environment:" do Azure DevOps.
-  # - Isso permite approvals/checks por Environment (depois: staging/prod com aprovação).
+  # - Isso permite approvals/checks por Environment (staging/prod com aprovação).
   # - Para DEV: você quer AUTOMÁTICO => não configure approvals/checks no Environment dev.
   # - Se aparecer "Permission needed": é Security/Permission do Environment (não é approval).
   # ------------------------------------------------------------
@@ -338,8 +376,8 @@ stages:
                     --image "$IMAGE" \
                     --revision-suffix "$REV_SUFFIX" \
                     --set-env-vars \
-                      "$RUN_MIGRATIONS_ENV_NAME=true" \
-                      "$ASPNET_ENV_NAME=Development" \
+                      "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
+                      "$ASPNET_ENV_NAME=$(aspnetEnvDev)" \
                       "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME"
 
                 else
@@ -356,8 +394,8 @@ stages:
                     --revision-suffix "$REV_SUFFIX" \
                     --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                     --env-vars \
-                      "$RUN_MIGRATIONS_ENV_NAME=true" \
-                      "$ASPNET_ENV_NAME=Development" \
+                      "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
+                      "$ASPNET_ENV_NAME=$(aspnetEnvDev)" \
                       "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
                     --query properties.configuration.ingress.fqdn -o tsv
                 fi
@@ -421,4 +459,206 @@ stages:
                   echo "ATENÇÃO: a imagem ativa NÃO bate com a esperada (dev)."
                   echo "Isso pode acontecer se ainda estiver propagando ou se existe outra revisão com tráfego."
                   # Não falhar pipeline aqui, só reportar no log.
+                fi
+
+# ============================================================
+# STAGE 3: Deploy STAGING (Deployment Job + Environment "staging")
+# ============================================================
+- stage: Deploy_STAGING
+  displayName: 'Deploy STAGING'
+  dependsOn: CI
+  # ------------------------------------------------------------
+  # STAGING normalmente vem do branch main (não PR).
+  # A aprovação é configurada no Environment "staging".
+  # ------------------------------------------------------------
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'), ne(variables['Build.Reason'], 'PullRequest'))
+  variables:
+    imageTag1: $[ stageDependencies.CI.ci.outputs['setTags.imageTag1'] ]   # em main: "latest"
+    imageTag2: $[ stageDependencies.CI.ci.outputs['setTags.imageTag2'] ]   # sempre: "build-<id>"
+    revisionSuffix: $[ stageDependencies.CI.ci.outputs['setTags.revisionSuffix'] ]
+
+  jobs:
+  - deployment: deploy_staging
+    displayName: 'Deploy STAGING (main -> agro-farm-staging) + revisionSuffix'
+    environment: staging
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          # ------------------------------------------------------------
+          # (NOVO, mas pertinente) STAGING usa imagem IMUTÁVEL
+          # - Ao invés de deployar "latest", usamos build-<id>
+          # - Isso garante que STAGING e PROD rodem exatamente o mesmo artefato do CI
+          # ------------------------------------------------------------
+          - task: AzureCLI@2
+            displayName: 'Deploy STAGING (main -> agro-farm-staging) + revisionSuffix'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+
+                RG="$(azureStgResourceGroup)"
+                APP="$(azureStgContainerAppName)"
+                ENV="$(azureStgEnvironmentName)"
+                IMAGE="$(dockerRepository):$(imageTag2)"     # build-<id> (imutável)
+                PORT="$(containerPort)"
+                REV_SUFFIX="$(revisionSuffix)"
+
+                DB_SECRET_NAME="$(farmDbSecretName)"
+                DB_CONN_ENV_NAME="$(farmDbConnVarName)"
+                RUN_MIGRATIONS_ENV_NAME="$(runMigrationsVarName)"
+                ASPNET_ENV_NAME="$(aspnetEnvVarName)"
+
+                # (NOVO, mas importante) Use outra variável secreta pra STAGING:
+                # - Crie FARM_DB_CONNECTION_STAGING como secret no Azure DevOps
+                DB_CONN_VALUE="$(FARM_DB_CONNECTION_STAGING)"
+
+                echo "Deploy STAGING"
+                echo "RG: $RG"
+                echo "APP: $APP"
+                echo "ENV: $ENV"
+                echo "IMAGE: $IMAGE"
+                echo "PORT: $PORT"
+                echo "REV_SUFFIX: $REV_SUFFIX"
+
+                if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
+                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+
+                  az containerapp secret set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE"
+
+                  az containerapp update \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --image "$IMAGE" \
+                    --revision-suffix "$REV_SUFFIX" \
+                    --set-env-vars \
+                      "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsStaging)" \
+                      "$ASPNET_ENV_NAME=$(aspnetEnvStaging)" \
+                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME"
+                else
+                  echo "Container App NÃO existe. Criando do zero..."
+
+                  az containerapp create \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --environment "$ENV" \
+                    --image "$IMAGE" \
+                    --target-port "$PORT" \
+                    --ingress external \
+                    --transport auto \
+                    --revision-suffix "$REV_SUFFIX" \
+                    --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
+                    --env-vars \
+                      "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsStaging)" \
+                      "$ASPNET_ENV_NAME=$(aspnetEnvStaging)" \
+                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
+                    --query properties.configuration.ingress.fqdn -o tsv
+                fi
+
+# ============================================================
+# STAGE 4: Deploy PROD (Deployment Job + Environment "prod")
+# ============================================================
+- stage: Deploy_PROD
+  displayName: 'Deploy PROD'
+  dependsOn: Deploy_STAGING
+  # ------------------------------------------------------------
+  # PROD depende de STAGING:
+  # - Primeiro aprova/deploy em STAGING
+  # - Depois aprova/deploy em PROD
+  #
+  # A aprovação é configurada no Environment "prod".
+  # ------------------------------------------------------------
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'), ne(variables['Build.Reason'], 'PullRequest'))
+  variables:
+    imageTag2: $[ stageDependencies.CI.ci.outputs['setTags.imageTag2'] ]   # build-<id>
+    revisionSuffix: $[ stageDependencies.CI.ci.outputs['setTags.revisionSuffix'] ]
+
+  jobs:
+  - deployment: deploy_prod
+    displayName: 'Deploy PROD (main -> agro-farm-prod) + revisionSuffix'
+    environment: prod
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          # ------------------------------------------------------------
+          # (NOVO, mas pertinente) PROD também usa imagem IMUTÁVEL
+          # - Mesma tag build-<id> usada no STAGING
+          # - Isso evita "funciona no staging mas não no prod" por diferença de imagem
+          # ------------------------------------------------------------
+          - task: AzureCLI@2
+            displayName: 'Deploy PROD (main -> agro-farm-prod) + revisionSuffix'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -e
+
+                RG="$(azureProdResourceGroup)"
+                APP="$(azureProdContainerAppName)"
+                ENV="$(azureProdEnvironmentName)"
+                IMAGE="$(dockerRepository):$(imageTag2)"     # build-<id> (imutável)
+                PORT="$(containerPort)"
+                REV_SUFFIX="$(revisionSuffix)"
+
+                DB_SECRET_NAME="$(farmDbSecretName)"
+                DB_CONN_ENV_NAME="$(farmDbConnVarName)"
+                RUN_MIGRATIONS_ENV_NAME="$(runMigrationsVarName)"
+                ASPNET_ENV_NAME="$(aspnetEnvVarName)"
+
+                # (NOVO, mas importante) Use outra variável secreta pra PROD:
+                # - Crie FARM_DB_CONNECTION_PROD como secret no Azure DevOps
+                DB_CONN_VALUE="$(FARM_DB_CONNECTION_PROD)"
+
+                echo "Deploy PROD"
+                echo "RG: $RG"
+                echo "APP: $APP"
+                echo "ENV: $ENV"
+                echo "IMAGE: $IMAGE"
+                echo "PORT: $PORT"
+                echo "REV_SUFFIX: $REV_SUFFIX"
+
+                if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
+                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+
+                  az containerapp secret set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE"
+
+                  az containerapp update \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --image "$IMAGE" \
+                    --revision-suffix "$REV_SUFFIX" \
+                    --set-env-vars \
+                      "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsProd)" \
+                      "$ASPNET_ENV_NAME=$(aspnetEnvProd)" \
+                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME"
+                else
+                  echo "Container App NÃO existe. Criando do zero..."
+
+                  az containerapp create \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --environment "$ENV" \
+                    --image "$IMAGE" \
+                    --target-port "$PORT" \
+                    --ingress external \
+                    --transport auto \
+                    --revision-suffix "$REV_SUFFIX" \
+                    --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
+                    --env-vars \
+                      "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsProd)" \
+                      "$ASPNET_ENV_NAME=$(aspnetEnvProd)" \
+                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
+                    --query properties.configuration.ingress.fqdn -o tsv
                 fi
