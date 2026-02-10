@@ -12,7 +12,8 @@ trigger:
   branches:
     include:           # Só dispara em:
       - develop        # -> desenvolvimento
-      - main           # -> staging/prod (via approvals)
+      - release/*      # -> staging/prod (via approvals)  (NOVO, mas pertinente)
+      - main           # -> opcional (hotfix)
   paths:
     include:           # Só roda se mudar ESTES caminhos:
       - Farm/**        # Qualquer arquivo dentro da pasta Farm
@@ -25,6 +26,7 @@ pr:
   branches:
     include:           # Só valida PRs para:
       - develop
+      - release/*      # (NOVO, mas pertinente)
       - main
   paths:
     include:           # Só roda se o PR tocar nesses caminhos:
@@ -262,10 +264,19 @@ stages:
     # - Em main: gera latest + build-<id> (necessário para staging/prod consumirem a mesma imagem)
     # ------------------------------------------------------------
     - task: Docker@2
-      displayName: 'Docker build + push (Docker Hub) - SOMENTE develop (merge/complete)'
-      condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'), ne(variables['Build.Reason'], 'PullRequest'))
+      displayName: 'Docker build + push (Docker Hub) - develop + release/* + main (NÃO PR)'
+      condition: >
+        and(
+          succeeded(),
+          ne(variables['Build.Reason'], 'PullRequest'),
+          or(
+            eq(variables['Build.SourceBranchName'], 'develop'),
+            startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'),
+            eq(variables['Build.SourceBranchName'], 'main')
+          )
+        )
       inputs:
-        command: buildAndPush
+        command: 'buildAndPush'
         containerRegistry: '$(dockerHubServiceConnection)'
         repository: '$(dockerRepository)'
         dockerfile: '$(dockerfilePath)'
@@ -273,7 +284,6 @@ stages:
         tags: |
           $(imageTag1)
           $(imageTag2)
-
 
 # ============================================================
 # STAGE 2: Deploy DEV (Deployment Job + Environment "dev")
@@ -285,7 +295,12 @@ stages:
   # Só faz deploy quando houve push/merge em develop (não em PR)
   # (Mantive a mesma regra que você já tinha)
   # ------------------------------------------------------------
-  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'develop'), ne(variables['Build.Reason'], 'PullRequest'))
+  condition: >
+    and(
+      succeeded(),
+      eq(variables['Build.SourceBranchName'], 'develop'),
+      ne(variables['Build.Reason'], 'PullRequest')
+    )
   variables:
     # ----------------------------------------------------------
     # (NOVO, mas necessário)
@@ -471,15 +486,24 @@ stages:
   # STAGING normalmente vem do branch main (não PR).
   # A aprovação é configurada no Environment "staging".
   # ------------------------------------------------------------
-  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'), ne(variables['Build.Reason'], 'PullRequest'))
+  #
+  # (ALTERAÇÃO, mas pertinente para seu fluxo de release branch):
+  # - Agora STAGING roda em release/* (e não em main)
+  # ------------------------------------------------------------
+  condition: >
+    and(
+      succeeded(),
+      startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'),
+      ne(variables['Build.Reason'], 'PullRequest')
+    )
   variables:
-    imageTag1: $[ stageDependencies.CI.ci.outputs['setTags.imageTag1'] ]   # em main: "latest"
+    imageTag1: $[ stageDependencies.CI.ci.outputs['setTags.imageTag1'] ]   # em release/*: "dev" (pode manter, mas vamos usar build-<id>)
     imageTag2: $[ stageDependencies.CI.ci.outputs['setTags.imageTag2'] ]   # sempre: "build-<id>"
     revisionSuffix: $[ stageDependencies.CI.ci.outputs['setTags.revisionSuffix'] ]
 
   jobs:
   - deployment: deploy_staging
-    displayName: 'Deploy STAGING (main -> agro-farm-staging) + revisionSuffix'
+    displayName: 'Deploy STAGING (release/* -> agro-farm-staging) + revisionSuffix'
     environment: staging
     strategy:
       runOnce:
@@ -492,7 +516,7 @@ stages:
           # - Isso garante que STAGING e PROD rodem exatamente o mesmo artefato do CI
           # ------------------------------------------------------------
           - task: AzureCLI@2
-            displayName: 'Deploy STAGING (main -> agro-farm-staging) + revisionSuffix'
+            displayName: 'Deploy STAGING (release/* -> agro-farm-staging) + revisionSuffix'
             inputs:
               azureSubscription: '$(azureServiceConnection)'
               scriptType: 'bash'
@@ -574,14 +598,23 @@ stages:
   #
   # A aprovação é configurada no Environment "prod".
   # ------------------------------------------------------------
-  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'), ne(variables['Build.Reason'], 'PullRequest'))
+  #
+  # (ALTERAÇÃO, mas pertinente para seu fluxo de release branch):
+  # - Agora PROD roda em release/* (e não em main)
+  # ------------------------------------------------------------
+  condition: >
+    and(
+      succeeded(),
+      startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'),
+      ne(variables['Build.Reason'], 'PullRequest')
+    )
   variables:
     imageTag2: $[ stageDependencies.CI.ci.outputs['setTags.imageTag2'] ]   # build-<id>
     revisionSuffix: $[ stageDependencies.CI.ci.outputs['setTags.revisionSuffix'] ]
 
   jobs:
   - deployment: deploy_prod
-    displayName: 'Deploy PROD (main -> agro-farm-prod) + revisionSuffix'
+    displayName: 'Deploy PROD (release/* -> agro-farm-prod) + revisionSuffix'
     environment: prod
     strategy:
       runOnce:
@@ -594,7 +627,7 @@ stages:
           # - Isso evita "funciona no staging mas não no prod" por diferença de imagem
           # ------------------------------------------------------------
           - task: AzureCLI@2
-            displayName: 'Deploy PROD (main -> agro-farm-prod) + revisionSuffix'
+            displayName: 'Deploy PROD (release/* -> agro-farm-prod) + revisionSuffix'
             inputs:
               azureSubscription: '$(azureServiceConnection)'
               scriptType: 'bash'
