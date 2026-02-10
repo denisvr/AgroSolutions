@@ -43,7 +43,14 @@ pool:
 # ============================================================
 variables:
   buildConfiguration: 'Release'                       # Sempre build em Release
-  solutionPath: 'Farm/FIAP.AgroSolutions.Farm.slnx'   # SEU arquivo de solução
+  solutionPath: 'Farm/FIAP.AgroSolutions.Farm.slnx'   # arquivo de solução
+
+  # ======= VARIÁVEIS DE CONFIGURAÇÃO DO APP  ================
+  farmDbSecretName: 'farmdbconnection'              # Nome do secret no Container App
+  farmDbConnVarName: 'ConnectionStrings__FarmDb'    # .NET lê como ConnectionStrings:FarmDb
+  runMigrationsVarName: 'RunMigrations'
+  aspnetEnvVarName: 'ASPNETCORE_ENVIRONMENT'
+  # ================================================================================
 
   # ----------------------------------------------------------
   # DOCKER HUB (Build/Push de imagem)
@@ -52,7 +59,7 @@ variables:
   # - dockerRepository: repo no Docker Hub (sem tag)
   # ----------------------------------------------------------
   dockerHubServiceConnection: 'sc-dockerhub-denisvr'
-  dockerRepository: 'denisvr/agro-farm'               # Seu repo no Docker Hub
+  dockerRepository: 'denisvr/agro-farm'               # Repo no Docker Hub
   dockerfilePath: 'Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile'  # Dockerfile do Farm.Api
   dockerBuildContext: 'Farm'                          # Contexto do docker build (pasta Farm)
 
@@ -218,6 +225,16 @@ steps:
       PORT="$(containerPort)"
       REV_SUFFIX="$(revisionSuffix)"              # 20260210-b25
 
+      # ======= NOVO (sem apagar nada do que você tinha) =======
+      DB_SECRET_NAME="$(farmDbSecretName)"
+      DB_CONN_ENV_NAME="$(farmDbConnVarName)"
+      RUN_MIGRATIONS_ENV_NAME="$(runMigrationsVarName)"
+      ASPNET_ENV_NAME="$(aspnetEnvVarName)"
+
+      # Valor vem do Azure DevOps (crie variável secreta FARM_DB_CONNECTION)
+      DB_CONN_VALUE="$(FARM_DB_CONNECTION)"
+      # =======================================================
+
       echo "Deploy DEV"
       echo "RG: $RG"
       echo "APP: $APP"
@@ -227,14 +244,28 @@ steps:
       echo "REV_SUFFIX: $REV_SUFFIX"
 
       if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-        echo "Container App existe. Atualizando imagem + revision-suffix..."
+        echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+
+        # Garante/atualiza o secret (idempotente)
+        az containerapp secret set \
+          -g "$RG" \
+          -n "$APP" \
+          --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE"
+
+        # Atualiza imagem + env vars corretas pro .NET
         az containerapp update \
           -g "$RG" \
           -n "$APP" \
           --image "$IMAGE" \
-          --revision-suffix "$REV_SUFFIX"
+          --revision-suffix "$REV_SUFFIX" \
+          --set-env-vars \
+            "$RUN_MIGRATIONS_ENV_NAME=true" \
+            "$ASPNET_ENV_NAME=Development" \
+            "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME"
+
       else
         echo "Container App NÃO existe. Criando do zero..."
+
         az containerapp create \
           -g "$RG" \
           -n "$APP" \
@@ -244,6 +275,11 @@ steps:
           --ingress external \
           --transport auto \
           --revision-suffix "$REV_SUFFIX" \
+          --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
+          --env-vars \
+            "$RUN_MIGRATIONS_ENV_NAME=true" \
+            "$ASPNET_ENV_NAME=Development" \
+            "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
           --query properties.configuration.ingress.fqdn -o tsv
       fi
 
