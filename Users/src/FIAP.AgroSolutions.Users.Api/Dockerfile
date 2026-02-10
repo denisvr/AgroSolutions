@@ -1,17 +1,17 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# copia só o csproj primeiro (pra cache do restore)
-COPY Users/src/FIAP.AgroSolutions.Users.Api/FIAP.AgroSolutions.Users.Api.csproj Users/src/FIAP.AgroSolutions.Users.Api/
-COPY Users/src/FIAP.AgroSolutions.Users.Application/*.csproj Users/src/FIAP.AgroSolutions.Users.Application/
-COPY Users/src/FIAP.AgroSolutions.Users.Infrastructure/*.csproj Users/src/FIAP.AgroSolutions.Users.Infrastructure/
-COPY Users/src/FIAP.AgroSolutions.Users.Domain/*.csproj Users/src/FIAP.AgroSolutions.Users.Domain/
+# Copia APENAS os csproj primeiro
+COPY src/FIAP.AgroSolutions.Users.Api/FIAP.AgroSolutions.Users.Api.csproj src/FIAP.AgroSolutions.Users.Api/
+COPY src/FIAP.AgroSolutions.Users.Application/*.csproj src/FIAP.AgroSolutions.Users.Application/
+COPY src/FIAP.AgroSolutions.Users.Infrastructure/*.csproj src/FIAP.AgroSolutions.Users.Infrastructure/
+COPY src/FIAP.AgroSolutions.Users.Domain/*.csproj src/FIAP.AgroSolutions.Users.Domain/
 
-RUN dotnet restore "Users/src/FIAP.AgroSolutions.Users.Api/FIAP.AgroSolutions.Users.Api.csproj"
+RUN dotnet restore "src/FIAP.AgroSolutions.Users.Api/FIAP.AgroSolutions.Users.Api.csproj"
 
-# agora copia o resto
+# Copia o resto
 COPY . .
-RUN dotnet publish "Users/src/FIAP.AgroSolutions.Users.Api/FIAP.AgroSolutions.Users.Api.csproj" -c Release -o /app/publish
+RUN dotnet publish "src/FIAP.AgroSolutions.Users.Api/FIAP.AgroSolutions.Users.Api.csproj" -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
