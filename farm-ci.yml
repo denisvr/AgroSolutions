@@ -79,23 +79,6 @@ variables:
   enableStagingProd: 'false'
 
   # ----------------------------------------------------------
-  # Entra ID / Swagger OAuth (NOVO)
-  #
-  # Por que isso existe?
-  # - Suas APIs validam token usando Microsoft.Identity.Web e precisam de:
-  #   AzureAd__TenantId e AzureAd__ClientId (clientId da API / App registration que expõe o scope)
-  # - Seu Swagger usa um "client" separado (agro-swagger-api) para autenticar com Authorization Code + PKCE:
-  #   SwaggerOAuth__ClientId
-  #
-  # IMPORTANTÍSSIMO:
-  # - Essas env vars precisam ser aplicadas em *update* e em *create*
-  #   senão funciona só quando cria do zero ou só quando atualiza.
-  # ----------------------------------------------------------
-  azureAdTenantId: '3c36e56d-9df7-4fbc-93b3-31f748e2f975'
-  azureAdClientId: '689d812c-a609-4d6d-b43e-84f16d420ca5'      # <<< clientId DA API (Farm/Alerts/etc)
-  swaggerOAuthClientId: 'a58b98d5-4077-4d24-b63f-43f11118f68a'  # <<< clientId do agro-swagger-api
-
-  # ----------------------------------------------------------
   # DOCKER HUB (Build/Push de imagem)
   # IMPORTANTE:
   # - dockerHubServiceConnection: nome da Service Connection (Docker Registry) no Azure DevOps
@@ -354,10 +337,6 @@ stages:
           # - RunMigrations=true e ASPNETCORE_ENVIRONMENT=Development para:
           #   - rodar MigrateAsync
           #   - rodar SeedData quando IsDevelopment()
-          #
-          # (NOVO / CRÍTICO):
-          # - AzureAd__TenantId / AzureAd__ClientId / SwaggerOAuth__ClientId
-          #   precisam existir tanto no UPDATE quanto no CREATE (idempotência).
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy DEV (develop -> agro-farm-dev) + revisionSuffix'
@@ -411,10 +390,7 @@ stages:
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvDev)" \
-                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
-                      AzureAd__TenantId="$(azureAdTenantId)" \
-                      AzureAd__ClientId="$(azureAdClientId)" \
-                      SwaggerOAuth__ClientId="$(swaggerOAuthClientId)"
+                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME"
 
                 else
                   echo "Container App NÃO existe. Criando do zero..."
@@ -433,9 +409,6 @@ stages:
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvDev)" \
                       "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
-                      AzureAd__TenantId="$(azureAdTenantId)" \
-                      AzureAd__ClientId="$(azureAdClientId)" \
-                      SwaggerOAuth__ClientId="$(swaggerOAuthClientId)" \
                     --query properties.configuration.ingress.fqdn -o tsv
                 fi
 
@@ -536,10 +509,6 @@ stages:
           # STAGING usa imagem IMUTÁVEL
           # - Ao invés de deployar "latest", usamos build-<id>
           # - Isso garante que STAGING e PROD rodem exatamente o mesmo artefato do CI
-          #
-          # (NOVO / CRÍTICO):
-          # - AzureAd__TenantId / AzureAd__ClientId / SwaggerOAuth__ClientId
-          #   precisam existir tanto no UPDATE quanto no CREATE (idempotência).
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy STAGING (release/* -> agro-farm-staging) + revisionSuffix'
@@ -590,10 +559,7 @@ stages:
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsStaging)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvStaging)" \
-                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
-                      AzureAd__TenantId="$(azureAdTenantId)" \
-                      AzureAd__ClientId="$(azureAdClientId)" \
-                      SwaggerOAuth__ClientId="$(swaggerOAuthClientId)"
+                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" 
                 else
                   echo "Container App NÃO existe. Criando do zero..."
 
@@ -611,9 +577,6 @@ stages:
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsStaging)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvStaging)" \
                       "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
-                      AzureAd__TenantId="$(azureAdTenantId)" \
-                      AzureAd__ClientId="$(azureAdClientId)" \
-                      SwaggerOAuth__ClientId="$(swaggerOAuthClientId)" \
                     --query properties.configuration.ingress.fqdn -o tsv
                 fi
 
@@ -656,10 +619,6 @@ stages:
           # PROD também usa imagem IMUTÁVEL
           # - Mesma tag build-<id> usada no STAGING
           # - Isso evita "funciona no staging mas não no prod" por diferença de imagem
-          #
-          # (NOVO / CRÍTICO):
-          # - AzureAd__TenantId / AzureAd__ClientId / SwaggerOAuth__ClientId
-          #   precisam existir tanto no UPDATE quanto no CREATE (idempotência).
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy PROD (release/* -> agro-farm-prod) + revisionSuffix'
@@ -710,10 +669,7 @@ stages:
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsProd)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvProd)" \
-                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
-                      AzureAd__TenantId="$(azureAdTenantId)" \
-                      AzureAd__ClientId="$(azureAdClientId)" \
-                      SwaggerOAuth__ClientId="$(swaggerOAuthClientId)"
+                      "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME"
                 else
                   echo "Container App NÃO existe. Criando do zero..."
 
@@ -731,8 +687,5 @@ stages:
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsProd)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvProd)" \
                       "$DB_CONN_ENV_NAME=secretref:$DB_SECRET_NAME" \
-                      AzureAd__TenantId="$(azureAdTenantId)" \
-                      AzureAd__ClientId="$(azureAdClientId)" \
-                      SwaggerOAuth__ClientId="$(swaggerOAuthClientId)" \
                     --query properties.configuration.ingress.fqdn -o tsv
                 fi
