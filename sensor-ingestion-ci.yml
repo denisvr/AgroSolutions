@@ -48,7 +48,7 @@ variables:
   solutionPath: 'SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx'   # arquivo de solução
 
   # ======= VARIÁVEIS DE CONFIGURAÇÃO DO APP  ================
-  sensorIngestionDbSecretName: 'sensorIngestiondbconnection'              # Nome do secret no Container App
+  sensorIngestionDbSecretName: 'sensoringestiondbconnection'              # Nome do secret no Container App
   sensorIngestionDbConnVarName: 'ConnectionStrings__SensorIngestionDb'    # .NET lê como ConnectionStrings:SensorIngestionDb
   runMigrationsVarName: 'RunMigrations'
   aspnetEnvVarName: 'ASPNETCORE_ENVIRONMENT'
