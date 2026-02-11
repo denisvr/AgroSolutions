@@ -72,6 +72,13 @@ variables:
   runMigrationsProd: 'false'
 
   # ----------------------------------------------------------
+  # FEATURE FLAG PARA HACKATHON
+  # false = só roda DEV
+  # true  = libera STAGING e PROD depois
+  # ----------------------------------------------------------
+  enableStagingProd: 'false'
+
+  # ----------------------------------------------------------
   # DOCKER HUB (Build/Push de imagem)
   # IMPORTANTE:
   # - dockerHubServiceConnection: nome da Service Connection (Docker Registry) no Azure DevOps
@@ -480,6 +487,7 @@ stages:
   condition: >
     and(
       succeeded(),
+      eq(variables['enableStagingProd'], 'true'),
       startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'),
       ne(variables['Build.Reason'], 'PullRequest')
     )
@@ -590,6 +598,7 @@ stages:
   condition: >
     and(
       succeeded(),
+      eq(variables['enableStagingProd'], 'true'),
       startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'),
       ne(variables['Build.Reason'], 'PullRequest')
     )
