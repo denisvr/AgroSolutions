@@ -1,24 +1,23 @@
 ﻿using System.Security.Claims;
 
-namespace FIAP.AgroSolutions.Farm.Api.Security;
-
 public static class UserContext
 {
     public static Guid GetUserId(HttpContext httpContext)
     {
-        // bypass dev (útil até o Identity ficar pronto)
-        if (httpContext.Request.Headers.TryGetValue("x-dev-user-id", out var dev) &&
-            Guid.TryParse(dev.ToString(), out var devGuid))
+        var raw =
+            httpContext.User.FindFirstValue("oid")
+            ?? httpContext.User.FindFirstValue(
+                "http://schemas.microsoft.com/identity/claims/objectidentifier");
+
+        if (string.IsNullOrWhiteSpace(raw))
         {
-            return devGuid;
+            throw new UnauthorizedAccessException("Token sem oid/objectidentifier.");
         }
 
-        var claim = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
-                    ?? httpContext.User.FindFirstValue("sub");
-
-        if (string.IsNullOrWhiteSpace(claim) || !Guid.TryParse(claim, out var userId))
+        if (!Guid.TryParse(raw, out var userId))
         {
-            throw new UnauthorizedAccessException("Missing/invalid userId claim.");
+            throw new UnauthorizedAccessException(
+                $"oid não é GUID: {raw}");
         }
 
         return userId;

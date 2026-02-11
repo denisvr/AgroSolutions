@@ -1,12 +1,14 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FIAP.AgroSolutions.Alerts.Api.Controllers;
 
 [ApiController]
 [Route("api/alerts")]
+[Authorize]
 public class AlertsResolutionController : ControllerBase
 {
     private readonly IAlertRepository _alerts;

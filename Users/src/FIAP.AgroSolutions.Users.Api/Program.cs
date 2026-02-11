@@ -1,61 +1,74 @@
-using FIAP.AgroSolutions.Users.Application.Abstractions;
-using FIAP.AgroSolutions.Users.Application.Services;
-using FIAP.AgroSolutions.Users.Infrastructure.Persistence;
-using FIAP.AgroSolutions.Users.Infrastructure.Persistence.Seed;
-using FIAP.AgroSolutions.Users.Infrastructure.Repositories;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Identity.Web;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
 
-// DB
-builder.Services.AddDbContext<UsersDbContext>(opt =>
-    opt.UseSqlServer(builder.Configuration.GetConnectionString("UsersDb")));
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
 
-// DI
-builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<UsersService>();
+builder.Services.AddAuthorization();
 
-// CORS
-var isDevelopment = builder.Environment.IsDevelopment();
-
-if (isDevelopment)
+builder.Services.AddSwaggerGen(c =>
 {
-    builder.Services.AddCors(options =>
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "AgroSolutions Users API", Version = "v1" });
+
+    var tenantId = builder.Configuration["AzureAd:TenantId"]!;
+    var apiClientId = builder.Configuration["AzureAd:ClientId"]!;
+
+    var scope = $"api://{apiClientId}/access_as_user";
+
+    c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
     {
-        options.AddPolicy("Total",
-            builder =>
-                builder
-                    .AllowAnyOrigin()
-                    .AllowAnyMethod()
-                    .AllowAnyHeader());
+        Type = SecuritySchemeType.OAuth2,
+        Flows = new OpenApiOAuthFlows
+        {
+            AuthorizationCode = new OpenApiOAuthFlow
+            {
+                AuthorizationUrl = new Uri($"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/authorize"),
+                TokenUrl = new Uri($"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token"),
+                Scopes = new Dictionary<string, string>
+                {
+                    [scope] = "Access API as user"
+                }
+            }
+        }
     });
-}
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "oauth2"
+                }
+            },
+            new[] { scope }
+        }
+    });
+});
 
 var app = builder.Build();
 
-var runMigrations = builder.Configuration.GetValue<bool>("RunMigrations");
-
-if (runMigrations)
-{
-    using (var scope = app.Services.CreateScope())
-    {
-        var db = scope.ServiceProvider.GetRequiredService<UsersDbContext>();
-        await db.Database.MigrateAsync();
-
-        if (app.Environment.IsDevelopment())
-        {
-            await SeedData.EnsureSeededAsync(db);
-        }
-    }
-}
-
 app.UseSwagger();
-app.UseSwaggerUI();
-app.UseCors("Total");
+app.UseSwaggerUI(c =>
+{
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Users API v1");
+
+    c.OAuthClientId("a58b98d5-4077-4d24-b63f-43f11118f68a");
+    c.OAuthUsePkce();
+    c.OAuthScopeSeparator(" ");
+});
+
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok("ok"));
 

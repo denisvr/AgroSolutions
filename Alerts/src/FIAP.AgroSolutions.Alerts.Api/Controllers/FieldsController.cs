@@ -1,11 +1,13 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Application.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FIAP.AgroSolutions.Alerts.Api.Controllers;
 
 [ApiController]
 [Route("api/fields")]
+[Authorize]
 public class FieldsController : ControllerBase
 {
     private readonly AlertsQueryService _service;
