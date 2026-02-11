@@ -26,7 +26,7 @@ pr:
   branches:
     include:           # Só valida PRs para:
       - develop
-      - release/*      # (NOVO, mas pertinente)
+      - release/*
       - main
   paths:
     include:           # Só roda se o PR tocar nesses caminhos:
@@ -55,13 +55,13 @@ variables:
   # ================================================================================
 
   # ----------------------------------------------------------
-  # (NOVO, mas pertinente) Valores padrão por ambiente
+  # Valores padrão por ambiente
   # IMPORTANTE:
   # - DEV: roda migrations + seed (Development)
   # - STAGING: normalmente roda migrations (sem seed) (Staging)
   # - PROD: normalmente NÃO roda migrations automaticamente (Production)
   #
-  # Se você quiser rodar migrations em PROD, troque runMigrationsProd para "true".
+  # Para rodar migrations em PROD, troque runMigrationsProd para "true".
   # ----------------------------------------------------------
   aspnetEnvDev: 'Development'
   aspnetEnvStaging: 'Staging'
@@ -93,14 +93,11 @@ variables:
   azureDevResourceGroup: 'rg-agrosolutions-train-dev'
   azureDevContainerAppName: 'agro-farm-dev'
   azureDevEnvironmentName: 'cae-agrosolutions-dev'
-  azureLocation: 'spaincentral'                       # Mantido por consistência (não usado no update)
+  azureLocation: 'spaincentral'
   containerPort: '8080'                               # Porta interna do container
 
   # ----------------------------------------------------------
-  # (NOVO, mas pertinente) STAGING e PROD
-  # Observação:
-  # - Ajuste RG/APP/ENV para os nomes reais do seu Azure
-  # - Eu deixei placeholders coerentes com o padrão que você já usa
+  # STAGING e PROD
   # ----------------------------------------------------------
   azureStgResourceGroup: 'rg-agrosolutions-train-stg'
   azureStgContainerAppName: 'agro-farm-staging'
@@ -114,18 +111,12 @@ variables:
 # PASSOS DO PIPELINE
 # ============================================================
 #
-# OBS IMPORTANTE (novo, mas pertinente):
-# - Agora vamos separar em 4 STAGES:
+# OBS IMPORTANTE:
+# - 4 STAGES:
 #   1) CI: build/test/docker push
 #   2) Deploy DEV: deployment job com Environment "dev" (automático)
 #   3) Deploy STAGING: deployment job com Environment "staging" (com approvals/checks)
 #   4) Deploy PROD: deployment job com Environment "prod" (com approvals/checks)
-#
-# - DEV NÃO deve pedir aprovação:
-#   Se aparecer "Permission needed", é PERMISSÃO do Environment:
-#   Vá em Pipelines > Environments > dev > Security e dê "Use" para:
-#     - Project Collection Build Service (ou <ProjectName> Build Service)
-#   E/ou habilite "Grant access permission to all pipelines" (se você quiser simplificar em treino).
 #
 # - STAGING e PROD: a aprovação NÃO fica no YAML.
 #   A aprovação fica configurada no próprio Environment (Pipelines > Environments > staging/prod > Approvals and checks).
@@ -178,6 +169,9 @@ stages:
           elseif ($env:BUILD_SOURCEBRANCHNAME -eq "main") {
               $tag1 = "latest"
           }
+          elseif ($env:BUILD_SOURCEBRANCH -like "refs/heads/release/*") {
+              $tag1 = "rc"
+          }
           else {
               $tag1 = "dev"
           }
@@ -208,7 +202,7 @@ stages:
           Write-Host "##vso[task.setvariable variable=revisionSuffix]$revSuffix"
 
           # ---------------------------
-          # (NOVO) Exportar variáveis como OUTPUT do job CI
+          # Exportar variáveis como OUTPUT do job CI
           # Isso permite que os Deployment Jobs (em outros stages) enxerguem os valores.
           # ---------------------------
           Write-Host "##vso[task.setvariable variable=imageTag1;isOutput=true]$($tag1.Trim())"
@@ -239,7 +233,7 @@ stages:
       displayName: 'Compilar solução'
 
     # ------------------------------------------------------------
-    # PASSO 4: TESTES (se você tiver projetos de teste)
+    # PASSO 4: TESTES (se tiver)
     # ------------------------------------------------------------
     - script: |
         dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx"
@@ -293,7 +287,6 @@ stages:
   dependsOn: CI
   # ------------------------------------------------------------
   # Só faz deploy quando houve push/merge em develop (não em PR)
-  # (Mantive a mesma regra que você já tinha)
   # ------------------------------------------------------------
   condition: >
     and(
@@ -303,7 +296,6 @@ stages:
     )
   variables:
     # ----------------------------------------------------------
-    # (NOVO, mas necessário)
     # Puxar as variáveis do Job CI via stageDependencies:
     # - CI.ci.outputs['setTags.imageTag1'] etc
     # ----------------------------------------------------------
@@ -316,7 +308,6 @@ stages:
   # Deployment job usa "environment:" do Azure DevOps.
   # - Isso permite approvals/checks por Environment (staging/prod com aprovação).
   # - Para DEV: você quer AUTOMÁTICO => não configure approvals/checks no Environment dev.
-  # - Se aparecer "Permission needed": é Security/Permission do Environment (não é approval).
   # ------------------------------------------------------------
   - deployment: deploy_dev
     displayName: 'Deploy DEV (develop -> agro-farm-dev) + revisionSuffix'
@@ -334,7 +325,6 @@ stages:
           # - Define revision-suffix para aparecer no portal:
           #   agro-farm-dev-20260210-b25
           #
-          # (IMPORTANTE, do jeito que você queria):
           # - Secret fica no Container App (não “vaza” como texto em env var)
           # - Env var ConnectionStrings__FarmDb aponta para secretref:<secret>
           # - RunMigrations=true e ASPNETCORE_ENVIRONMENT=Development para:
@@ -422,7 +412,6 @@ stages:
           # - Mostra a imagem ativa (pode vir como docker.io/<repo>:tag)
           # - NÃO falha o pipeline por causa de prefixo docker.io (apenas avisa)
           #
-          # (NOVO, mas pertinente):
           # - Aqui usamos $(imageTag1) e $(revisionSuffix) vindos do job CI via stageDependencies,
           #   por isso o deploy/check fica consistente (não depende de recalcular tag).
           # ------------------------------------------------------------
@@ -486,8 +475,6 @@ stages:
   # STAGING normalmente vem do branch main (não PR).
   # A aprovação é configurada no Environment "staging".
   # ------------------------------------------------------------
-  #
-  # (ALTERAÇÃO, mas pertinente para seu fluxo de release branch):
   # - Agora STAGING roda em release/* (e não em main)
   # ------------------------------------------------------------
   condition: >
@@ -511,7 +498,7 @@ stages:
           steps:
 
           # ------------------------------------------------------------
-          # (NOVO, mas pertinente) STAGING usa imagem IMUTÁVEL
+          # STAGING usa imagem IMUTÁVEL
           # - Ao invés de deployar "latest", usamos build-<id>
           # - Isso garante que STAGING e PROD rodem exatamente o mesmo artefato do CI
           # ------------------------------------------------------------
@@ -598,9 +585,7 @@ stages:
   #
   # A aprovação é configurada no Environment "prod".
   # ------------------------------------------------------------
-  #
-  # (ALTERAÇÃO, mas pertinente para seu fluxo de release branch):
-  # - Agora PROD roda em release/* (e não em main)
+  # - PROD roda em release/* (e não em main)
   # ------------------------------------------------------------
   condition: >
     and(
@@ -622,7 +607,7 @@ stages:
           steps:
 
           # ------------------------------------------------------------
-          # (NOVO, mas pertinente) PROD também usa imagem IMUTÁVEL
+          # PROD também usa imagem IMUTÁVEL
           # - Mesma tag build-<id> usada no STAGING
           # - Isso evita "funciona no staging mas não no prod" por diferença de imagem
           # ------------------------------------------------------------
