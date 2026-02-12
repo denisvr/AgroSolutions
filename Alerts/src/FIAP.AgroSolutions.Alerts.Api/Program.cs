@@ -1,4 +1,4 @@
-using FIAP.AgroSolutions.Alerts.Application.Abstractions;
+﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.Services;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Consumers;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
@@ -8,6 +8,7 @@ using FIAP.AgroSolutions.Alerts.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,7 +21,13 @@ builder.Services.AddEndpointsApiExplorer();
 var tenantId = config["AzureAd:TenantId"] ?? throw new Exception("Missing AzureAd:TenantId");
 var apiClientId = config["AzureAd:ClientId"] ?? throw new Exception("Missing AzureAd:ClientId");
 var swaggerClientId = config["SwaggerOAuth:ClientId"] ?? throw new Exception("Missing SwaggerOAuth:ClientId");
-var scope = $"api://{apiClientId}/access_as_user";
+// ✅ Audience/Resource (agro-swagger-api)
+var apiAudience = builder.Configuration["SwaggerOAuth:ApiAudience"]
+    ?? throw new Exception("Missing SwaggerOAuth:ApiAudience (ex: api://a58b98d5-4077-4d24-b63f-43f11118f68a)");
+
+// ✅ Nome do scope (bate com o Expose an API)
+var scopeName = builder.Configuration["SwaggerOAuth:ScopeName"] ?? "api_access";
+var fullScope = $"{apiAudience}/{scopeName}";
 
 builder.Services.AddSwaggerGen(c =>
 {
@@ -35,7 +42,7 @@ builder.Services.AddSwaggerGen(c =>
             {
                 AuthorizationUrl = new Uri($"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/authorize"),
                 TokenUrl = new Uri($"https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token"),
-                Scopes = new Dictionary<string, string> { [scope] = "Access API as user" }
+                Scopes = new Dictionary<string, string> { [fullScope] = "Access AgroSolutions APIs" }
             }
         }
     });
@@ -51,7 +58,7 @@ builder.Services.AddSwaggerGen(c =>
                     Id = "oauth2"
                 }
             },
-            new[] { scope }
+            new[] { fullScope }
         }
     });
 });
@@ -80,6 +87,14 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(config.GetSection("AzureAd"));
 
+// ✅ Garante que a API aceita tokens cujo aud = api://a58b...
+builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+{
+    options.TokenValidationParameters ??= new TokenValidationParameters();
+    options.TokenValidationParameters.ValidateAudience = true;
+    options.TokenValidationParameters.ValidAudience = apiAudience;
+});
+
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("access_as_user", policy =>
@@ -93,7 +108,7 @@ builder.Services.AddAuthorization(options =>
                 return true;
             }
 
-            // app roles (se voc� usar no futuro)
+            // app roles (se você usar no futuro)
             var roles = ctx.User.FindAll("roles").Select(r => r.Value);
             return roles.Contains("access_as_user");
         }));

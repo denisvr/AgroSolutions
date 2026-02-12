@@ -1,0 +1,95 @@
+<div class="grid">
+    <p-card styleClass="kpi">
+        <div class="kpi-title">Farms</div>
+        <div class="kpi-value">{{ farmsCount }}</div>
+        <div class="kpi-sub">Total cadastradas</div>
+    </p-card>
+
+    <p-card styleClass="kpi">
+        <div class="kpi-title">Last Sync</div>
+        <div class="kpi-value">{{ lastSync }}</div>
+        <div class="kpi-sub">Atualização do preview</div>
+    </p-card>
+
+    <p-card styleClass="kpi">
+        <div class="kpi-title">Alerts</div>
+        <div class="kpi-value">0</div>
+        <div class="kpi-sub">Mock por enquanto</div>
+    </p-card>
+
+    <p-card styleClass="kpi">
+        <div class="kpi-title">Sensors</div>
+        <div class="kpi-value">0</div>
+        <div class="kpi-sub">Mock por enquanto</div>
+    </p-card>
+</div>
+
+<div class="row">
+    <p-card styleClass="panel">
+        <ng-template pTemplate="title">
+            Farms (preview)
+        </ng-template>
+
+        <ng-template pTemplate="subtitle">
+            <p-tag *ngIf="loading" severity="info" value="Carregando..."></p-tag>
+            <p-tag *ngIf="error" severity="danger" value="Erro"></p-tag>
+        </ng-template>
+
+        <ng-template pTemplate="header">
+            <div class="panel-actions">
+                <button pButton type="button" icon="pi pi-refresh" label="Recarregar" class="p-button-sm"
+                    [disabled]="loading" (click)="loadFarms()"></button>
+            </div>
+        </ng-template>
+
+        <div *ngIf="error" class="error">
+            {{ error }}
+        </div>
+
+        <div *ngIf="loading && !error" class="skeleton">
+            <p-skeleton height="2.2rem" styleClass="mb-2"></p-skeleton>
+            <p-skeleton height="2.2rem" styleClass="mb-2"></p-skeleton>
+            <p-skeleton height="2.2rem" styleClass="mb-2"></p-skeleton>
+        </div>
+
+        <p-table *ngIf="!loading && !error" [value]="farms" [paginator]="true" [rows]="8"
+            [rowsPerPageOptions]="[8, 16, 32]" styleClass="p-datatable-sm">
+            <ng-template pTemplate="header">
+                <tr>
+                    <th>Nome</th>
+                    <th>Local</th>
+                    <th>Criada em</th>
+                </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-f>
+                <tr>
+                    <td class="name">{{ f.name }}</td>
+                    <td class="sub">{{ f.locationDescription || '—' }}</td>
+                    <td class="sub">{{ f.createdAtUtc | date:'short' }}</td>
+                </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+                <tr>
+                    <td colspan="3" class="empty">
+                        Nenhuma farm encontrada.
+                    </td>
+                </tr>
+            </ng-template>
+        </p-table>
+
+    </p-card>
+
+    <p-card styleClass="panel">
+        <ng-template pTemplate="title">Quick actions</ng-template>
+
+        <div class="actions">
+            <button pButton type="button" label="Test GET /api/farms" icon="pi pi-cloud-download"
+                class="p-button-outlined" (click)="loadFarms()"></button>
+
+            <button pButton type="button" label="New Farm (soon)" icon="pi pi-plus" disabled></button>
+            <button pButton type="button" label="View Alerts (soon)" icon="pi pi-bell" disabled></button>
+        </div>
+    </p-card>
+</div>

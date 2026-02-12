@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  width: min(520px, 100%);
+}
+
+.login-card {
+  backdrop-filter: blur(10px);
+}
+
+.login-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 18px 0 18px;
+}
+
+.logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255,255,255,.08);
+  font-size: 20px;
+}
+
+.titles .app {
+  font-weight: 900;
+  font-size: 22px;
+}
+
+.titles .sub {
+  opacity: 0.7;
+  font-size: 13px;
+  margin-top: 2px;
+}
+
+.login-body {
+  padding: 10px 18px 18px 18px;
+}
+
+.login-btn {
+  width: 100%;
+}
+
+.hint {
+  font-size: 12px;
+  opacity: 0.7;
+  text-align: center;
+}

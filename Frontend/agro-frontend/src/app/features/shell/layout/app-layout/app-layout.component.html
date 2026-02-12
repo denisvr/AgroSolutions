@@ -1,0 +1,28 @@
+<div class="layout" [class.no-sidebar]="!sidebarOpen && !isMobile">
+  <header class="topbar">
+    <button pButton type="button" icon="pi pi-bars" class="p-button-text" [class.active]="sidebarOpen"
+      (click)="toggleSidebar()">
+    </button>
+
+    <div class="brand">
+      <span class="logo">🌿</span>
+      <span class="title">AgroSolutions</span>
+    </div>
+
+    <div class="spacer"></div>
+  </header>
+
+  <!-- SIDEBAR DESKTOP -->
+  <aside class="sidebar" *ngIf="!isMobile && sidebarOpen">
+    <p-panelMenu [model]="menu"></p-panelMenu>
+  </aside>
+
+  <!-- DRAWER MOBILE -->
+  <p-drawer *ngIf="isMobile" [(visible)]="sidebarOpen" [modal]="true" position="left">
+    <p-panelMenu [model]="menu"></p-panelMenu>
+  </p-drawer>
+
+  <main class="content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

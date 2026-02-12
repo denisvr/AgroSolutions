@@ -1,0 +1,83 @@
+/* Base (mobile-first) */
+:host {
+  display: block;
+  height: 100%;
+}
+
+.layout {
+  height: 100vh;
+  min-height: 100vh;
+  background: #0b1220;
+  color: #e7eefc;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+  background: linear-gradient(to right, #0b1220, #0e1830);
+  flex: 0 0 56px;
+  /* garante altura fixa */
+}
+
+.content {
+  padding: 18px;
+}
+
+/* Desktop: GRID com áreas, e scroll só nas áreas */
+@media (min-width: 1101px) {
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 56px 1fr;
+    grid-template-areas:
+      "topbar topbar"
+      "sidebar content";
+  }
+
+  .layout {
+    transition: grid-template-columns .2s ease;
+  }
+
+  .topbar {
+    grid-area: topbar;
+  }
+
+  .sidebar {
+    grid-area: sidebar;
+    width: 280px;
+    padding: 14px;
+    background: rgba(255, 255, 255, .03);
+    border-right: 1px solid rgba(255, 255, 255, .08);
+    backdrop-filter: blur(12px);
+
+    height: calc(100vh - 56px);
+    overflow: auto;
+  }
+
+  .content {
+    grid-area: content;
+    min-width: 0;
+
+    height: calc(100vh - 56px);
+    overflow: auto;
+
+    padding: 18px;
+  }
+
+  .layout.no-sidebar {
+    grid-template-columns: 0 1fr;
+    grid-template-areas:
+      "topbar topbar"
+      "content content";
+  }
+}
+
+/* Botão toggle */
+button.active {
+  background: rgba(46, 204, 113, 0.12);
+}

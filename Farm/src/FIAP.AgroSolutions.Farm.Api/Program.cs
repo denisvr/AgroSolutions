@@ -13,17 +13,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-// --------------------
-// Settings
-// --------------------
 var tenantId = builder.Configuration["AzureAd:TenantId"] ?? throw new Exception("Missing AzureAd:TenantId");
 var swaggerClientId = builder.Configuration["SwaggerOAuth:ClientId"] ?? throw new Exception("Missing SwaggerOAuth:ClientId");
 
-// ✅ Audience/Resource (agro-swagger-api)
+// Audience/Resource (agro-swagger-api)
 var apiAudience = builder.Configuration["SwaggerOAuth:ApiAudience"]
     ?? throw new Exception("Missing SwaggerOAuth:ApiAudience (ex: api://a58b98d5-4077-4d24-b63f-43f11118f68a)");
 
-// ✅ Nome do scope (bate com o Expose an API)
+// Nome do scope (bate com o Expose an API)
 var scopeName = builder.Configuration["SwaggerOAuth:ScopeName"] ?? "api_access";
 var fullScope = $"{apiAudience}/{scopeName}";
 
@@ -83,7 +80,7 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
 
-// ✅ Garante que a API aceita tokens cujo aud = api://a58b...
+// Garante que a API aceita tokens cujo aud = api://a58b...
 builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
 {
     options.TokenValidationParameters ??= new TokenValidationParameters();

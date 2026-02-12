@@ -1,0 +1,28 @@
+<p-card styleClass="login-card">
+  <ng-template pTemplate="header">
+    <div class="login-header">
+      <div class="logo">🌿</div>
+      <div class="titles">
+        <div class="app">AgroSolutions</div>
+        <div class="sub">Entre com sua conta Microsoft para continuar.</div>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="login-body">
+    <button
+      pButton
+      type="button"
+      label="Entrar com Microsoft"
+      icon="pi pi-microsoft"
+      class="p-button-rounded p-button-lg login-btn"
+      (click)="auth.login()"
+    ></button>
+
+    <p-divider></p-divider>
+
+    <div class="hint">
+      Ao entrar, você concede permissão para acessar as APIs do sistema.
+    </div>
+  </div>
+</p-card>
