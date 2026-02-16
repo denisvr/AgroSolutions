@@ -1,0 +1,327 @@
+:host {
+  display: block;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Toolbar */
+:host ::ng-deep .top {
+  border-radius: 16px;
+}
+
+.title {
+  font-weight: 900;
+  font-size: 18px;
+}
+
+.subtitle {
+  opacity: 0.7;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* Layout */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1.55fr;
+  gap: 14px;
+  align-items: start;
+}
+
+/* Panels */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 12px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.panel-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+}
+
+.panel-title {
+  font-weight: 900;
+}
+
+.panel-hint {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Hint ao lado do título */
+.hint {
+  opacity: 0.7;
+  font-weight: 600;
+  margin-left: 6px;
+  font-size: 12px;
+}
+
+/* Search */
+.search {
+  width: 260px;
+  max-width: 100%;
+}
+
+/* Text helpers */
+.name {
+  font-weight: 800;
+}
+
+.sub {
+  opacity: 0.75;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.mono i.pi {
+  margin-right: 0.35rem;
+  opacity: 0.75;
+}
+
+/* ✅ Linha selecionada (mais “premium”) */
+:host ::ng-deep .farm-table .p-datatable-tbody>tr.active>td {
+  background: rgba(59, 130, 246, 0.08) !important;
+}
+
+:host ::ng-deep .farm-table .p-datatable-tbody>tr.active>td:first-child {
+  border-left: 4px solid rgba(59, 130, 246, 0.9);
+}
+
+/* empty & error */
+.empty {
+  padding: 14px;
+  opacity: 0.7;
+  text-align: center;
+}
+
+.empty.big {
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.error {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 80, 80, 0.12);
+  border: 1px solid rgba(255, 80, 80, 0.25);
+}
+
+/* =========================
+   ✅ FARM SUMMARY (painel direito)
+========================= */
+.farm-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  margin: 2px 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.farm-summary-name {
+  font-weight: 900;
+  font-size: 15px;
+}
+
+.farm-summary-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+.farm-summary-sub i {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+/* =========================
+   ✅ DataTable polish + FIX REAL desalinhamento
+========================= */
+
+/* mata borda duplicada do datatable, o panel já tem */
+:host ::ng-deep .p-datatable {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* wrapper arredondado e sem “quebrar” */
+:host ::ng-deep .p-datatable .p-datatable-wrapper {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* ✅ FORÇA layout de tabela (corrige quando algum css global mete flex/grid em tr/td) */
+:host ::ng-deep .farm-table .p-datatable-thead>tr,
+:host ::ng-deep .farm-table .p-datatable-tbody>tr,
+:host ::ng-deep .field-table .p-datatable-thead>tr,
+:host ::ng-deep .field-table .p-datatable-tbody>tr {
+  display: table-row !important;
+}
+
+:host ::ng-deep .farm-table .p-datatable-thead>tr>th,
+:host ::ng-deep .farm-table .p-datatable-tbody>tr>td,
+:host ::ng-deep .field-table .p-datatable-thead>tr>th,
+:host ::ng-deep .field-table .p-datatable-tbody>tr>td {
+  display: table-cell !important;
+  vertical-align: middle !important;
+  box-sizing: border-box !important;
+}
+
+/* header */
+:host ::ng-deep .p-datatable .p-datatable-thead>tr>th {
+  padding: 0.85rem 0.75rem !important;
+  font-weight: 800 !important;
+  border-color: var(--border) !important;
+  white-space: nowrap;
+}
+
+/* body */
+:host ::ng-deep .p-datatable .p-datatable-tbody>tr>td {
+  padding: 0.95rem 0.75rem !important;
+  border-color: var(--border) !important;
+  line-height: 1.25 !important;
+}
+
+/* hover */
+:host ::ng-deep .p-datatable .p-datatable-tbody>tr:not(.p-highlight):hover {
+  background: rgba(59, 130, 246, 0.06) !important;
+}
+
+/* =========================
+   ✅ Actions column alignment (corrige botões “acima”)
+========================= */
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+:host ::ng-deep td.actions {
+  padding-right: 12px !important;
+}
+
+/* força o conteúdo a ficar centralizado verticalmente dentro da célula */
+:host ::ng-deep td.actions .p-button {
+  vertical-align: middle;
+}
+
+/* layout interno dos botões */
+:host ::ng-deep td.actions {
+  display: table-cell !important;
+  /* garante que não vira flex sem querer */
+}
+
+:host ::ng-deep td.actions.actions-wide {
+  /* a célula continua table-cell; o que vira flex é um wrapper abaixo */
+}
+
+:host ::ng-deep td.actions.actions-wide {
+  /* cria um “mini container” usando inline-flex (não quebra o layout da tabela) */
+}
+
+:host ::ng-deep td.actions.actions-wide::before {
+  content: '';
+  display: none;
+}
+
+/* o container real dos botões (o próprio td) */
+:host ::ng-deep td.actions.actions-wide {
+  /* inline-flex aqui funciona bem sem destruir table-cell */
+  display: table-cell !important;
+}
+
+:host ::ng-deep td.actions.actions-wide>* {
+  display: inline-flex;
+}
+
+/* espaçamento consistente entre botões */
+:host ::ng-deep td.actions .p-button.p-button-sm {
+  height: 32px;
+  padding: 0 0.60rem;
+  border-radius: 10px;
+}
+
+/* botão dashboard com cara de ação secundária */
+:host ::ng-deep .btn-dash {
+  margin-right: 4px;
+}
+
+/* =========================
+   Forms
+========================= */
+.form {
+  display: grid;
+  gap: 8px;
+}
+
+.form label {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-top: 6px;
+}
+
+.row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.row2 .col {
+  display: grid;
+  gap: 6px;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-left {
+    min-width: unset;
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .row2 {
+    grid-template-columns: 1fr;
+  }
+}

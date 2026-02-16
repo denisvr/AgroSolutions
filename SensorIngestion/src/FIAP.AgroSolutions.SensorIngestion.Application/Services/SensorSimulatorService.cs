@@ -99,7 +99,7 @@ public class SensorSimulatorService
                     Clamp(baseMoisture + Noise(-2, 2), 50, 90),
                     Clamp(baseTemp + Noise(-1, 1), 20, 35),
                     i % 10 == 0
-                        ? 25m + Noise(0, 20)
+                        ? 55m + Noise(0, 20)
                         : Clamp(Noise(0, 2), 0, 5)
                 ),
 

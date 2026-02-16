@@ -26,6 +26,8 @@ public static class SeedData
             OwnerUserId = User1,
             Name = "Fazenda Santa Clara",
             LocationDescription = "Sorriso - MT (região do médio norte)",
+            Latitude = -12.542000m,
+            Longitude = -55.721000m,
             CreatedAtUtc = now.AddDays(-60)
         };
 
@@ -35,6 +37,8 @@ public static class SeedData
             OwnerUserId = User1,
             Name = "Sítio Boa Esperança",
             LocationDescription = "Rio Verde - GO (entorno da BR-060)",
+            Latitude = -17.792000m,
+            Longitude = -50.919000m,
             CreatedAtUtc = now.AddDays(-25)
         };
 
@@ -44,6 +48,8 @@ public static class SeedData
             OwnerUserId = User2,
             Name = "Fazenda Horizonte",
             LocationDescription = "Rondonópolis - MT (região sul)",
+            Latitude = -16.467000m,
+            Longitude = -54.637000m,
             CreatedAtUtc = now.AddDays(-90)
         };
 
@@ -53,12 +59,16 @@ public static class SeedData
             OwnerUserId = User3,
             Name = "Estância Bela Vista",
             LocationDescription = "Uberaba - MG (Triângulo Mineiro)",
+            Latitude = -19.747000m,
+            Longitude = -47.938000m,
             CreatedAtUtc = now.AddDays(-120)
         };
 
         await db.Farms.AddRangeAsync(new[] { farm1, farm2, farm3, farm4 }, ct);
 
         // ===== Fields (Talhões) =====
+        // (Aqui eu deixei lat/lon null e a fazenda vira o "ponto padrão".
+        //  Se quiser granular por talhão, é só preencher Latitude/Longitude nos campos também.)
         var fields = new List<Field>
         {
             // Fazenda Santa Clara (User1)

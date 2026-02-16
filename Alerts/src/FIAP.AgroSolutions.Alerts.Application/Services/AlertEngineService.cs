@@ -63,7 +63,7 @@ public class AlertEngineService
         state.Rules ??= new List<RuleState>();
 
         // Atualiza os "últimos valores conhecidos" do talhão
-        state.LastReadingAtUtc = measuredAtUtc;
+        state.LastReadingAtUtc = receivedAtUtc;
         state.LastSoilMoisturePercent = evt.SoilMoisturePercent;
         state.LastTemperatureC = evt.TemperatureC;
         state.LastRainMm = evt.RainMm;

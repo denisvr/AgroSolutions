@@ -33,6 +33,7 @@
     "@azure/msal-angular": "^5.0.4",
     "@azure/msal-browser": "^5.2.0",
     "@primeuix/themes": "^2.0.3",
+    "chart.js": "^4.5.1",
     "primeflex": "^4.0.0",
     "primeicons": "^7.0.0",
     "primeng": "^21.1.1",

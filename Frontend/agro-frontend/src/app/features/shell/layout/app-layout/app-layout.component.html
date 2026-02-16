@@ -1,8 +1,13 @@
 <div class="layout" [class.no-sidebar]="!sidebarOpen && !isMobile">
   <header class="topbar">
-    <button pButton type="button" icon="pi pi-bars" class="p-button-text" [class.active]="sidebarOpen"
-      (click)="toggleSidebar()">
-    </button>
+    <button
+      pButton
+      type="button"
+      icon="pi pi-bars"
+      class="p-button-text"
+      [class.active]="sidebarOpen"
+      (click)="toggleSidebar()"
+    ></button>
 
     <div class="brand">
       <span class="logo">🌿</span>
@@ -10,6 +15,14 @@
     </div>
 
     <div class="spacer"></div>
+
+    <button
+      pButton
+      type="button"
+      class="p-button-text theme-toggle"
+      [icon]="currentThemeIcon()"
+      (click)="toggleTheme()"
+    ></button>
   </header>
 
   <!-- SIDEBAR DESKTOP -->

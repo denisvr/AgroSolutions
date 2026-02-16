@@ -68,10 +68,10 @@ public class AlertsQueryService
 
         return maxSeverity switch
         {
-            AlertSeverity.Critical => "Crítico",
-            AlertSeverity.Warning => "Atenção",
-            AlertSeverity.Info => "Alerta",
-            _ => "Alerta"
+            AlertSeverity.Critical => "Critical",
+            AlertSeverity.Warning => "Warning",
+            AlertSeverity.Info => "Info",
+            _ => "Info"
         };
     }
 

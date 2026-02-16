@@ -1,4 +1,5 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
+using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -78,6 +79,55 @@ public class ReadingsQuery : IReadingsQuery
                              x.MeasuredAtUtc >= fromUtc &&
                              x.MeasuredAtUtc <= toUtc, ct);
     }
+
+    public async Task<PagedResult<ReadingResponse>> GetByFieldPagedAsync(ReadingsQueryRequest req, CancellationToken ct)
+    {
+        var query = _db.SensorReadings.AsNoTracking()
+            .Where(r => r.FieldId == req.FieldId);
+
+        if (req.FromUtc is not null)
+        {
+            query = query.Where(r => r.MeasuredAtUtc >= req.FromUtc);
+        }
+
+        if (req.ToUtc is not null)
+        {
+            query = query.Where(r => r.MeasuredAtUtc <= req.ToUtc);
+        }
+
+        query = req.Sort switch
+        {
+            ReadingsSort.MeasuredAtAsc => query.OrderBy(r => r.MeasuredAtUtc),
+            ReadingsSort.ReceivedAtDesc => query.OrderByDescending(r => r.ReceivedAtUtc),
+            ReadingsSort.ReceivedAtAsc => query.OrderBy(r => r.ReceivedAtUtc),
+            _ => query.OrderByDescending(r => r.MeasuredAtUtc),
+        };
+
+        var total = await query.LongCountAsync(ct);
+
+        var items = await query
+            .Skip((req.Page - 1) * req.PageSize)
+            .Take(req.PageSize)
+            .Select(r => new ReadingResponse(
+                r.Id,
+                r.FieldId,
+                r.SoilMoisturePercent,
+                r.TemperatureC,
+                r.RainMm,
+                r.MeasuredAtUtc,
+                r.ReceivedAtUtc
+            ))
+            .ToListAsync(ct);
+
+        return new PagedResult<ReadingResponse>
+        {
+            Items = items,
+            Page = req.Page,
+            PageSize = req.PageSize,
+            Total = total
+        };
+    }
+
 
     private static DateTime EnsureUtc(DateTime dt) =>
         dt.Kind == DateTimeKind.Utc ? dt : DateTime.SpecifyKind(dt, DateTimeKind.Utc);

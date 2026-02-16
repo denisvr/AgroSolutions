@@ -1,7 +1,9 @@
 ﻿using FIAP.AgroSolutions.Farm.Application.Abstractions;
 using FIAP.AgroSolutions.Farm.Application.Services;
 using FIAP.AgroSolutions.Farm.Infrastructure.Persistence;
+using FIAP.AgroSolutions.Farm.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Farm.Infrastructure.Repositories;
+using FIAP.AgroSolutions.Farm.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
@@ -73,6 +75,16 @@ builder.Services.AddScoped<IFarmService, FarmService>();
 builder.Services.AddScoped<IFarmRepository, FarmRepository>();
 builder.Services.AddScoped<IFieldRepository, FieldRepository>();
 
+builder.Services.AddMemoryCache();
+
+builder.Services.AddHttpClient("openmeteo", c =>
+{
+    c.BaseAddress = new Uri("https://api.open-meteo.com/");
+});
+
+// DI
+builder.Services.AddScoped<IWeatherQueryService, WeatherQueryService>();
+
 // --------------------
 // Auth (Microsoft.Identity.Web)
 // --------------------
@@ -123,6 +135,21 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Migrations
+var runMigrations = builder.Configuration.GetValue<bool>("RunMigrations");
+
+if (runMigrations)
+{
+    using var scopeSvc = app.Services.CreateScope();
+    var db = scopeSvc.ServiceProvider.GetRequiredService<FarmDbContext>();
+    await db.Database.MigrateAsync();
+
+    if (app.Environment.IsDevelopment())
+    {
+        await SeedData.EnsureSeededAsync(db);
+    }
+}
 
 app.UseSwagger();
 app.UseSwaggerUI(c =>

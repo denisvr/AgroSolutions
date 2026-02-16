@@ -25,6 +25,24 @@ export const routes: Routes = [
                         .then(m => m.OverviewPage),
             },
             { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+            {
+                path: 'farm',
+                loadComponent: () =>
+                    import('./features/farm/pages/farm-master-detail/farm-master-detail.page').then(
+                        (m) => m.FarmMasterDetailPage
+                    ),
+            },
+            {
+                path: 'alerts',
+                loadComponent: () =>
+                    import('./features/alerts/pages/alerts.page').then(m => m.AlertsPage),
+            },
+            {
+                path: 'sensor',
+                loadComponent: () =>
+                    import('./features/sensor/pages/sensor.page')
+                        .then(m => m.SensorPage),
+            },
         ],
     },
 

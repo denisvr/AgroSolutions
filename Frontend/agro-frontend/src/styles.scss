@@ -1,11 +1,526 @@
-/* You can add global styles to this file, and also import other style files */
-html, body {
-  height: 100%;
-  margin: 0;
-  overflow: hidden; /* evita scroll do body */
+/* ============================
+   AgroSolutions - Global Theme
+   Angular + PrimeNG (Aura)
+   ============================ */
+
+/* 1) Base tokens (comuns) */
+:root {
+  --radius: 16px;
+
+  /* Typography (DevOps-ish) */
+  --font-size: 14px;
+  --line-height: 1.35;
+
+  --title-size: 16px;
+  --title-weight: 700;
+
+  --subtitle-size: 12px;
+  --subtitle-weight: 500;
+
+  /* Brand */
+  --primary: #3b82f6;
+  --primary-contrast: #ffffff;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 10px 24px rgba(0, 0, 0, 0.10);
+
+  /* Sidebar hover/active (igual nos dois temas) */
+  --sidebar-hover-bg: #19222c;
+  --sidebar-hover-fg: #ffffff;
+
+  /* Sidebar sizing (usado pelo app-layout) */
+  --sidebar-width: 180px;
+  --sidebar-pad-x: 2px;
+  /* menor pra “chegar” mais na borda */
+  --sidebar-pad-y: 10px;
 }
 
-app-root {
+/* 2) Theme: LIGHT */
+html[data-theme="light"] {
+  --bg: #f5f7fb;
+  --content-bg: #f5f7fb;
+  --topbar-bg: #ffffff;
+
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+
+  --text: #1f2a37;
+  --text-muted: #6b7280;
+
+  --border: rgba(17, 24, 39, 0.10);
+
+  /* Sidebar (LIGHT) */
+  --sidebar-bg: #f8fafc;
+  --sidebar-text: #1f2a37;
+  --sidebar-muted: rgba(31, 42, 55, 0.60);
+  --sidebar-border: rgba(17, 24, 39, 0.10);
+}
+
+/* 3) Theme: DARK */
+html[data-theme="dark"] {
+  --bg: #19222c;
+  --content-bg: #19222c;
+  --topbar-bg: #222e3c;
+
+  --surface: #222e3c;
+  --surface-2: #1f2a37;
+
+  --text: #e5e7eb;
+  --text-muted: #9ca3af;
+
+  --border: rgba(255, 255, 255, 0.10);
+
+  /* Sidebar (DARK) */
+  --sidebar-bg: #222e3c;
+  --sidebar-text: #e5e7eb;
+  --sidebar-muted: rgba(229, 231, 235, 0.60);
+  --sidebar-border: rgba(255, 255, 255, 0.10);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+/* 4) Global reset */
+html,
+body {
   height: 100%;
-  display: block;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+/* ============================
+   PrimeNG Base (Aura overrides)
+   ============================ */
+
+.p-component {
+  color: var(--text);
+}
+
+/* Surfaces */
+.p-card,
+.p-panel,
+.p-toolbar,
+.p-dialog .p-dialog-content,
+.p-overlaypanel,
+.p-menu,
+.p-menubar,
+.p-tieredmenu,
+.p-contextmenu {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* Container “card feel” */
+.p-card,
+.p-panel,
+.p-toolbar,
+.p-datatable,
+.p-dialog .p-dialog-content {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Toolbar spacing */
+.p-toolbar {
+  padding: 0.65rem 0.85rem;
+}
+
+/* Dialog header/footer */
+.p-dialog .p-dialog-header,
+.p-dialog .p-dialog-footer {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+/* ============================
+   Page header typography (title/subtitle)
+   ============================ */
+.p-toolbar.top .title,
+.p-toolbar .title {
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  line-height: 1.25;
+}
+
+.p-toolbar.top .subtitle,
+.p-toolbar .subtitle {
+  font-size: var(--subtitle-size);
+  font-weight: var(--subtitle-weight);
+  opacity: 0.75;
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+/* ============================
+   Inputs
+   ============================ */
+.p-inputtext,
+.p-dropdown,
+.p-multiselect,
+.p-calendar,
+.p-inputnumber,
+.p-textarea,
+textarea.p-inputtextarea,
+.p-password input {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  border-radius: 12px;
+}
+
+.p-inputtext:enabled:focus,
+.p-dropdown:not(.p-disabled).p-focus,
+.p-multiselect:not(.p-disabled).p-focus,
+textarea.p-inputtextarea:enabled:focus {
+  border-color: rgba(59, 130, 246, 0.55);
+  box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.16);
+}
+
+.p-inputtext::placeholder,
+textarea.p-inputtextarea::placeholder {
+  color: rgba(127, 140, 160, 0.9);
+}
+
+/* ============================
+   Buttons
+   ============================ */
+.p-button {
+  border-radius: 12px;
+}
+
+.p-button.p-button-text {
+  color: var(--text);
+}
+
+.p-button:focus {
+  box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.18);
+}
+
+/* ============================
+   DataTable
+   ============================ */
+.p-datatable,
+.p-datatable .p-datatable-wrapper {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.p-datatable .p-datatable-thead>tr>th {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+  font-weight: 700;
+}
+
+.p-datatable .p-datatable-tbody>tr {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+}
+
+.p-datatable .p-datatable-tbody>tr>td {
+  background: transparent !important;
+  border-color: var(--border) !important;
+}
+
+.p-datatable .p-datatable-tbody>tr:not(.p-highlight):hover {
+  background: rgba(59, 130, 246, 0.06) !important;
+}
+
+.p-datatable .p-highlight {
+  background: rgba(46, 204, 113, 0.10) !important;
+  color: var(--text) !important;
+}
+
+.p-datatable .p-datatable-emptymessage td {
+  color: var(--text-muted);
+}
+
+/* Tags / Toast */
+.p-tag {
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.p-toast .p-toast-message {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+}
+
+/* ============================
+   FORCE: cards & toolbar
+   ============================ */
+.p-card {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.p-card .p-card-body {
+  background: transparent !important;
+  color: inherit !important;
+}
+
+html[data-theme] .p-toolbar,
+html[data-theme] .p-toolbar.p-component,
+html[data-theme] .p-toolbar.top {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+html[data-theme] .p-toolbar .p-toolbar-group-start,
+html[data-theme] .p-toolbar .p-toolbar-group-end,
+html[data-theme] .p-toolbar .p-toolbar-group-center {
+  background: transparent !important;
+  color: inherit !important;
+}
+
+html[data-theme="dark"] .p-toolbar.top {
+  background: var(--surface-2) !important;
+}
+
+
+/* ============================
+   Drawer (mobile) sempre escuro
+   ============================ */
+.p-drawer .p-drawer-content {
+  background: #222e3c !important;
+  color: #e5e7eb !important;
+}
+
+.p-drawer .p-drawer-content .p-panelmenu .p-panelmenu-header>a,
+.p-drawer .p-drawer-content .p-panelmenu .p-menuitem-link {
+  color: #e5e7eb !important;
+}
+
+.p-drawer .p-drawer-content .p-menuitem-icon {
+  color: rgba(229, 231, 235, 0.60) !important;
+}
+
+.p-drawer .p-drawer-content .p-panelmenu .p-panelmenu-header>a:hover,
+.p-drawer .p-drawer-content .p-panelmenu .p-panelmenu-header.p-highlight>a,
+.p-drawer .p-drawer-content .p-panelmenu .p-menuitem-link:hover,
+.p-drawer .p-drawer-content .p-panelmenu .p-menuitem-link.p-highlight {
+  background: #19222c !important;
+  color: #ffffff !important;
+}
+
+/* ============================
+   Scrollbars
+   ============================ */
+@media (min-width: 1100px) {
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(127, 140, 160, 0.28);
+    border-radius: 999px;
+  }
+
+  html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+  }
+}
+
+/* ============================
+   Auth shell background
+   ============================ */
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(59, 130, 246, 0.14), transparent 40%),
+    radial-gradient(circle at 90% 30%, rgba(34, 197, 94, 0.10), transparent 40%),
+    var(--bg);
+}
+
+/* =========================================================
+   SIDEBAR (PrimeNG PanelMenu) — BLOCO ÚNICO DEFINITIVO
+   - Normal: texto correto no LIGHT
+   - Hover/Active: bg #19222c preenchido + texto branco
+   - Active NÃO cresce (font-weight fixo)
+   - Cobre classes novas/antigas do Aura
+   ========================================================= */
+
+html[data-theme] .sidebar {
+  background: var(--sidebar-bg) !important;
+  color: var(--sidebar-text) !important;
+  border-right: 1px solid var(--sidebar-border) !important;
+}
+
+/* panelmenu sem “cards” */
+html[data-theme] .sidebar .p-panelmenu,
+html[data-theme] .sidebar .p-panelmenu-panel,
+html[data-theme] .sidebar .p-panelmenu-content {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* remove padding/margem que pode “cortar” o preenchimento */
+html[data-theme] .sidebar .p-panelmenu-header,
+html[data-theme] .sidebar .p-panelmenu-item {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* pega TODOS os links possíveis do PanelMenu */
+html[data-theme] .sidebar :is(.p-panelmenu-header > a,
+  .p-panelmenu-header-link,
+  .p-panelmenu-item-link,
+  a.p-menuitem-link) {
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+
+  padding: 10px 12px !important;
+  margin: 0 !important;
+  /* <- sem “bordinha”/gap */
+  border-radius: 10px !important;
+
+  background: transparent !important;
+  text-decoration: none !important;
+
+  /* NÃO muda peso no active/hover => não “cresce” */
+  font-weight: 600 !important;
+
+  /* estado normal */
+  color: var(--sidebar-text) !important;
+}
+
+/* por padrão: todo texto herda do link */
+html[data-theme] .sidebar :is(.p-panelmenu-header-label,
+  .p-menuitem-text,
+  .p-panelmenu-item-label) {
+  color: inherit !important;
+  font-weight: inherit !important;
+}
+
+/* ícones (normal) ficam muted */
+html[data-theme] .sidebar :is(.p-menuitem-icon,
+  .p-panelmenu-icon,
+  .p-submenu-icon) {
+  color: var(--sidebar-muted) !important;
+}
+
+/* HOVER: preenchido + branco (tipo DevOps) */
+html[data-theme] .sidebar :is(.p-panelmenu-header > a:hover,
+  .p-panelmenu-header-link:hover,
+  .p-panelmenu-item-link:hover,
+  a.p-menuitem-link:hover) {
+  background: var(--sidebar-hover-bg) !important;
+  color: #ffffff !important;
+}
+
+/* HOVER: força branco em TUDO dentro do link */
+html[data-theme] .sidebar :is(.p-panelmenu-header > a:hover,
+  .p-panelmenu-header-link:hover,
+  .p-panelmenu-item-link:hover,
+  a.p-menuitem-link:hover) * {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+/* ACTIVE: cobre todos os jeitos que o Prime marca item ativo */
+html[data-theme] .sidebar :is(.p-panelmenu-header.p-highlight > a,
+  .p-panelmenu-header.p-highlight .p-panelmenu-header-link,
+  .p-panelmenu-item.p-highlight > .p-panelmenu-item-link,
+  .p-menuitem-active > a,
+  a[aria-current="page"],
+  .p-panelmenu-item-link-active) {
+  background: var(--sidebar-hover-bg) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  /* <- sem “marcador” */
+}
+
+/* ACTIVE: força branco em absolutamente tudo dentro */
+html[data-theme] .sidebar :is(.p-panelmenu-header.p-highlight > a,
+  .p-panelmenu-header.p-highlight .p-panelmenu-header-link,
+  .p-panelmenu-item.p-highlight > .p-panelmenu-item-link,
+  .p-menuitem-active > a,
+  a[aria-current="page"],
+  .p-panelmenu-item-link-active) * {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+
+html[data-theme] .sidebar :is(.p-panelmenu-header > a,
+  .p-panelmenu-header-link,
+  .p-panelmenu-item-link,
+  a.p-menuitem-link) {
+  border-radius: 6px !important;
+  /* ou 0 */
+}
+
+/* =========================
+   GLOBAL INPUT SIZE TUNING
+========================= */
+
+:root {
+  --app-control-font-size: 0.85rem; // 👈 ajuste aqui (0.8–0.9 ideal)
+  --app-control-padding-y: 0.45rem;
+  --app-control-padding-x: 0.65rem;
+}
+
+/* Select (PrimeNG v17+) */
+.p-select-label {
+  font-size: var(--app-control-font-size) !important;
+}
+
+.p-select {
+  font-size: var(--app-control-font-size) !important;
+}
+
+.p-select .p-select-label {
+  padding: var(--app-control-padding-y) var(--app-control-padding-x) !important;
+}
+
+/* InputText */
+.p-inputtext {
+  font-size: var(--app-control-font-size) !important;
+  padding: var(--app-control-padding-y) var(--app-control-padding-x) !important;
+}
+
+/* Textarea */
+.p-inputtextarea {
+  font-size: var(--app-control-font-size) !important;
+  padding: var(--app-control-padding-y) var(--app-control-padding-x) !important;
+}
+
+/* Dropdown panel items */
+.p-select-panel .p-select-item {
+  font-size: var(--app-control-font-size) !important;
+}
+
+/* Botões (opcional mas recomendado) */
+.p-button {
+  font-size: var(--app-control-font-size) !important;
 }

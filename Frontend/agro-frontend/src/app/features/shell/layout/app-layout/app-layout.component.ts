@@ -1,15 +1,17 @@
 import { Component, HostListener } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterOutlet, NavigationEnd, Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
+import { filter } from 'rxjs/operators';
+
 import { AuthService } from '../../../../core/auth/auth.service';
+import { ThemeService } from '../../../../shared/theme/theme.service';
 
 import { MenuItem } from 'primeng/api';
 import { DrawerModule } from 'primeng/drawer';
 import { PanelMenuModule } from 'primeng/panelmenu';
 import { ButtonModule } from 'primeng/button';
 import { MenuModule } from 'primeng/menu';
-import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter } from 'rxjs/operators';
+
 @Component({
   standalone: true,
   selector: 'app-layout',
@@ -28,17 +30,23 @@ export class AppLayoutComponent {
     { label: 'Sensor', icon: 'pi pi-wave-pulse', routerLink: '/sensor', command: () => this.closeOnMobile() },
   ];
 
-  private closeOnMobile() {
-    if (this.isMobile) this.sidebarOpen = false;
-  }
-  userMenu: MenuItem[] = [
-    { label: 'Sair', icon: 'pi pi-sign-out', command: () => this.auth.logout() },
-  ];
+  constructor(public auth: AuthService, private router: Router, public theme: ThemeService) {
 
-  constructor(public auth: AuthService, private router: Router) {
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => this.closeOnMobile());
+  }
+
+  toggleTheme() {
+    this.theme.toggle();
+  }
+
+  currentThemeIcon() {
+    return this.theme.getTheme() === 'dark' ? 'pi pi-sun' : 'pi pi-moon';
+  }
+
+  private closeOnMobile() {
+    if (this.isMobile) this.sidebarOpen = false;
   }
 
   toggleSidebar() {
@@ -48,16 +56,9 @@ export class AppLayoutComponent {
   @HostListener('window:resize')
   onResize() {
     const nextIsMobile = window.innerWidth <= 1100;
-
     if (nextIsMobile !== this.isMobile) {
       this.isMobile = nextIsMobile;
-
-      // ao entrar no mobile, começa fechado
-      if (this.isMobile) this.sidebarOpen = false;
-
-      // ao voltar pro desktop, começa aberto (opcional)
-      else this.sidebarOpen = true;
+      this.sidebarOpen = this.isMobile ? false : true;
     }
   }
-
 }

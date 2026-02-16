@@ -34,6 +34,9 @@ public class Farm
     /// </summary>
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
+
     /// <summary>
     /// Lista de campos agrícolas (talhões) pertencentes à fazenda.
     /// 

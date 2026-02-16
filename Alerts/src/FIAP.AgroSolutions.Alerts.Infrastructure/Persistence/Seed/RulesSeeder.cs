@@ -123,6 +123,22 @@ public static class RulesSeeder
                 MessageTemplate = "Chuva forte detectada: {value}mm (limiar {threshold}mm)."
             },
 
+            // ✅ 5b) CHUVA EXTREMA (Critical)
+            new AlertRule
+            {
+                RuleKey = "HeavyRainCriticalV1",
+                Name = "Chuva Extrema (chuva >= 50mm) CRÍTICO",
+                IsEnabled = true,
+                Type = AlertType.HeavyRain,
+                Severity = AlertSeverity.Critical,
+                Kind = RuleKind.ThresholdInstantCooldown,
+                Metric = SensorMetric.RainMm,
+                Operator = ComparisonOp.GreaterOrEqual,
+                ThresholdValue = 50m,
+                CooldownMinutes = 1,
+                MessageTemplate = "CHUVA EXTREMA: {value}mm (limiar {threshold}mm)."
+            },
+
             // --------------------------------------------------
             // 6) SEM CHUVA (NoRain)
             // Avalia a soma acumulada de chuva em uma janela de tempo.

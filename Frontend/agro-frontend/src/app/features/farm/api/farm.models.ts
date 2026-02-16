@@ -1,19 +1,25 @@
 export interface CreateFarmRequest {
   name: string;
   locationDescription?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface FarmResponse {
   id: string;
   name: string;
   locationDescription?: string | null;
-  createdAtUtc: string; // vem como string ISO
+  latitude?: number | null;
+  longitude?: number | null;
+  createdAtUtc: string;
 }
 
 export interface CreateFieldRequest {
   name: string;
   crop: string;
   boundaryDescription?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface FieldResponse {
@@ -22,6 +28,8 @@ export interface FieldResponse {
   name: string;
   crop: string;
   boundaryDescription?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   createdAtUtc: string;
 }
 
@@ -29,6 +37,8 @@ export interface FarmWithFieldsResponse {
   id: string;
   name: string;
   locationDescription?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   createdAtUtc: string;
   fields: FieldResponse[];
 }

@@ -14,18 +14,22 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o =>
+    {
+        o.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
 builder.Services.AddEndpointsApiExplorer();
 
 
 var tenantId = config["AzureAd:TenantId"] ?? throw new Exception("Missing AzureAd:TenantId");
 var apiClientId = config["AzureAd:ClientId"] ?? throw new Exception("Missing AzureAd:ClientId");
 var swaggerClientId = config["SwaggerOAuth:ClientId"] ?? throw new Exception("Missing SwaggerOAuth:ClientId");
-// ✅ Audience/Resource (agro-swagger-api)
+// Audience/Resource (agro-swagger-api)
 var apiAudience = builder.Configuration["SwaggerOAuth:ApiAudience"]
     ?? throw new Exception("Missing SwaggerOAuth:ApiAudience (ex: api://a58b98d5-4077-4d24-b63f-43f11118f68a)");
 
-// ✅ Nome do scope (bate com o Expose an API)
+// Nome do scope (bate com o Expose an API)
 var scopeName = builder.Configuration["SwaggerOAuth:ScopeName"] ?? "api_access";
 var fullScope = $"{apiAudience}/{scopeName}";
 
@@ -76,8 +80,19 @@ builder.Services.AddScoped<AlertEngineService>();
 builder.Services.AddScoped<AlertsQueryService>();
 builder.Services.AddScoped<AlertsCommandService>();
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AlertsDbContext>());
-builder.Services.AddScoped<SensorStaleService>();
-builder.Services.AddHostedService<SensorStaleWorker>();
+//builder.Services.AddScoped<SensorStaleService>();
+builder.Services.AddScoped<ISensorReadingsQuery, SensorReadingsQuery>();
+builder.Services.AddScoped<SensorsQueryService>();
+builder.Services.AddScoped<IReadingsQuery, ReadingsQuery>();
+
+
+
+
+// NOTE: SensorStaleWorker desativado temporariamente.
+// Ele gera alertas "SensorStale" via job (sem depender de novas leituras), mas sem auto-resolve
+// esses alertas ficam ativos e acabam virando falso positivo durante demo/hackathon.
+// Reativar quando houver estratégia de resolução/expiração (auto-resolve) ou ajuste de regras/cooldown.
+// builder.Services.AddHostedService<SensorStaleWorker>();
 
 // Rabbit Consumer
 builder.Services.AddHostedService<SensorReadingConsumer>();
@@ -87,7 +102,7 @@ builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddMicrosoftIdentityWebApi(config.GetSection("AzureAd"));
 
-// ✅ Garante que a API aceita tokens cujo aud = api://a58b...
+// Garante que a API aceita tokens cujo aud = api://a58b...
 builder.Services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
 {
     options.TokenValidationParameters ??= new TokenValidationParameters();

@@ -21,7 +21,8 @@ public class FarmDbContext : DbContext
             b.Property(x => x.Name).IsRequired().HasMaxLength(120);
             b.Property(x => x.LocationDescription).HasMaxLength(250);
             b.Property(x => x.CreatedAtUtc).IsRequired();
-
+            b.Property(x => x.Latitude).HasPrecision(9, 6);
+            b.Property(x => x.Longitude).HasPrecision(9, 6);
             b.HasMany(x => x.Fields)
              .WithOne(x => x.Farm!)
              .HasForeignKey(x => x.FarmId)
@@ -39,7 +40,8 @@ public class FarmDbContext : DbContext
             b.Property(x => x.Crop).IsRequired().HasMaxLength(80);
             b.Property(x => x.BoundaryDescription).HasMaxLength(500);
             b.Property(x => x.CreatedAtUtc).IsRequired();
-
+            b.Property(x => x.Latitude).HasPrecision(9, 6);
+            b.Property(x => x.Longitude).HasPrecision(9, 6);
             b.HasIndex(x => new { x.OwnerUserId, x.FarmId });
         });
     }

@@ -45,6 +45,9 @@ public class Field
     /// </summary>
     public string? BoundaryDescription { get; set; }
 
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
+
     /// <summary>
     /// Momento de criação do registro do campo.
     /// </summary>

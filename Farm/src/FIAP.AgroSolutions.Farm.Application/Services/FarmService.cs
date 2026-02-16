@@ -24,11 +24,13 @@ public class FarmService : IFarmService
                 f.Id,
                 f.Name,
                 f.LocationDescription,
+                f.Latitude,
+                f.Longitude,
                 f.CreatedAtUtc,
                 f.Fields
                     .OrderBy(x => x.Name)
                     .Select(x => new FieldResponse(
-                        x.Id, x.FarmId, x.Name, x.Crop, x.BoundaryDescription, x.CreatedAtUtc
+                        x.Id, x.FarmId, x.Name, x.Crop, x.BoundaryDescription, x.Latitude, x.Longitude, x.CreatedAtUtc
                     ))
                     .ToList()
             ))
@@ -46,12 +48,14 @@ public class FarmService : IFarmService
         {
             OwnerUserId = userId,
             Name = req.Name.Trim(),
-            LocationDescription = req.LocationDescription?.Trim()
+            LocationDescription = req.LocationDescription?.Trim(),
+            Latitude = req.Latitude,
+            Longitude = req.Longitude
         };
 
         await _farms.AddAsync(farm, ct);
 
-        return new FarmResponse(farm.Id, farm.Name, farm.LocationDescription, farm.CreatedAtUtc);
+        return new FarmResponse(farm.Id, farm.Name, farm.LocationDescription, farm.Latitude, farm.Longitude, farm.CreatedAtUtc);
     }
 
     public async Task<List<FarmResponse>> GetFarmsAsync(Guid userId, CancellationToken ct)
@@ -59,7 +63,7 @@ public class FarmService : IFarmService
         var farms = await _farms.GetAllAsync(userId, ct);
         return farms
             .OrderBy(f => f.Name)
-            .Select(f => new FarmResponse(f.Id, f.Name, f.LocationDescription, f.CreatedAtUtc))
+            .Select(f => new FarmResponse(f.Id, f.Name, f.LocationDescription, f.Latitude, f.Longitude, f.CreatedAtUtc))
             .ToList();
     }
 
@@ -87,12 +91,14 @@ public class FarmService : IFarmService
             OwnerUserId = userId,
             Name = req.Name.Trim(),
             Crop = req.Crop.Trim(),
-            BoundaryDescription = req.BoundaryDescription?.Trim()
+            BoundaryDescription = req.BoundaryDescription?.Trim(),
+            Latitude = req.Latitude,
+            Longitude = req.Longitude
         };
 
         await _fields.AddAsync(field, ct);
 
-        return new FieldResponse(field.Id, field.FarmId, field.Name, field.Crop, field.BoundaryDescription, field.CreatedAtUtc);
+        return new FieldResponse(field.Id, field.FarmId, field.Name, field.Crop, field.BoundaryDescription, field.Latitude, field.Longitude, field.CreatedAtUtc);
     }
 
     public async Task<List<FieldResponse>> GetFieldsAsync(Guid userId, Guid? farmId, CancellationToken ct)
@@ -100,7 +106,7 @@ public class FarmService : IFarmService
         var fields = await _fields.GetAllAsync(userId, farmId, ct);
         return fields
             .OrderBy(f => f.Name)
-            .Select(f => new FieldResponse(f.Id, f.FarmId, f.Name, f.Crop, f.BoundaryDescription, f.CreatedAtUtc))
+            .Select(f => new FieldResponse(f.Id, f.FarmId, f.Name, f.Crop, f.BoundaryDescription, f.Latitude, f.Longitude, f.CreatedAtUtc))
             .ToList();
     }
 
@@ -109,14 +115,14 @@ public class FarmService : IFarmService
         var f = await _fields.GetByIdAsync(fieldId, userId, ct);
         return f is null
             ? null
-            : new FieldResponse(f.Id, f.FarmId, f.Name, f.Crop, f.BoundaryDescription, f.CreatedAtUtc);
+            : new FieldResponse(f.Id, f.FarmId, f.Name, f.Crop, f.BoundaryDescription, f.Latitude, f.Longitude, f.CreatedAtUtc);
     }
     public async Task<FarmResponse?> GetFarmByIdAsync(Guid userId, Guid farmId, CancellationToken ct)
     {
         var farm = await _farms.GetByIdAsync(farmId, userId, ct);
         return farm is null
             ? null
-            : new FarmResponse(farm.Id, farm.Name, farm.LocationDescription, farm.CreatedAtUtc);
+            : new FarmResponse(farm.Id, farm.Name, farm.LocationDescription, farm.Latitude, farm.Longitude, farm.CreatedAtUtc);
     }
 
 }

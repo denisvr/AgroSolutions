@@ -1,95 +1,445 @@
-<div class="grid">
-    <p-card styleClass="kpi">
-        <div class="kpi-title">Farms</div>
-        <div class="kpi-value">{{ farmsCount }}</div>
-        <div class="kpi-sub">Total cadastradas</div>
-    </p-card>
+<!-- overview.page.html -->
+<p-toast></p-toast>
 
-    <p-card styleClass="kpi">
-        <div class="kpi-title">Last Sync</div>
-        <div class="kpi-value">{{ lastSync }}</div>
-        <div class="kpi-sub">Atualização do preview</div>
-    </p-card>
+<div class="page">
+  <p-toolbar styleClass="top">
+    <div class="left">
+      <div class="title">Dashboard</div>
+      <div class="subtitle">
+        Talhão selecionado:
+        <b>{{ selectedFieldLabel() || '—' }}</b>
+      </div>
+    </div>
 
-    <p-card styleClass="kpi">
-        <div class="kpi-title">Alerts</div>
-        <div class="kpi-value">0</div>
-        <div class="kpi-sub">Mock por enquanto</div>
-    </p-card>
+    <div class="right">
+      <!-- Grupo filtros -->
+      <div class="toolbar-group">
+        <p-select class="filter" [options]="farmOptions()" optionLabel="label" optionValue="value" placeholder="Farm"
+          [ngModel]="selectedFarmId()" (ngModelChange)="onFarmChange($event)"
+          [disabled]="loading() || farmOptions().length === 0" [showClear]="false"></p-select>
 
-    <p-card styleClass="kpi">
-        <div class="kpi-title">Sensors</div>
-        <div class="kpi-value">0</div>
-        <div class="kpi-sub">Mock por enquanto</div>
-    </p-card>
-</div>
+        <p-select class="filter" [options]="fieldOptions()" optionLabel="label" optionValue="value" placeholder="Talhão"
+          [ngModel]="selectedFieldId()" (ngModelChange)="onFieldChange($event)"
+          [disabled]="loading() || !selectedFarmId() || fieldOptions().length === 0" [showClear]="false"></p-select>
 
-<div class="row">
-    <p-card styleClass="panel">
-        <ng-template pTemplate="title">
-            Farms (preview)
+        <p-select class="filter" [options]="rangeOptions" optionLabel="label" optionValue="value" placeholder="Período"
+          [ngModel]="selectedRange()" (ngModelChange)="onRangeChange($event)" [disabled]="loading()"
+          [showClear]="false"></p-select>
+      </div>
+
+      <div class="toolbar-spacer"></div>
+
+      <!-- Grupo ações -->
+      <div class="toolbar-group actions">
+        <span class="muted">Last Sync: {{ lastSync() | date: 'dd/MM/yyyy, HH:mm:ss' }}</span>
+
+        <button pButton type="button" icon="pi pi-refresh" label="Recarregar" class="p-button-text"
+          [disabled]="loading() || !selectedFarmId() || !selectedFieldId()"
+          (click)="reload({ source: 'manual' })"></button>
+
+        <p-splitButton [label]="simulationLabel()" icon="pi pi-bolt" class="p-button-text" [model]="simulationMenu"
+          [disabled]="loading() || simulating() || !selectedFieldId()"></p-splitButton>
+      </div>
+    </div>
+  </p-toolbar>
+
+  <div *ngIf="error()" class="error">{{ error() }}</div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <p-card styleClass="kpi kpi-status" [ngClass]="'gs-' + globalStatus()">
+      <div class="kpi-title-row">
+        <div class="kpi-title">Status do talhão</div>
+        <span class="status-chip" [ngClass]="'chip-' + globalStatus()">
+          <i class="pi" [ngClass]="globalStatusMeta().icon" aria-hidden="true"></i>
+        </span>
+      </div>
+
+      <div class="kpi-value" [ngClass]="'tone-' + globalStatus()">
+        <ng-container *ngIf="!loading(); else skStatus">
+          {{ globalStatusMeta().label }}
+        </ng-container>
+        <ng-template #skStatus>
+          <p-skeleton width="9rem" height="1.8rem"></p-skeleton>
         </ng-template>
+      </div>
 
-        <ng-template pTemplate="subtitle">
-            <p-tag *ngIf="loading" severity="info" value="Carregando..."></p-tag>
-            <p-tag *ngIf="error" severity="danger" value="Erro"></p-tag>
+      <div class="kpi-sub">
+        <ng-container *ngIf="!loading(); else skStatusSub">
+          {{ statusReason() }}
+        </ng-container>
+        <ng-template #skStatusSub>
+          <p-skeleton width="14rem" height="0.9rem"></p-skeleton>
+        </ng-template>
+      </div>
+    </p-card>
+
+    <p-card styleClass="kpi kpi-device" [ngClass]="'ds-' + deviceHealth().status">
+      <div class="kpi-title-row">
+        <div class="kpi-title">Saúde do dispositivo</div>
+        <span class="status-chip" [ngClass]="'chip-' + deviceHealth().status">
+          <i class="pi" [ngClass]="deviceHealth().icon" aria-hidden="true"></i>
+        </span>
+      </div>
+
+      <div class="kpi-value" [ngClass]="'tone-dev-' + deviceHealth().status">
+        <ng-container *ngIf="!loading(); else skDev">
+          {{ sensorStatusLabel(deviceHealth().status) }}
+        </ng-container>
+        <ng-template #skDev>
+          <p-skeleton width="7rem" height="1.8rem"></p-skeleton>
+        </ng-template>
+      </div>
+
+      <div class="kpi-sub">
+        <ng-container *ngIf="!loading(); else skDevSub">
+          Último ping: <b>{{ deviceHealth().lastPingLabel }}</b>
+          <span class="muted"> • {{ deviceHealth().ageLabel }}</span>
+        </ng-container>
+        <ng-template #skDevSub>
+          <p-skeleton width="16rem" height="0.9rem"></p-skeleton>
+        </ng-template>
+      </div>
+
+      <div class="kpi-sub muted">
+        Base: lastReadingAtUtc
+      </div>
+    </p-card>
+
+    <!-- ✅ NOVO: Score de Risco -->
+    <p-card styleClass="kpi kpi-risk" [ngClass]="riskClass()">
+      <div class="kpi-title-row">
+        <div class="kpi-title">Risco do talhão</div>
+        <span class="status-chip" [ngClass]="'chip-' + riskClass()">
+          <i class="pi" [ngClass]="risk().chipIcon" aria-hidden="true"></i>
+        </span>
+      </div>
+
+      <div class="kpi-value risk-row">
+        <span class="risk-score" [ngClass]="'tone-risk-' + risk().level">{{ risk().score }}</span>
+        <span class="risk-pill" [ngClass]="'pill-' + risk().level">{{ risk().label }}</span>
+      </div>
+
+      <div class="kpi-sub">
+        <ng-container *ngIf="!loading(); else skRiskSub">
+          <span *ngFor="let f of risk().factors; let i = index" class="factor">
+            {{ f }}<span *ngIf="i < risk().factors.length - 1"> • </span>
+          </span>
+        </ng-container>
+        <ng-template #skRiskSub>
+          <p-skeleton width="16rem" height="0.9rem"></p-skeleton>
+        </ng-template>
+      </div>
+    </p-card>
+
+    <p-card styleClass="kpi" [ngClass]="kpiSoilClass()">
+      <div class="kpi-title">Umidade atual</div>
+      <div class="kpi-value">
+        <ng-container *ngIf="!loading(); else sk1">{{ kpis().soilMoistureNowPct }}%</ng-container>
+        <ng-template #sk1><p-skeleton width="6rem" height="1.8rem"></p-skeleton></ng-template>
+      </div>
+
+      <!-- ✅ Tendência -->
+      <div class="kpi-trend" [ngClass]="trendClass(kpiTrends().soil)">
+        <i class="pi" [ngClass]="kpiTrends().soil.icon"></i>
+        <span>{{ kpiTrends().soil.label }}</span>
+      </div>
+
+      <div class="kpi-sub">
+        <ng-container *ngIf="!loading(); else sk1b">
+          média no período: <b>{{ periodStats().soilAvg }}%</b> • mín: <b>{{ periodStats().soilMin }}%</b> • máx:
+          <b>{{ periodStats().soilMax }}%</b>
+        </ng-container>
+        <ng-template #sk1b><p-skeleton width="16rem" height="0.9rem"></p-skeleton></ng-template>
+      </div>
+    </p-card>
+
+    <p-card styleClass="kpi" [ngClass]="kpiTempClass()">
+      <div class="kpi-title">Temperatura atual</div>
+      <div class="kpi-value">
+        <ng-container *ngIf="!loading(); else sk2">{{ kpis().temperatureNowC }}°C</ng-container>
+        <ng-template #sk2><p-skeleton width="6rem" height="1.8rem"></p-skeleton></ng-template>
+      </div>
+
+      <!-- ✅ Tendência -->
+      <div class="kpi-trend" [ngClass]="trendClass(kpiTrends().temp)">
+        <i class="pi" [ngClass]="kpiTrends().temp.icon"></i>
+        <span>{{ kpiTrends().temp.label }}</span>
+        <span class="trend-hint" *ngIf="weather()"> (próx. 24h)</span>
+      </div>
+
+      <div class="kpi-sub">
+        <ng-container *ngIf="!loading(); else sk2b">
+          média no período: <b>{{ periodStats().tempAvg }}°C</b> • mín: <b>{{ periodStats().tempMin }}°C</b> • máx:
+          <b>{{ periodStats().tempMax }}°C</b>
+        </ng-container>
+        <ng-template #sk2b><p-skeleton width="16rem" height="0.9rem"></p-skeleton></ng-template>
+      </div>
+    </p-card>
+
+    <p-card styleClass="kpi" [ngClass]="kpiRainClass()">
+      <div class="kpi-title">Chuva acumulada</div>
+      <div class="kpi-value">
+        <ng-container *ngIf="!loading(); else sk3">
+          {{ kpis().rainAccumMm > 300 ? '>300' : kpis().rainAccumMm }} mm
+        </ng-container> <ng-template #sk3><p-skeleton width="7rem" height="1.8rem"></p-skeleton></ng-template>
+      </div>
+
+      <!-- ✅ Tendência -->
+      <div class="kpi-trend" [ngClass]="trendClass(kpiTrends().rain)">
+        <i class="pi" [ngClass]="kpiTrends().rain.icon"></i>
+        <span>{{ kpiTrends().rain.label }}</span>
+      </div>
+
+      <div class="kpi-sub">
+        <ng-container *ngIf="!loading(); else sk3b">
+          pico {{ rainUnitLabel() }}: <b>{{ periodStats().rainMaxBucket }} mm</b>
+        </ng-container>
+        <ng-template #sk3b><p-skeleton width="12rem" height="0.9rem"></p-skeleton></ng-template>
+      </div>
+    </p-card>
+
+    <p-card styleClass="kpi kpi-alerts" [ngClass]="kpiAlertsClass()">
+      <div class="kpi-title">Alertas ativos</div>
+
+      <div class="kpi-value">
+        <ng-container *ngIf="!loading(); else sk4">
+          <span [ngClass]="kpiAlertsToneClass()">{{ kpis().activeAlerts }}</span>
+        </ng-container>
+        <ng-template #sk4><p-skeleton width="3rem" height="1.8rem"></p-skeleton></ng-template>
+      </div>
+
+      <div class="kpi-sub">
+        <ng-container *ngIf="!loading(); else sk4b">
+          <div class="alerts-breakdown">
+            <span>críticos: <b class="tone-CRITICAL">{{ criticalCount() }}</b></span>
+            <span>atenção: <b class="tone-WARNING">{{ warningCount() }}</b></span>
+            <span>info: <b class="tone-INFO">{{ infoCount() }}</b></span>
+          </div>
+        </ng-container>
+        <ng-template #sk4b><p-skeleton width="14rem" height="0.9rem"></p-skeleton></ng-template>
+      </div>
+    </p-card>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <p-card styleClass="panel">
+      <div class="panel-header">
+        <div class="panel-left">
+          <div class="panel-title">Umidade do solo (período)</div>
+          <div class="panel-hint">média por {{ bucketUnitLabel() }} • {{ chartPointsLabel() }}</div>
+        </div>
+        <div class="panel-right">
+          <span class="panel-meta">
+            <i class="pi pi-info-circle"></i>
+            limite: <b>{{ SOIL_DROUGHT_THRESHOLD }}%</b>
+          </span>
+        </div>
+      </div>
+
+      <div class="chart-wrap" *ngIf="!loading(); else skChart1">
+        <p-chart type="line" [data]="soilMoistureChartData()" [options]="lineOptions()"></p-chart>
+      </div>
+      <ng-template #skChart1>
+        <div class="chart-wrap">
+          <p-skeleton width="100%" height="100%"></p-skeleton>
+        </div>
+      </ng-template>
+    </p-card>
+
+    <p-card styleClass="panel">
+      <div class="panel-header">
+        <div class="panel-left">
+          <div class="panel-title">Temperatura (período)</div>
+          <div class="panel-hint">média por {{ bucketUnitLabel() }} • {{ chartPointsLabel() }}</div>
+        </div>
+        <div class="panel-right">
+          <span class="panel-meta">
+            <i class="pi pi-thermometer"></i>
+            °C
+          </span>
+        </div>
+      </div>
+
+      <div class="chart-wrap" *ngIf="!loading(); else skChart2">
+        <p-chart type="line" [data]="temperatureChartData()" [options]="lineOptions()"></p-chart>
+      </div>
+      <ng-template #skChart2>
+        <div class="chart-wrap">
+          <p-skeleton width="100%" height="100%"></p-skeleton>
+        </div>
+      </ng-template>
+    </p-card>
+
+    <p-card styleClass="panel">
+      <div class="panel-header">
+        <div class="panel-left">
+          <div class="panel-title">Chuva ({{ selectedRange() === '24h' ? 'mm/h' : 'mm/dia' }})</div>
+          <div class="panel-hint">soma por {{ bucketUnitLabel() }} • {{ chartPointsLabel() }}</div>
+        </div>
+        <div class="panel-right">
+          <span class="panel-meta">
+            <i class="pi pi-chart-bar"></i>
+            {{ rainUnitLabel() }}
+          </span>
+        </div>
+      </div>
+
+      <div class="chart-wrap" *ngIf="!loading(); else skChart3">
+        <p-chart type="bar" [data]="rainChartData()" [options]="barOptions()"></p-chart>
+      </div>
+      <ng-template #skChart3>
+        <div class="chart-wrap">
+          <p-skeleton width="100%" height="100%"></p-skeleton>
+        </div>
+      </ng-template>
+    </p-card>
+  </div>
+
+  <!-- Tables -->
+  <div class="tables-grid">
+    <p-card styleClass="panel">
+      <div class="panel-header">
+        <div class="panel-left">
+          <div class="panel-title">Alertas ativos</div>
+          <div class="panel-hint">tipos traduzidos • severidade destacada</div>
+        </div>
+        <div class="panel-right">
+          <span class="panel-meta">
+            <i class="pi pi-bell"></i>
+            {{ kpis().activeAlerts }} ativos
+          </span>
+        </div>
+      </div>
+
+      <p-table [value]="activeAlerts()" [loading]="loading()" dataKey="id" [rowHover]="true" styleClass="alerts-table"
+        responsiveLayout="scroll" [tableStyle]="{ 'table-layout': 'fixed', 'width': '100%' }">
+        <ng-template pTemplate="colgroup">
+          <colgroup>
+            <col style="width: 140px" />
+            <col style="width: 320px" />
+            <col />
+            <col style="width: 140px" />
+          </colgroup>
         </ng-template>
 
         <ng-template pTemplate="header">
-            <div class="panel-actions">
-                <button pButton type="button" icon="pi pi-refresh" label="Recarregar" class="p-button-sm"
-                    [disabled]="loading" (click)="loadFarms()"></button>
-            </div>
+          <tr>
+            <th>Disparado</th>
+            <th>Regra/Tipo</th>
+            <th>Mensagem</th>
+            <th style="text-align: right;">Severidade</th>
+          </tr>
         </ng-template>
 
-        <div *ngIf="error" class="error">
-            {{ error }}
-        </div>
+        <ng-template pTemplate="body" let-a>
+          <tr [ngClass]="alertRowClass(a.severity)">
+            <!-- Disparado -->
+            <td class="sub nowrap">
+              {{ a.when ? (a.when | date:'dd/MM HH:mm') : '—' }}
+            </td>
 
-        <div *ngIf="loading && !error" class="skeleton">
-            <p-skeleton height="2.2rem" styleClass="mb-2"></p-skeleton>
-            <p-skeleton height="2.2rem" styleClass="mb-2"></p-skeleton>
-            <p-skeleton height="2.2rem" styleClass="mb-2"></p-skeleton>
-        </div>
+            <!-- Regra/Tipo -->
+            <td class="sub">
+              <div class="type-cell">
+                <i class="pi" [ngClass]="alertTypeIcon(a.type)" aria-hidden="true"></i>
 
-        <p-table *ngIf="!loading && !error" [value]="farms" [paginator]="true" [rows]="8"
-            [rowsPerPageOptions]="[8, 16, 32]" styleClass="p-datatable-sm">
-            <ng-template pTemplate="header">
-                <tr>
-                    <th>Nome</th>
-                    <th>Local</th>
-                    <th>Criada em</th>
-                </tr>
-            </ng-template>
+                <div class="type-texts">
+                  <div class="type-main">{{ translateAlertType(a.type) }}</div>
+                  <div class="type-sub">{{ a.type }}</div>
+                </div>
+              </div>
+            </td>
 
-            <ng-template pTemplate="body" let-f>
-                <tr>
-                    <td class="name">{{ f.name }}</td>
-                    <td class="sub">{{ f.locationDescription || '—' }}</td>
-                    <td class="sub">{{ f.createdAtUtc | date:'short' }}</td>
-                </tr>
-            </ng-template>
+            <!-- Mensagem -->
+            <td class="sub">
+              <div class="msg-cell">{{ a.message }}</div>
+            </td>
 
-            <ng-template pTemplate="emptymessage">
-                <tr>
-                    <td colspan="3" class="empty">
-                        Nenhuma farm encontrada.
-                    </td>
-                </tr>
-            </ng-template>
-        </p-table>
+            <!-- Severidade -->
+            <td style="text-align: right;">
+              <p-tag [value]="alertSeverityLabel(a.severity)" [severity]="tagSeverity(a.severity)"></p-tag>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="4" class="empty">Nenhum alerta ativo.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+
 
     </p-card>
 
+    <!-- ✅ Clima / Previsão -->
     <p-card styleClass="panel">
-        <ng-template pTemplate="title">Quick actions</ng-template>
-
-        <div class="actions">
-            <button pButton type="button" label="Test GET /api/farms" icon="pi pi-cloud-download"
-                class="p-button-outlined" (click)="loadFarms()"></button>
-
-            <button pButton type="button" label="New Farm (soon)" icon="pi pi-plus" disabled></button>
-            <button pButton type="button" label="View Alerts (soon)" icon="pi pi-bell" disabled></button>
+      <div class="panel-header">
+        <div class="panel-left">
+          <div class="panel-title">Clima (previsão)</div>
+          <div class="panel-hint">
+            fonte: Open-Meteo • {{ weather()?.location || '—' }}
+          </div>
         </div>
+        <div class="panel-right">
+          <span class="panel-meta">
+            <i class="pi" [ngClass]="weather() ? weatherIcon(weather()!.code) : 'pi-compass'"></i>
+          </span>
+        </div>
+      </div>
+
+      <ng-container *ngIf="!loading(); else skWeather">
+        <ng-container *ngIf="weather(); else noWeather">
+          <!-- ✅ Insights clima + sensor -->
+          <div class="insights" *ngIf="crossInsights().length">
+            <div class="ins" *ngFor="let ins of crossInsights()" [ngClass]="insightClass(ins.tone)">
+              <i class="pi" [ngClass]="ins.icon"></i>
+              <span>{{ ins.text }}</span>
+            </div>
+          </div>
+
+          <div class="weather-now">
+            <div class="weather-big">
+              <div class="temp">{{ weather()!.tempC }}°C</div>
+              <div class="meta">
+                <div><i class="pi pi-cloud-download"></i> {{ weather()!.precipMm }} mm</div>
+                <div><i class="pi pi-send"></i> {{ weather()!.windKmh }} km/h</div>
+              </div>
+            </div>
+
+            <div class="weather-days">
+              <div class="day" *ngFor="let d of weather()!.nextDays">
+                <div class="dtop">
+                  <span class="dlabel">{{ d.label }}</span>
+                  <i class="pi" [ngClass]="weatherIcon(d.code)"></i>
+                </div>
+                <div class="drange">
+                  <span class="tmax">{{ d.tmax }}°</span>
+                  <span class="tmin">{{ d.tmin }}°</span>
+                </div>
+                <div class="drain">
+                  <i class="pi pi-cloud-download"></i> {{ d.rain }} mm
+                </div>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-template #noWeather>
+          <div class="empty">Sem dados de clima para a localização atual.</div>
+        </ng-template>
+      </ng-container>
+
+      <ng-template #skWeather>
+        <div class="chart-wrap">
+          <p-skeleton width="100%" height="12rem"></p-skeleton>
+        </div>
+        <div style="margin-top: .75rem;">
+          <p-skeleton width="60%" height="1rem"></p-skeleton>
+        </div>
+      </ng-template>
     </p-card>
+  </div>
 </div>
