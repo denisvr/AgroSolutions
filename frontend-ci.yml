@@ -25,7 +25,7 @@ pool:
 variables:
   nodeVersion: '20.x'
   appLocation: 'Frontend/agro-frontend'
-  outputLocation: 'dist/agro-frontend/browser'
+  outputLocation: 'dist/agro-frontend'
 
 steps:
 - task: NodeTool@0
