@@ -42,11 +42,20 @@ steps:
     npm run build -- --configuration production
   displayName: 'Build Angular (production)'
 
+- script: |
+    echo "== LISTANDO BUILD OUTPUT =="
+    ls -la "$(appLocation)/$(buildOutput)"
+  displayName: 'Debug: listar dist'
+
 - task: AzureStaticWebApp@0
   displayName: 'Deploy Azure Static Web App (DEV)'
   condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
   inputs:
     azure_static_web_apps_api_token: '$(SWA_TOKEN)'
+
+    # raiz do app (onde está package.json / angular.json)
     app_location: '$(appLocation)'
+
+    # aqui é o OUTPUT do build (relativo ao app_location)
     output_location: '$(buildOutput)'
     skip_app_build: true
