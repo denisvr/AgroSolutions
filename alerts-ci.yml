@@ -380,6 +380,12 @@ stages:
                 # Valor vem do Azure DevOps (crie variável secreta ALERTS_DB_CONNECTION)
                 DB_CONN_VALUE="$(ALERTS_DB_CONNECTION)"
 
+                # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
+                REG_SERVER="docker.io"
+                REG_USER="$(DOCKERHUB_USERNAME)"
+                REG_PASS="$(DOCKERHUB_TOKEN)"
+                # =======================================================
+
                 echo "Deploy DEV"
                 echo "RG: $RG"
                 echo "APP: $APP"
@@ -395,6 +401,9 @@ stages:
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -430,6 +439,9 @@ stages:
                     --revision-suffix "$REV_SUFFIX" \
                     --min-replicas "$(minReplicasDev)" \
                     --max-replicas "$(maxReplicasDev)" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -575,6 +587,12 @@ stages:
                 # - Crie ALERTS_DB_CONNECTION_STAGING como secret no Azure DevOps
                 DB_CONN_VALUE="$(ALERTS_DB_CONNECTION_STAGING)"
 
+                # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
+                REG_SERVER="docker.io"
+                REG_USER="$(DOCKERHUB_USERNAME)"
+                REG_PASS="$(DOCKERHUB_TOKEN)"
+                # =======================================================
+
                 echo "Deploy STAGING"
                 echo "RG: $RG"
                 echo "APP: $APP"
@@ -589,6 +607,9 @@ stages:
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -619,6 +640,9 @@ stages:
                     --ingress external \
                     --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -699,6 +723,12 @@ stages:
                 # - Crie ALERTS_DB_CONNECTION_PROD como secret no Azure DevOps
                 DB_CONN_VALUE="$(ALERTS_DB_CONNECTION_PROD)"
 
+                # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
+                REG_SERVER="docker.io"
+                REG_USER="$(DOCKERHUB_USERNAME)"
+                REG_PASS="$(DOCKERHUB_TOKEN)"
+                # =======================================================
+
                 echo "Deploy PROD"
                 echo "RG: $RG"
                 echo "APP: $APP"
@@ -713,6 +743,9 @@ stages:
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -743,6 +776,9 @@ stages:
                     --ingress external \
                     --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
