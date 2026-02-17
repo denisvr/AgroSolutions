@@ -381,6 +381,9 @@ stages:
                 DB_CONN_VALUE="$(SENSOR_INGESTION_DB_CONNECTION)"
 
                 # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
+                # IMPORTANTE:
+                # - Esses parâmetros são do REGISTRY (pull da imagem)
+                # - Eles devem ir no "create/update" via --registry-*
                 REG_SERVER="docker.io"
                 REG_USER="$(DOCKERHUB_USERNAME)"
                 REG_PASS="$(DOCKERHUB_TOKEN)"
@@ -395,21 +398,18 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
                   # Garante/atualiza secrets (idempotente)
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
-                    --server "$REG_SERVER" \
-                    --username "$REG_USER" \
-                    --password "$REG_PASS"
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
                       "$(rabbitPassSecretName)=$(RABBITMQ_PASSWORD)"
 
-                  # Atualiza imagem + env vars corretas pro .NET + Rabbit
+                  # Atualiza imagem + registry + env vars corretas pro .NET + Rabbit
                   az containerapp update \
                     -g "$RG" \
                     -n "$APP" \
@@ -417,6 +417,9 @@ stages:
                     --revision-suffix "$REV_SUFFIX" \
                     --min-replicas "$(minReplicasDev)" \
                     --max-replicas "$(maxReplicasDev)" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvDev)" \
@@ -602,14 +605,11 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
-                    --server "$REG_SERVER" \
-                    --username "$REG_USER" \
-                    --password "$REG_PASS"
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -620,6 +620,9 @@ stages:
                     -n "$APP" \
                     --image "$IMAGE" \
                     --revision-suffix "$REV_SUFFIX" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsStaging)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvStaging)" \
@@ -640,9 +643,9 @@ stages:
                     --ingress external \
                     --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
-                    --server "$REG_SERVER" \
-                    --username "$REG_USER" \
-                    --password "$REG_PASS"
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -738,14 +741,11 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
-                    --server "$REG_SERVER" \
-                    --username "$REG_USER" \
-                    --password "$REG_PASS"
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -756,6 +756,9 @@ stages:
                     -n "$APP" \
                     --image "$IMAGE" \
                     --revision-suffix "$REV_SUFFIX" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsProd)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvProd)" \
