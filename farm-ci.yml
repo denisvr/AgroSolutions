@@ -344,6 +344,10 @@ stages:
           # - RunMigrations=true e ASPNETCORE_ENVIRONMENT=Development para:
           #   - rodar MigrateAsync
           #   - rodar SeedData quando IsDevelopment()
+          #
+          # (CORREÇÃO DO LOGIN / PULL)
+          # - Azure Container Apps puxando imagem do Docker Hub pode falhar por rate limit/intermitência.
+          # - Para estabilizar: configuramos registry auth (docker.io) usando DOCKERHUB_USERNAME + DOCKERHUB_TOKEN.
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy DEV (develop -> agro-farm-dev) + revisionSuffix'
@@ -371,6 +375,15 @@ stages:
                 DB_CONN_VALUE="$(FARM_DB_CONNECTION)"
                 # =======================================================
 
+                # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
+                # Crie variáveis no Azure DevOps:
+                # - DOCKERHUB_USERNAME (ex: denisvr)
+                # - DOCKERHUB_TOKEN (PAT do Docker Hub)  [SECRET]
+                REG_SERVER="docker.io"
+                REG_USER="$(DOCKERHUB_USERNAME)"
+                REG_PASS="$(DOCKERHUB_TOKEN)"
+                # =======================================================
+
                 echo "Deploy DEV"
                 echo "RG: $RG"
                 echo "APP: $APP"
@@ -380,7 +393,15 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando registry + imagem + revision-suffix + secrets + env vars..."
+
+                  # (CORREÇÃO DO LOGIN) garante credenciais do Docker Hub pro PULL (idempotente)
+                  az containerapp registry set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
 
                   # Garante/atualiza o secret (idempotente)
                   az containerapp secret set \
@@ -415,6 +436,9 @@ stages:
                     --revision-suffix "$REV_SUFFIX" \
                     --min-replicas "$(minReplicasDev)" \
                     --max-replicas "$(maxReplicasDev)" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                     --env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
@@ -527,6 +551,9 @@ stages:
           # STAGING usa imagem IMUTÁVEL
           # - Ao invés de deployar "latest", usamos build-<id>
           # - Isso garante que STAGING e PROD rodem exatamente o mesmo artefato do CI
+          #
+          # (CORREÇÃO DO LOGIN / PULL)
+          # - Também configura registry auth (docker.io) para evitar falha no pull.
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy STAGING (release/* -> agro-farm-staging) + revisionSuffix'
@@ -553,6 +580,12 @@ stages:
                 # - Crie FARM_DB_CONNECTION_STAGING como secret no Azure DevOps
                 DB_CONN_VALUE="$(FARM_DB_CONNECTION_STAGING)"
 
+                # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
+                REG_SERVER="docker.io"
+                REG_USER="$(DOCKERHUB_USERNAME)"
+                REG_PASS="$(DOCKERHUB_TOKEN)"
+                # =======================================================
+
                 echo "Deploy STAGING"
                 echo "RG: $RG"
                 echo "APP: $APP"
@@ -562,7 +595,15 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando registry + imagem + revision-suffix + secrets + env vars..."
+
+                  # (CORREÇÃO DO LOGIN) garante credenciais do Docker Hub pro PULL (idempotente)
+                  az containerapp registry set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
 
                   az containerapp secret set \
                     -g "$RG" \
@@ -590,6 +631,9 @@ stages:
                     --ingress external \
                     --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                     --env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsStaging)" \
@@ -637,6 +681,9 @@ stages:
           # PROD também usa imagem IMUTÁVEL
           # - Mesma tag build-<id> usada no STAGING
           # - Isso evita "funciona no staging mas não no prod" por diferença de imagem
+          #
+          # (CORREÇÃO DO LOGIN / PULL)
+          # - Também configura registry auth (docker.io) para evitar falha no pull.
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy PROD (release/* -> agro-farm-prod) + revisionSuffix'
@@ -663,6 +710,12 @@ stages:
                 # - Crie FARM_DB_CONNECTION_PROD como secret no Azure DevOps
                 DB_CONN_VALUE="$(FARM_DB_CONNECTION_PROD)"
 
+                # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
+                REG_SERVER="docker.io"
+                REG_USER="$(DOCKERHUB_USERNAME)"
+                REG_PASS="$(DOCKERHUB_TOKEN)"
+                # =======================================================
+
                 echo "Deploy PROD"
                 echo "RG: $RG"
                 echo "APP: $APP"
@@ -672,7 +725,15 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando registry + imagem + revision-suffix + secrets + env vars..."
+
+                  # (CORREÇÃO DO LOGIN) garante credenciais do Docker Hub pro PULL (idempotente)
+                  az containerapp registry set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
 
                   az containerapp secret set \
                     -g "$RG" \
@@ -700,6 +761,9 @@ stages:
                     --ingress external \
                     --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
+                    --registry-server "$REG_SERVER" \
+                    --registry-username "$REG_USER" \
+                    --registry-password "$REG_PASS" \
                     --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                     --env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsProd)" \
