@@ -53,9 +53,8 @@ steps:
   inputs:
     azure_static_web_apps_api_token: '$(SWA_TOKEN)'
 
-    # raiz do app (onde está package.json / angular.json)
-    app_location: '$(appLocation)'
+    # COMO VOCÊ JÁ BUILDOU
+    # app_location agora aponta direto para a pasta que contém index.html
+    app_location: '$(appLocation)/$(buildOutput)'
 
-    # aqui é o OUTPUT do build (relativo ao app_location)
-    output_location: '$(buildOutput)'
     skip_app_build: true
