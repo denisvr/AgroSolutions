@@ -1,0 +1,54 @@
+name: frontend-dev-ci-$(Date:yyyyMMdd)$(Rev:.r)
+
+trigger:
+  branches:
+    include:
+      - develop
+  paths:
+    include:
+      - Frontend/**
+      - frontend-ci.yml
+
+# (Opcional) PR pode rodar build, mas não faz deploy
+pr:
+  branches:
+    include:
+      - develop
+  paths:
+    include:
+      - Frontend/**
+      - frontend-ci.yml
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  nodeVersion: '20.x'
+  appLocation: 'Frontend/agro-frontend'
+  outputLocation: 'dist/agro-frontend/browser'
+
+steps:
+- task: NodeTool@0
+  displayName: 'Use Node $(nodeVersion)'
+  inputs:
+    versionSpec: '$(nodeVersion)'
+
+- script: |
+    cd $(appLocation)
+    npm ci
+  displayName: 'npm ci'
+
+- script: |
+    cd $(appLocation)
+    npm run build -- --configuration production
+  displayName: 'Build Angular (production)'
+
+# Deploy DEV (somente quando NÃO for PR)
+- task: AzureStaticWebApp@0
+  displayName: 'Deploy Azure Static Web App (DEV)'
+  condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+  inputs:
+    azure_static_web_apps_api_token: '$(SWA_TOKEN)'
+    app_location: '$(appLocation)'
+    api_location: ''
+    output_location: '$(outputLocation)'
