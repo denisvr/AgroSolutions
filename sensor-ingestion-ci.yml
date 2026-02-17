@@ -355,6 +355,14 @@ stages:
           # - RunMigrations=true e ASPNETCORE_ENVIRONMENT=Development para:
           #   - rodar MigrateAsync
           #   - rodar SeedData quando IsDevelopment()
+          #
+          # (CORREÇÃO IMPORTANTE)
+          # - O erro "unrecognized arguments: --registry-server/--registry-username/--registry-password"
+          #   acontece porque esses parâmetros NÃO são aceitos no "az containerapp update".
+          # - A forma correta é:
+          #   1) az containerapp registry set ... (para app existente)
+          #   2) az containerapp update ... (sem --registry-*)
+          # - No "create" continua OK usar --registry-*
           # ------------------------------------------------------------
           - task: AzureCLI@2
             displayName: 'Deploy DEV (develop -> agro-sensor-ingestion-dev) + revisionSuffix'
@@ -383,7 +391,8 @@ stages:
                 # ======= LOGIN DO DOCKER HUB (PULL AUTH) ===============
                 # IMPORTANTE:
                 # - Esses parâmetros são do REGISTRY (pull da imagem)
-                # - Eles devem ir no "create/update" via --registry-*
+                # - Eles devem ir no "create" via --registry-*
+                # - Para "update" em app existente, use: az containerapp registry set
                 REG_SERVER="docker.io"
                 REG_USER="$(DOCKERHUB_USERNAME)"
                 REG_PASS="$(DOCKERHUB_TOKEN)"
@@ -400,6 +409,14 @@ stages:
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
                   echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
+                  # (CORREÇÃO) registry auth para pull (idempotente)
+                  az containerapp registry set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
+
                   # Garante/atualiza secrets (idempotente)
                   az containerapp secret set \
                     -g "$RG" \
@@ -409,7 +426,8 @@ stages:
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
                       "$(rabbitPassSecretName)=$(RABBITMQ_PASSWORD)"
 
-                  # Atualiza imagem + registry + env vars corretas pro .NET + Rabbit
+                  # Atualiza imagem + env vars corretas pro .NET + Rabbit
+                  # (CORREÇÃO) NÃO usar --registry-* no update
                   az containerapp update \
                     -g "$RG" \
                     -n "$APP" \
@@ -417,9 +435,6 @@ stages:
                     --revision-suffix "$REV_SUFFIX" \
                     --min-replicas "$(minReplicasDev)" \
                     --max-replicas "$(maxReplicasDev)" \
-                    --registry-server "$REG_SERVER" \
-                    --registry-username "$REG_USER" \
-                    --registry-password "$REG_PASS" \
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvDev)" \
@@ -607,6 +622,14 @@ stages:
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
                   echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
+                  # (CORREÇÃO) registry auth para pull (idempotente)
+                  az containerapp registry set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
+
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
@@ -615,14 +638,12 @@ stages:
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
                       "$(rabbitPassSecretName)=$(RABBITMQ_PASSWORD)"
 
+                  # (CORREÇÃO) NÃO usar --registry-* no update
                   az containerapp update \
                     -g "$RG" \
                     -n "$APP" \
                     --image "$IMAGE" \
                     --revision-suffix "$REV_SUFFIX" \
-                    --registry-server "$REG_SERVER" \
-                    --registry-username "$REG_USER" \
-                    --registry-password "$REG_PASS" \
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsStaging)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvStaging)" \
@@ -743,6 +764,14 @@ stages:
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
                   echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
+                  # (CORREÇÃO) registry auth para pull (idempotente)
+                  az containerapp registry set \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --server "$REG_SERVER" \
+                    --username "$REG_USER" \
+                    --password "$REG_PASS"
+
                   az containerapp secret set \
                     -g "$RG" \
                     -n "$APP" \
@@ -751,14 +780,12 @@ stages:
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
                       "$(rabbitPassSecretName)=$(RABBITMQ_PASSWORD)"
 
+                  # (CORREÇÃO) NÃO usar --registry-* no update
                   az containerapp update \
                     -g "$RG" \
                     -n "$APP" \
                     --image "$IMAGE" \
                     --revision-suffix "$REV_SUFFIX" \
-                    --registry-server "$REG_SERVER" \
-                    --registry-username "$REG_USER" \
-                    --registry-password "$REG_PASS" \
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsProd)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvProd)" \
