@@ -44,11 +44,13 @@ steps:
   displayName: 'Build Angular (production)'
 
 # Deploy DEV (somente quando NÃO for PR)
+# Aqui a gente aponta diretamente para a pasta buildada e manda o SWA só publicar (sem build do Oryx)
 - task: AzureStaticWebApp@0
   displayName: 'Deploy Azure Static Web App (DEV)'
   condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
   inputs:
     azure_static_web_apps_api_token: '$(SWA_TOKEN)'
-    app_location: '$(appLocation)'
+    app_location: '$(appLocation)/$(outputLocation)'
+    output_location: ''
     api_location: ''
-    output_location: '$(outputLocation)'
+    skip_app_build: true
