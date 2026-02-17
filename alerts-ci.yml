@@ -395,15 +395,20 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
-                  # Garante/atualiza secrets (idempotente)
-                  az containerapp secret set \
+                  # (CORREÇÃO) registry auth para pull (idempotente)
+                  az containerapp registry set \
                     -g "$RG" \
                     -n "$APP" \
                     --server "$REG_SERVER" \
                     --username "$REG_USER" \
                     --password "$REG_PASS"
+
+                  # Garante/atualiza secrets (idempotente)
+                  az containerapp secret set \
+                    -g "$RG" \
+                    -n "$APP" \
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -459,7 +464,7 @@ stages:
 
           # ------------------------------------------------------------
           # PASSO 8: CHECK FINAL (verificação automática) - revisão ativa e imagem no Azure
-          # "Checkagem no final" (como você pediu):
+          # "Checkagem no final":
           # - Lista revisões e mostra qual está ativa, com o revision suffix
           # - Mostra a imagem ativa (pode vir como docker.io/<repo>:tag)
           # - NÃO falha o pipeline por causa de prefixo docker.io (apenas avisa)
@@ -602,14 +607,18 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
-                  az containerapp secret set \
+                  az containerapp registry set \
                     -g "$RG" \
                     -n "$APP" \
                     --server "$REG_SERVER" \
                     --username "$REG_USER" \
                     --password "$REG_PASS"
+
+                  az containerapp secret set \
+                    -g "$RG" \
+                    -n "$APP" \
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
@@ -738,14 +747,18 @@ stages:
                 echo "REV_SUFFIX: $REV_SUFFIX"
 
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
-                  echo "Container App existe. Atualizando imagem + revision-suffix + secrets + env vars..."
+                  echo "Container App existe. Atualizando imagem + revision-suffix + registry + secrets + env vars..."
 
-                  az containerapp secret set \
+                  az containerapp registry set \
                     -g "$RG" \
                     -n "$APP" \
                     --server "$REG_SERVER" \
                     --username "$REG_USER" \
                     --password "$REG_PASS"
+
+                  az containerapp secret set \
+                    -g "$RG" \
+                    -n "$APP" \
                     --secrets \
                       "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                       "$(rabbitUserSecretName)=$(RABBITMQ_USER)" \
