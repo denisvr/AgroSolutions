@@ -113,6 +113,13 @@ variables:
   azureProdResourceGroup: 'rg-agrosolutions-train-prod'
   azureProdContainerAppName: 'agro-farm-prod'
   azureProdEnvironmentName: 'cae-agrosolutions-prod'
+  
+  # ----------------------------------------------------------
+  # (NOVO, mas necessário) SCALE para DEV
+  # Evita "parar" por scale-to-zero quando não há tráfego
+  # ----------------------------------------------------------
+  minReplicasDev: '1'
+  maxReplicasDev: '2'
 
 # ============================================================
 # PASSOS DO PIPELINE
@@ -387,6 +394,8 @@ stages:
                     -n "$APP" \
                     --image "$IMAGE" \
                     --revision-suffix "$REV_SUFFIX" \
+                    --min-replicas "$(minReplicasDev)" \
+                    --max-replicas "$(maxReplicasDev)" \
                     --set-env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
                       "$ASPNET_ENV_NAME=$(aspnetEnvDev)" \
@@ -404,6 +413,8 @@ stages:
                     --ingress external \
                     --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
+                    --min-replicas "$(minReplicasDev)" \
+                    --max-replicas "$(maxReplicasDev)" \
                     --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE" \
                     --env-vars \
                       "$RUN_MIGRATIONS_ENV_NAME=$(runMigrationsDev)" \
@@ -471,6 +482,13 @@ stages:
                   echo "Isso pode acontecer se ainda estiver propagando ou se existe outra revisão com tráfego."
                   # Não falhar pipeline aqui, só reportar no log.
                 fi
+                
+                echo ""
+                echo "=== Scale (min/max replicas) ==="
+                MIN_REP=$(az containerapp show -g "$RG" -n "$APP" --query "properties.template.scale.minReplicas" -o tsv)
+                MAX_REP=$(az containerapp show -g "$RG" -n "$APP" --query "properties.template.scale.maxReplicas" -o tsv)
+                echo "minReplicas: $MIN_REP"
+                echo "maxReplicas: $MAX_REP"
 
 # ============================================================
 # STAGE 3: Deploy STAGING (Deployment Job + Environment "staging")
