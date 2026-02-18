@@ -1,41 +1,68 @@
-<div class="layout" [class.no-sidebar]="!sidebarOpen && !isMobile">
+<div class="layout">
+  <!-- TOPBAR -->
   <header class="topbar">
     <button
       pButton
       type="button"
+      class="p-button-rounded p-button-text"
       icon="pi pi-bars"
-      class="p-button-text"
-      [class.active]="sidebarOpen"
       (click)="toggleSidebar()"
+      aria-label="Abrir/fechar menu"
     ></button>
 
-    <div class="brand">
-      <span class="logo">🌿</span>
-      <span class="title">AgroSolutions</span>
+    <div class="brand" *ngIf="!isMobile">
+      <div class="title">AgroSolutions</div>
     </div>
 
     <div class="spacer"></div>
 
+    <!-- Perfil -->
+    <div class="user" *ngIf="user as u">
+      <p-menu #userMenu [popup]="true" [model]="userMenuItems"></p-menu>
+
+      <button
+        type="button"
+        class="user-btn"
+        (click)="openUserMenu($event, userMenu)"
+        aria-label="Menu do usuário"
+      >
+        <span class="avatar">{{ u.initials }}</span>
+
+        <span class="user-texts">
+          <span class="name">{{ u.name }}</span>
+          <span class="email" *ngIf="u.email">{{ u.email }}</span>
+        </span>
+
+        <i class="pi pi-angle-down caret"></i>
+      </button>
+    </div>
+
+    <!-- Tema -->
     <button
       pButton
       type="button"
-      class="p-button-text theme-toggle"
+      class="p-button-rounded p-button-text theme-toggle"
       [icon]="currentThemeIcon()"
       (click)="toggleTheme()"
+      aria-label="Alternar tema"
     ></button>
   </header>
 
-  <!-- SIDEBAR DESKTOP -->
-  <aside class="sidebar" *ngIf="!isMobile && sidebarOpen">
-    <p-panelMenu [model]="menu"></p-panelMenu>
-  </aside>
+  <!-- BODY: sidebar empurra conteúdo -->
+  <div class="body" [class.no-sidebar]="!sidebarOpen && !isMobile">
+    <!-- SIDEBAR DESKTOP (com animação) -->
+    <aside class="sidebar" *ngIf="!isMobile" [class.closed]="!sidebarOpen">
+      <p-panelMenu [model]="menu"></p-panelMenu>
+    </aside>
 
-  <!-- DRAWER MOBILE -->
+    <!-- CONTEÚDO -->
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+
+  <!-- DRAWER MOBILE (overlay) -->
   <p-drawer *ngIf="isMobile" [(visible)]="sidebarOpen" [modal]="true" position="left">
     <p-panelMenu [model]="menu"></p-panelMenu>
   </p-drawer>
-
-  <main class="content">
-    <router-outlet></router-outlet>
-  </main>
 </div>

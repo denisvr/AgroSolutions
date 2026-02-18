@@ -1,0 +1,38 @@
+<p-card>
+  <ng-template pTemplate="header">
+    <div class="hdr">
+      <div class="avatar">{{ user()?.initials ?? 'U' }}</div>
+      <div class="texts">
+        <div class="name">{{ user()?.name ?? '—' }}</div>
+        <div class="email muted">{{ user()?.email || '—' }}</div>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="grid">
+    <div class="row">
+      <div class="k">Nome</div>
+      <div class="v">{{ user()?.name ?? '—' }}</div>
+    </div>
+
+    <div class="row">
+      <div class="k">Email</div>
+      <div class="v">{{ user()?.email || '—' }}</div>
+    </div>
+
+    <div class="row">
+      <div class="k">Ambiente</div>
+      <div class="v">Azure AD (MSAL)</div>
+    </div>
+
+    <div class="row">
+      <div class="k">Tenant</div>
+      <div class="v">{{ (account()?.tenantId ?? '—') }}</div>
+    </div>
+
+    <div class="row">
+      <div class="k">Home Account</div>
+      <div class="v">{{ (account()?.homeAccountId ?? '—') }}</div>
+    </div>
+  </div>
+</p-card>

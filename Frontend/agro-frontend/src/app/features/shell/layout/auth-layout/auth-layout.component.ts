@@ -5,7 +5,13 @@ import { RouterOutlet } from '@angular/router';
   standalone: true,
   selector: 'auth-layout',
   imports: [RouterOutlet],
-  template: `<div class="auth-shell"><router-outlet /></div>`,
+  template: `
+    <div class="auth-shell">
+      <div class="auth-content">
+        <router-outlet></router-outlet>
+      </div>
+    </div>
+  `,
   styleUrl: './auth-layout.component.scss',
 })
 export class AuthLayoutComponent {}

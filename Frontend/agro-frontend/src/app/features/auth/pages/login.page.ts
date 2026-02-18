@@ -14,6 +14,8 @@ import { DividerModule } from 'primeng/divider';
   styleUrl: './login.page.scss',
 })
 export class LoginPage implements OnInit {
+  private returnUrl = '/dashboard';
+
   constructor(
     public auth: AuthService,
     private router: Router,
@@ -21,9 +23,15 @@ export class LoginPage implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.returnUrl =
+      this.route.snapshot.queryParamMap.get('returnUrl') ?? '/dashboard';
+
     if (this.auth.isLoggedIn()) {
-      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/dashboard';
-      this.router.navigateByUrl(returnUrl);
+      this.router.navigateByUrl(this.returnUrl);
     }
+  }
+
+  login(): void {
+    this.auth.login(this.returnUrl);
   }
 }

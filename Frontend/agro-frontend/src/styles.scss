@@ -524,3 +524,9 @@ html[data-theme] .sidebar :is(.p-panelmenu-header > a,
 .p-button {
   font-size: var(--app-control-font-size) !important;
 }
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}

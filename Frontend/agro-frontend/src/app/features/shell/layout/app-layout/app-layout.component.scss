@@ -1,12 +1,5 @@
-:host {
-  display: block;
-  height: 100%;
-}
-
-/* mobile-first */
 .layout {
   height: 100vh;
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -14,89 +7,126 @@
 }
 
 .topbar {
-  height: 56px;
-  flex: 0 0 56px;
+  height: 60px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
-  padding: 0 14px;
+  gap: 8px;
   border-bottom: 1px solid var(--border);
-  background: var(--topbar-bg);
-  box-shadow: var(--shadow-sm);
+  background: rgba(255, 255, 255, 0.02);
+  flex: 0 0 auto;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: 10px;
-}
 
-.brand .title {
-  font-weight: 800;
-  letter-spacing: 0.2px;
-  /* não força tamanho aqui — deixa o global controlar base */
+  .title {
+    font-weight: 900;
+    letter-spacing: 0.2px;
+  }
 }
 
 .spacer {
   flex: 1;
 }
 
-.theme-toggle {
-  border-radius: 12px;
+/* 🔥 agora sidebar + content ficam juntos (row) */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
 }
 
+/* SIDEBAR empurra conteúdo + animação */
+.sidebar {
+  width: 290px;
+  flex: 0 0 auto;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+  transition: width 180ms ease, opacity 180ms ease;
+}
+
+/* quando fechado: colapsa (não some do DOM = anima) */
+.sidebar.closed {
+  width: 0;
+  opacity: 0.0;
+  border-right: 0;
+}
+
+/* CONTENT ocupa o resto e rola */
 .content {
-  padding: 18px;
-  background: var(--content-bg);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 14px;
 }
 
-/* Desktop grid */
-@media (min-width: 1101px) {
-  .layout {
-    display: grid;
-    grid-template-columns: var(--sidebar-width) 1fr;
-    grid-template-rows: 56px 1fr;
-    grid-template-areas:
-      "topbar topbar"
-      "sidebar content";
-    transition: grid-template-columns 0.2s ease;
-  }
-
-  .topbar {
-    grid-area: topbar;
-  }
-
-  .sidebar {
-    grid-area: sidebar;
-    width: var(--sidebar-width);
-    padding: var(--sidebar-pad-y) var(--sidebar-pad-x);
-
-    /* aparência (bg/borda/cor) já é global, mas manter aqui não quebra */
-    background: var(--sidebar-bg);
-    color: var(--sidebar-text);
-    border-right: 1px solid var(--sidebar-border);
-
-    height: calc(100vh - 56px);
-    overflow: auto;
-  }
-
-  .content {
-    grid-area: content;
-    min-width: 0;
-    height: calc(100vh - 56px);
-    overflow: auto;
-    padding: 18px;
-  }
-
-  .layout.no-sidebar {
-    grid-template-columns: 0 1fr;
-    grid-template-areas:
-      "topbar topbar"
-      "content content";
-  }
+/* ===== Perfil ===== */
+.user {
+  display: flex;
+  align-items: center;
+  margin-right: 6px;
 }
 
-/* toggle highlight */
-button.active {
-  background: rgba(59, 130, 246, 0.12);
+.user-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 6px 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.user-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(59, 130, 246, 0.22);
+}
+
+.user-texts {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  max-width: 260px;
+}
+
+.name {
+  font-weight: 800;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.email {
+  font-size: 12px;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.caret {
+  opacity: 0.7;
+}
+
+@media (max-width: 700px) {
+  .user-texts {
+    display: none;
+  }
 }

@@ -43,6 +43,11 @@ export const routes: Routes = [
                     import('./features/sensor/pages/sensor.page')
                         .then(m => m.SensorPage),
             },
+            {
+                path: 'profile',
+                loadComponent: () =>
+                    import('./features/profile/pages/profile.page').then(m => m.ProfilePage),
+            },
         ],
     },
 

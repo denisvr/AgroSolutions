@@ -7,6 +7,8 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { ThemeService } from '../../../../shared/theme/theme.service';
 
 import { MenuItem } from 'primeng/api';
+import { Menu } from 'primeng/menu';
+
 import { DrawerModule } from 'primeng/drawer';
 import { PanelMenuModule } from 'primeng/panelmenu';
 import { ButtonModule } from 'primeng/button';
@@ -30,11 +32,24 @@ export class AppLayoutComponent {
     { label: 'Sensor', icon: 'pi pi-wave-pulse', routerLink: '/sensor', command: () => this.closeOnMobile() },
   ];
 
-  constructor(public auth: AuthService, private router: Router, public theme: ThemeService) {
+  userMenuItems: MenuItem[] = [
+    { label: 'Perfil', icon: 'pi pi-user', routerLink: '/profile' },
+    { separator: true },
+    { label: 'Sair', icon: 'pi pi-sign-out', command: () => this.auth.logout() },
+  ];
 
+  constructor(public auth: AuthService, private router: Router, public theme: ThemeService) {
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe(() => this.closeOnMobile());
+  }
+
+  get user() {
+    return this.auth.getUser();
+  }
+
+  openUserMenu(ev: MouseEvent, menu: Menu) {
+    menu.toggle(ev);
   }
 
   toggleTheme() {
