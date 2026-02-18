@@ -1,9 +1,0 @@
-global:
-  scrape_interval: 15s
-
-scrape_configs:
-  - job_name: "agro-farm"
-    metrics_path: /metrics
-    scheme: http
-    static_configs:
-      - targets: ["agro-farm-dev:8080"]

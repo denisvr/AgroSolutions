@@ -1,0 +1,44 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+
+scrape_configs:
+
+  # Prometheus (self)
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels:
+          env: "dev"
+          service: "prometheus"
+
+  # AgroSolutions APIs - DEV
+  - job_name: "agrosolutions-dev"
+    metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets:
+          - "agro-farm-dev:8080"
+          - "agro-alerts-dev:8080"
+          - "agro-users-dev:8080"
+          - "agro-sensor-ingestion-dev:8080"
+        labels:
+          env: "dev"
+          stack: "agrosolutions"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+
+  # RabbitMQ DEV 
+  - job_name: "rabbitmq-dev"
+    metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets: ["agro-rabbitmq-dev:15692"]
+        labels:
+          env: "dev"
+          service: "rabbitmq"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
