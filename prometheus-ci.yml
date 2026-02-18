@@ -126,9 +126,18 @@ stages:
               inlineScript: |
                 set -e
 
-                echo "Garantindo Azure CLI containerapp extension atualizada..."
-                az extension add --name containerapp --upgrade
-                az provider register --namespace Microsoft.App >/dev/null
+                echo "Garantindo Azure CLI containerapp extension..."
+                az extension add -n containerapp --upgrade --allow-preview true
+
+                # Só valida se o provider já está registrado (não tenta registrar para não exigir permissão de subscription)
+                STATE=$(az provider show -n Microsoft.App --query "registrationState" -o tsv 2>/dev/null || echo "Unknown")
+                echo "Microsoft.App provider state: $STATE"
+                if [ "$STATE" != "Registered" ]; then
+                  echo "ERRO: Resource Provider Microsoft.App não está registrado na subscription."
+                  echo "Peça para um Owner registrar no Portal: Subscription -> Resource providers -> Microsoft.App -> Register"
+                  echo "ou via CLI: az provider register -n Microsoft.App"
+                  exit 1
+                fi
 
                 RG="$(azureDevResourceGroup)"
                 APP="$(azureDevContainerAppName)"
@@ -156,7 +165,7 @@ stages:
                     --min-replicas "$(minReplicasDev)" \
                     --max-replicas "$(maxReplicasDev)"
 
-                  # Configura ingress internal/porta separadamente (estável em qualquer versão)
+                  # Configura ingress internal/porta separadamente (compatível)
                   az containerapp ingress update \
                     -g "$RG" \
                     -n "$APP" \
