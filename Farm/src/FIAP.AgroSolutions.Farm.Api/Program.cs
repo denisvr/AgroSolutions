@@ -5,11 +5,14 @@ using FIAP.AgroSolutions.Farm.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Farm.Infrastructure.Repositories;
 using FIAP.AgroSolutions.Farm.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Identity.Web;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -83,7 +86,6 @@ builder.Services.AddHttpClient("openmeteo", c =>
     c.BaseAddress = new Uri("https://api.open-meteo.com/");
 });
 
-// DI
 builder.Services.AddScoped<IWeatherQueryService, WeatherQueryService>();
 
 // --------------------
@@ -136,11 +138,19 @@ builder.Services.AddCors(options =>
 });
 
 // --------------------
-// OpenTelemetry
+// OpenTelemetry (Metrics)
 // --------------------
-
+var serviceName = builder.Configuration["OTEL_SERVICE_NAME"] ?? "agro-farm";
+var deploymentEnv = builder.Configuration["OTEL_ENVIRONMENT"]
+    ?? builder.Configuration["ASPNETCORE_ENVIRONMENT"]
+    ?? "Development";
 
 builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r => r.AddService(serviceName: serviceName)
+                             .AddAttributes(new[]
+                             {
+                                 new KeyValuePair<string, object>("deployment.environment", deploymentEnv),
+                             }))
     .WithMetrics(metrics =>
     {
         metrics
@@ -150,6 +160,15 @@ builder.Services.AddOpenTelemetry()
             .AddPrometheusExporter();
     });
 
+// --------------------
+// HealthChecks
+// --------------------
+// readiness: depende de DB
+builder.Services.AddHealthChecks()
+    .AddSqlServer(
+        connectionString: builder.Configuration.GetConnectionString("FarmDb")!,
+        name: "sqlserver",
+        tags: new[] { "ready" });
 
 var app = builder.Build();
 
@@ -182,8 +201,43 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok("ok"));
 
+// --------------------
+// Health endpoints
+// --------------------
+// LIVE: processo está de pé (não testa dependências)
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false, // não roda checks
+    ResponseWriter = async (ctx, _) => await ctx.Response.WriteAsync("live")
+}).AllowAnonymous();
+
+// READY: testa dependências tagged "ready"
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = r => r.Tags.Contains("ready"),
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status200OK,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    }
+}).AllowAnonymous();
+
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    Predicate = r => r.Tags.Contains("ready"),
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status200OK,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    }
+}).AllowAnonymous();
+
+// --------------------
+// Metrics endpoint
+// --------------------
 app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();
 
 app.Run();

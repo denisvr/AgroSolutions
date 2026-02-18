@@ -6,11 +6,14 @@ using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Queries;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Identity.Web;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
@@ -22,9 +25,7 @@ builder.Services.AddControllers()
     });
 builder.Services.AddEndpointsApiExplorer();
 
-
 var tenantId = config["AzureAd:TenantId"] ?? throw new Exception("Missing AzureAd:TenantId");
-var apiClientId = config["AzureAd:ClientId"] ?? throw new Exception("Missing AzureAd:ClientId");
 var swaggerClientId = config["SwaggerOAuth:ClientId"] ?? throw new Exception("Missing SwaggerOAuth:ClientId");
 // Audience/Resource (agro-swagger-api)
 var apiAudience = builder.Configuration["SwaggerOAuth:ApiAudience"]
@@ -34,6 +35,7 @@ var apiAudience = builder.Configuration["SwaggerOAuth:ApiAudience"]
 var scopeName = builder.Configuration["SwaggerOAuth:ScopeName"] ?? "api_access";
 var fullScope = $"{apiAudience}/{scopeName}";
 
+// Swagger + OAuth
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "AgroSolutions Alerts API", Version = "v1" });
@@ -68,10 +70,10 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Db 
+// DB
 builder.Services.AddDbContext<AlertsDbContext>(o => o.UseSqlServer(config.GetConnectionString("AlertsDb")));
 
-// DI 
+// DI
 builder.Services.AddScoped<IAlertRepository, AlertRepository>();
 builder.Services.AddScoped<IFieldStateRepository, FieldStateRepository>();
 builder.Services.AddScoped<IAlertRuleRepository, AlertRuleRepository>();
@@ -81,10 +83,9 @@ builder.Services.AddScoped<AlertEngineService>();
 builder.Services.AddScoped<AlertsQueryService>();
 builder.Services.AddScoped<AlertsCommandService>();
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AlertsDbContext>());
-//builder.Services.AddScoped<SensorStaleService>();
+
 builder.Services.AddScoped<ISensorReadingsQuery, SensorReadingsQuery>();
 builder.Services.AddScoped<SensorsQueryService>();
-builder.Services.AddScoped<IReadingsQuery, ReadingsQuery>();
 
 
 
@@ -145,12 +146,18 @@ builder.Services.AddCors(options =>
     });
 });
 
-// --------------------
-// OpenTelemetry
-// --------------------
-
+// OpenTelemetry (Metrics)
+var serviceName = config["OTEL_SERVICE_NAME"] ?? "agro-alerts";
+var deploymentEnv = config["OTEL_ENVIRONMENT"]
+    ?? config["ASPNETCORE_ENVIRONMENT"]
+    ?? "Development";
 
 builder.Services.AddOpenTelemetry()
+    .ConfigureResource(r => r.AddService(serviceName: serviceName)
+                             .AddAttributes(new[]
+                             {
+                                 new KeyValuePair<string, object>("deployment.environment", deploymentEnv),
+                             }))
     .WithMetrics(metrics =>
     {
         metrics
@@ -160,11 +167,17 @@ builder.Services.AddOpenTelemetry()
             .AddPrometheusExporter();
     });
 
+// HealthChecks
+builder.Services.AddHealthChecks()
+    .AddSqlServer(
+        connectionString: config.GetConnectionString("AlertsDb")!,
+        name: "sqlserver",
+        tags: new[] { "ready" });
 
 var app = builder.Build();
 
+// Migrations
 var runMigrations = config.GetValue<bool>("RunMigrations");
-
 if (runMigrations)
 {
     using var scopeSvc = app.Services.CreateScope();
@@ -191,7 +204,46 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapGet("/health", () => Results.Ok("ok"));
+
+// Health endpoints
+// LIVE: processo está de pé (não testa dependências)
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status200OK,
+        [HealthStatus.Unhealthy] = StatusCodes.Status200OK
+    },
+    ResponseWriter = async (ctx, _) => await ctx.Response.WriteAsync("live")
+}).AllowAnonymous();
+
+// READY: testa dependências tagged "ready"
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = r => r.Tags.Contains("ready"),
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status200OK,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    }
+}).AllowAnonymous();
+
+// Alias pra compatibilidade com o que você já usava
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    Predicate = r => r.Tags.Contains("ready"),
+    ResultStatusCodes =
+    {
+        [HealthStatus.Healthy] = StatusCodes.Status200OK,
+        [HealthStatus.Degraded] = StatusCodes.Status200OK,
+        [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
+    }
+}).AllowAnonymous();
+
+// Metrics
 app.MapPrometheusScrapingEndpoint("/metrics").AllowAnonymous();
 
 app.Run();

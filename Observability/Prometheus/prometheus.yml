@@ -15,6 +15,7 @@ scrape_configs:
           - "localhost:9090"
         labels:
           env: "dev"
+          stack: "agrosolutions"
           service: "prometheus"
 
   # ------------------------------------------------------------
@@ -31,21 +32,38 @@ scrape_configs:
         labels:
           env: "dev"
           stack: "agrosolutions"
+
     relabel_configs:
+      # service = agro-alerts | agro-farm | agro-sensor-ingestion (remove -dev e o domínio)
       - source_labels: [__address__]
+        regex: '(agro-[^-]+)-.*'
+        target_label: service
+        replacement: '$1'
+
+      # instance = somente o nome do app (com -dev), sem o domínio (fica bem mais legível)
+      # Ex: agro-alerts-dev
+      - source_labels: [__address__]
+        regex: '([^\.]+)\..*'
         target_label: instance
+        replacement: '$1'
 
   # ------------------------------------------------------------
-  # RabbitMQ DEV (metrics via 15672)
+  # RabbitMQ DEV (Prometheus metrics via 15692)
   # ------------------------------------------------------------
   - job_name: "rabbitmq-dev"
     metrics_path: /metrics
     scheme: http
     static_configs:
-      - targets: ["agro-rabbitmq-dev:15692"]
+      - targets:
+          - "agro-rabbitmq-dev:15692"
         labels:
           env: "dev"
+          stack: "agrosolutions"
           service: "rabbitmq"
+
     relabel_configs:
+      # instance = agro-rabbitmq-dev (sem porta)
       - source_labels: [__address__]
+        regex: '([^:]+):.*'
         target_label: instance
+        replacement: '$1'
