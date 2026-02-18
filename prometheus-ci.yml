@@ -126,6 +126,10 @@ stages:
               inlineScript: |
                 set -e
 
+                echo "Garantindo Azure CLI containerapp extension atualizada..."
+                az extension add --name containerapp --upgrade
+                az provider register --namespace Microsoft.App >/dev/null
+
                 RG="$(azureDevResourceGroup)"
                 APP="$(azureDevContainerAppName)"
                 ENV="$(azureDevEnvironmentName)"
@@ -143,16 +147,22 @@ stages:
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
                   az containerapp registry set -g "$RG" -n "$APP" --server "$REG_SERVER" --username "$REG_USER" --password "$REG_PASS"
 
+                  # Atualiza SOMENTE o que é seguro no update (imagem/replicas/revision)
                   az containerapp update \
                     -g "$RG" \
                     -n "$APP" \
                     --image "$IMAGE" \
-                    --target-port "$PORT" \
-                    --ingress internal \
-                    --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
                     --min-replicas "$(minReplicasDev)" \
                     --max-replicas "$(maxReplicasDev)"
+
+                  # Configura ingress internal/porta separadamente (estável em qualquer versão)
+                  az containerapp ingress update \
+                    -g "$RG" \
+                    -n "$APP" \
+                    --type internal \
+                    --target-port "$PORT" \
+                    --transport auto
                 else
                   az containerapp create \
                     -g "$RG" \
