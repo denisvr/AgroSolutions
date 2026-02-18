@@ -1,38 +1,72 @@
-<p-card>
-  <ng-template pTemplate="header">
-    <div class="hdr">
-      <div class="avatar">{{ user()?.initials ?? 'U' }}</div>
-      <div class="texts">
-        <div class="name">{{ user()?.name ?? '—' }}</div>
-        <div class="email muted">{{ user()?.email || '—' }}</div>
+<p-toast></p-toast>
+
+<div class="profile-page">
+  
+  <p-card styleClass="profile-card">
+    <ng-template pTemplate="header">
+      <div class="hdr">
+        <div class="avatar">{{ initials() }}</div>
+        <div class="texts">
+          <div class="name">{{ displayName() }}</div>
+          <div class="email muted">{{ displayEmail() }}</div>
+          <div class="muted small">Azure AD (MSAL)</div>
+        </div>
+      </div>
+    </ng-template>
+
+    <div class="kv">
+      <div class="kv-row">
+        <div class="k">Nome</div>
+        <div class="v">{{ displayName() }}</div>
+      </div>
+
+      <div class="kv-row">
+        <div class="k">Email</div>
+        <div class="v">{{ displayEmail() }}</div>
+      </div>
+
+      <div class="kv-row">
+        <div class="k">Tenant</div>
+        <div class="v mono wrap">{{ tenantId() }}</div>
+      </div>
+
+      <div class="kv-row">
+        <div class="k">Home Account</div>
+        <div class="v mono wrap">{{ homeAccountId() }}</div>
+      </div>
+
+      <div class="kv-row">
+        <div class="k">Username</div>
+        <div class="v mono wrap">{{ preferredUsername() }}</div>
+      </div>
+
+      <div class="kv-row">
+        <div class="k">Expira</div>
+        <div class="v mono">{{ expDateText() }}</div>
       </div>
     </div>
-  </ng-template>
+  </p-card>
+  
+  <p-card styleClass="json-card">
+    <ng-template pTemplate="header">
+      <div class="json-hdr">
+        <div class="json-title">Detalhes da Sessão</div>
+        <div class="json-sub muted">
+          Account + Claims
+        </div>
+      </div>
+    </ng-template>
 
-  <div class="grid">
-    <div class="row">
-      <div class="k">Nome</div>
-      <div class="v">{{ user()?.name ?? '—' }}</div>
+    <p-divider></p-divider>
+
+    <div class="json-section">
+      <div class="sec-title">Account</div>
+      <pre class="json json-wide">{{ safeAccountJson() }}</pre>
     </div>
 
-    <div class="row">
-      <div class="k">Email</div>
-      <div class="v">{{ user()?.email || '—' }}</div>
+    <div class="json-section">
+      <div class="sec-title">Claims</div>
+      <pre class="json json-wide">{{ safeClaimsJson() }}</pre>
     </div>
-
-    <div class="row">
-      <div class="k">Ambiente</div>
-      <div class="v">Azure AD (MSAL)</div>
-    </div>
-
-    <div class="row">
-      <div class="k">Tenant</div>
-      <div class="v">{{ (account()?.tenantId ?? '—') }}</div>
-    </div>
-
-    <div class="row">
-      <div class="k">Home Account</div>
-      <div class="v">{{ (account()?.homeAccountId ?? '—') }}</div>
-    </div>
-  </div>
-</p-card>
+  </p-card>
+</div>

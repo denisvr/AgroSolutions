@@ -13,7 +13,7 @@ export type AuthUser = {
 export class AuthService {
   private readonly returnUrlKey = 'agro.returnUrl';
 
-  constructor(private msal: MsalService) {}
+  constructor(private msal: MsalService) { }
 
   isLoggedIn(): boolean {
     return !!this.getAccount();
@@ -34,6 +34,11 @@ export class AuthService {
 
     const first = this.msal.instance.getAllAccounts()[0];
     return first ?? null;
+  }
+
+  getClaims(): Record<string, any> {
+    const acc: any = this.getAccount();
+    return (acc?.idTokenClaims ?? {}) as Record<string, any>;
   }
 
   getUser(): AuthUser | null {
