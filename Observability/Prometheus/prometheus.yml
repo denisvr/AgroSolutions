@@ -40,10 +40,9 @@ scrape_configs:
   # ------------------------------------------------------------
   - job_name: "rabbitmq-dev"
     metrics_path: /metrics
-    scheme: https
+    scheme: http
     static_configs:
-      - targets:
-          - "agro-rabbitmq-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
+      - targets: ["agro-rabbitmq-dev:15692"]
         labels:
           env: "dev"
           service: "rabbitmq"
