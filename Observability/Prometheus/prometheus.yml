@@ -5,24 +5,29 @@ global:
 
 scrape_configs:
 
+  # ------------------------------------------------------------
   # Prometheus (self)
+  # ------------------------------------------------------------
   - job_name: "prometheus"
+    scheme: http
     static_configs:
-      - targets: ["localhost:9090"]
+      - targets:
+          - "localhost:9090"
         labels:
           env: "dev"
           service: "prometheus"
 
+  # ------------------------------------------------------------
   # AgroSolutions APIs - DEV
+  # ------------------------------------------------------------
   - job_name: "agrosolutions-dev"
     metrics_path: /metrics
-    scheme: http
+    scheme: https
     static_configs:
       - targets:
-          - "agro-farm-dev:8080"
-          - "agro-alerts-dev:8080"
-          - "agro-users-dev:8080"
-          - "agro-sensor-ingestion-dev:8080"
+          - "agro-farm-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
+          - "agro-alerts-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
+          - "agro-sensor-ingestion-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
         labels:
           env: "dev"
           stack: "agrosolutions"
@@ -30,12 +35,15 @@ scrape_configs:
       - source_labels: [__address__]
         target_label: instance
 
-  # RabbitMQ DEV 
+  # ------------------------------------------------------------
+  # RabbitMQ DEV (metrics via 15672)
+  # ------------------------------------------------------------
   - job_name: "rabbitmq-dev"
     metrics_path: /metrics
-    scheme: http
+    scheme: https
     static_configs:
-      - targets: ["agro-rabbitmq-dev:15692"]
+      - targets:
+          - "agro-rabbitmq-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
         labels:
           env: "dev"
           service: "rabbitmq"

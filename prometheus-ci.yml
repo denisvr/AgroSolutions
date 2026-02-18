@@ -147,6 +147,9 @@ stages:
                     -g "$RG" \
                     -n "$APP" \
                     --image "$IMAGE" \
+                    --target-port "$PORT" \
+                    --ingress internal \
+                    --transport auto \
                     --revision-suffix "$REV_SUFFIX" \
                     --min-replicas "$(minReplicasDev)" \
                     --max-replicas "$(maxReplicasDev)"
