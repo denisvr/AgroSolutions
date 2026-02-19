@@ -1,103 +1,182 @@
 # ============================================================
 # NOME VISÍVEL DO BUILD NO AZURE DEVOPS
-# Ex: users-ci-20260205.3
-# Data ajuda a rastrear e Rev gera número automático
 # ============================================================
-name: users-ci-$(Date:yyyyMMdd)$(Rev:.r)
+name: users-k8s-local-$(Date:yyyyMMdd)$(Rev:.r)
 
 # ============================================================
-# TRIGGER AUTOMÁTICO (quando alguém faz git push)
+# TRIGGERS
 # ============================================================
 trigger:
   branches:
-    include:         # Só dispara em:
-      - develop       # -> desenvolvimento
-      - main          # -> produção
-  paths:
-    include:         # Só roda se mudar ESTES caminhos:
-      - Users/**       # Qualquer arquivo dentro da pasta Users
-      - users-ci.yml   # Ou se mudar este próprio pipeline
-
-# ============================================================
-# TRIGGER PARA PULL REQUEST (PR)
-# ============================================================
-pr:
-  branches:
-    include:         # Só valida PRs para:
+    include:
       - develop
       - main
   paths:
-    include:         # Só roda se o PR tocar nesses caminhos:
+    include:
       - Users/**
-      - users-ci.yml
+      - azure-pipelines.yml   # ajuste se o arquivo tiver outro nome
+
+pr:
+  branches:
+    include:
+      - develop
+      - main
+  paths:
+    include:
+      - Users/**
+      - azure-pipelines.yml
 
 # ============================================================
-# AGENTE (MÁQUINA) ONDE O BUILD RODA
-# Ubuntu = mais leve e moderno para .NET
-# Essa VM é criada do zero e destruída no fim do build
-# ============================================================
-pool:
-  name: Default  # Agente Local
-
-# ============================================================
-# VARIÁVEIS (evitam repetição e deixam o YAML mais limpo)
+# VARIÁVEIS
 # ============================================================
 variables:
-  buildConfiguration: 'Release'                      # Sempre build em Release
-  solutionPath: 'Users/FIAP.AgroSolutions.Users.slnx'  # SEU arquivo de solução
+  buildConfiguration: 'Release'
+  solutionPath: 'Users/FIAP.AgroSolutions.Users.slnx'
+
+  # Docker Hub (REPO SEPARADO PARA K8S LOCAL)
+  dockerHubServiceConnection: 'sc-dockerhub-denisvr'
+  dockerRepositoryK8sLocal: 'denisvr/agro-users-k8s-local'
+  dockerfilePath: 'Users/src/FIAP.AgroSolutions.Users.Api/Dockerfile'
+  dockerBuildContext: 'Users'
+
+  # Kubernetes
+  k8sNamespace: 'agrosolutions'
+  k8sDeploymentName: 'agro-users'
+  k8sContainerName: 'agro-users'
+
+stages:
 
 # ============================================================
-# PASSOS DO PIPELINE
+# STAGE 1: CI (Build/Test + Docker build/push)
+# RODA EM AGENTE MICROSOFT-HOSTED (mais simples pra Docker)
 # ============================================================
-steps:
+- stage: CI
+  displayName: 'CI - Build/Test + Docker Push (K8S Local Repo)'
+  jobs:
+  - job: ci
+    displayName: 'Build/Test + Docker buildAndPush'
+    pool:
+      vmImage: 'ubuntu-latest'
+    steps:
+    - checkout: self
 
-# ------------------------------------------------------------
-# PASSO 1: Garantir que o agente tenha .NET 10 instalado
-# ------------------------------------------------------------
-- task: UseDotNet@2
-  displayName: 'Instalar .NET SDK 10'
-  inputs:
-    packageType: 'sdk'   # Estamos instalando o SDK completo
-    version: '10.x'      # Pega qualquer patch 10.x mais recente
+    # ---- Definir tags (k8s-dev / k8s-latest / k8s-build-<id>) ----
+    - task: PowerShell@2
+      name: setTags
+      displayName: 'Definir tags Docker (K8S Local)'
+      inputs:
+        targetType: 'inline'
+        pwsh: true
+        script: |
+          Write-Host "Branch: $env:BUILD_SOURCEBRANCHNAME"
+          Write-Host "Reason: $env:BUILD_REASON"
+          Write-Host "BuildId: $env:BUILD_BUILDID"
 
-# ------------------------------------------------------------
-# PASSO 2: RESTORE (baixar pacotes NuGet)
-# Equivale a:
-# dotnet restore Users/FIAP.AgroSolutions.Users.sln
-# ------------------------------------------------------------
-- script: |
-    dotnet restore "$(solutionPath)"
-  displayName: 'Restore dos pacotes NuGet'
+          if ($env:BUILD_REASON -eq "PullRequest") {
+            # Em PR: não vamos pushar imagem
+            $tagMain = "k8s-pr-$env:SYSTEM_PULLREQUEST_PULLREQUESTID"
+          }
+          elseif ($env:BUILD_SOURCEBRANCHNAME -eq "main") {
+            $tagMain = "k8s-latest"
+          }
+          else {
+            $tagMain = "k8s-dev"
+          }
 
-# ------------------------------------------------------------
-# PASSO 3: BUILD (compilar tudo)
-# Equivale a:
-# dotnet build Users/FIAP.AgroSolutions.Users.sln -c Release
-# --no-restore evita repetir o restore acima
-# ------------------------------------------------------------
-- script: |
-    dotnet build "$(solutionPath)" -c $(buildConfiguration) --no-restore
-  displayName: 'Compilar solução'
+          $tagImmutable = "k8s-build-$env:BUILD_BUILDID"
 
-# ------------------------------------------------------------
-# PASSO 4: TESTES (se você tiver projetos de teste)
-# -c Release: mesma configuração do build
-# --no-build: não recompila tudo de novo
-# --logger trx: gera arquivo de resultado para Azure DevOps
-# ------------------------------------------------------------
-- script: |
-     dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx" || exit 0
-  displayName: 'Executar testes (se existirem)'
-  condition: succeededOrFailed()  # roda mesmo se algo anterior falhar
+          Write-Host "Tags:"
+          Write-Host $tagMain
+          Write-Host $tagImmutable
 
-# ------------------------------------------------------------
-# PASSO 5: PUBLICAR RESULTADOS DE TESTE NA UI
-# Mostra aba "Tests" no Azure DevOps
-# ------------------------------------------------------------
-- task: PublishTestResults@2
-  displayName: 'Publicar resultados de teste'
-  condition: succeededOrFailed()
-  inputs:
-    testResultsFormat: 'VSTest'              # formato padrão do dotnet test
-    testResultsFiles: '**/*.trx'             # pega todos os arquivos gerados
-    searchFolder: '$(System.DefaultWorkingDirectory)'
+          Write-Host "##vso[task.setvariable variable=imageTagMain]$tagMain"
+          Write-Host "##vso[task.setvariable variable=imageTagImmutable]$tagImmutable"
+
+          Write-Host "##vso[task.setvariable variable=imageTagMain;isOutput=true]$tagMain"
+          Write-Host "##vso[task.setvariable variable=imageTagImmutable;isOutput=true]$tagImmutable"
+
+    - task: UseDotNet@2
+      displayName: 'Instalar .NET SDK 10'
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
+
+    - script: |
+        dotnet restore "$(solutionPath)"
+      displayName: 'Restore NuGet'
+
+    - script: |
+        dotnet build "$(solutionPath)" -c $(buildConfiguration) --no-restore
+      displayName: 'Build'
+
+    - script: |
+        dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx"
+      displayName: 'Testes'
+      condition: succeededOrFailed()
+
+    - task: PublishTestResults@2
+      displayName: 'Publicar testes'
+      condition: succeededOrFailed()
+      inputs:
+        testResultsFormat: 'VSTest'
+        testResultsFiles: '**/*.trx'
+        searchFolder: '$(System.DefaultWorkingDirectory)'
+
+    # ---- Docker build + push (NÃO roda em PR) ----
+    - task: Docker@2
+      displayName: 'Docker build + push (repo K8S local)'
+      condition: >
+        and(
+          succeeded(),
+          ne(variables['Build.Reason'], 'PullRequest')
+        )
+      inputs:
+        command: 'buildAndPush'
+        containerRegistry: '$(dockerHubServiceConnection)'
+        repository: '$(dockerRepositoryK8sLocal)'
+        dockerfile: '$(dockerfilePath)'
+        buildContext: '$(dockerBuildContext)'
+        tags: |
+          $(imageTagMain)
+          $(imageTagImmutable)
+
+# ============================================================
+# STAGE 2: Deploy no K8S local (Docker Desktop)
+# RODA NO SEU SELF-HOSTED AGENT (pool local-k8s)
+# Usa TAG IMUTÁVEL (k8s-build-<id>) => robusto
+# ============================================================
+- stage: Deploy_K8S_LOCAL
+  displayName: 'Deploy K8S Local (Docker Desktop)'
+  dependsOn: CI
+  condition: >
+    and(
+      succeeded(),
+      eq(variables['Build.SourceBranchName'], 'develop'),
+      ne(variables['Build.Reason'], 'PullRequest')
+    )
+  variables:
+    imageTagImmutable: $[ stageDependencies.CI.ci.outputs['setTags.imageTagImmutable'] ]
+
+  jobs:
+  - job: deploy_local
+    displayName: 'kubectl apply + rollout'
+    pool:
+      name: Default
+    steps:
+    - checkout: self
+
+    - script: |
+        kubectl config current-context
+        kubectl get nodes
+      displayName: 'Sanity check kubectl'
+
+    - script: |
+        kubectl apply -f Users/ks8/base/namespace.yaml
+        kubectl apply -f Users/ks8/base/
+      displayName: 'Apply manifests'
+
+    - script: |
+        echo "Deploying image: $(dockerRepositoryK8sLocal):$(imageTagImmutable)"
+        kubectl -n $(k8sNamespace) set image deployment/$(k8sDeploymentName) $(k8sContainerName)=$(dockerRepositoryK8sLocal):$(imageTagImmutable)
+        kubectl -n $(k8sNamespace) rollout status deployment/$(k8sDeploymentName)
+      displayName: 'Update image (imutável) + rollout'
