@@ -26,6 +26,7 @@ import { provideAnimations } from '@angular/platform-browser/animations';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
 import { UsersApiService } from './features/users/api/users.service';
+import { RuntimeConfigService } from './core/config/runtime-config.service';
 
 export function msalInstanceFactory() {
   return new PublicClientApplication(msalConfig);
@@ -60,6 +61,13 @@ export const appConfig: ApplicationConfig = {
         }
       )
     ),
+
+    // Load dynamic Users API URL from SWA (/api/config) so ngrok changes
+    // don't require rebuilding the Angular app.
+    provideAppInitializer(() => {
+      const cfg = inject(RuntimeConfigService);
+      return cfg.load();
+    }),
 
     // ✅ init + process redirect + set active account + redirect after login
     provideAppInitializer(() => {

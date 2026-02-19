@@ -4,21 +4,27 @@ import { MsalService } from '@azure/msal-angular';
 import { from, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
-
+import { RuntimeConfigService } from '../../../core/config/runtime-config.service';
 
 @Injectable({ providedIn: 'root' })
 export class UsersApiService {
-    constructor(private http: HttpClient, private msal: MsalService) { }
+    constructor(
+        private http: HttpClient,
+        private msal: MsalService,
+        private runtime: RuntimeConfigService
+    ) { }
 
-    /** Tenta criar usuário (se não existir) e registrar login. Nunca joga erro pra cima. */
+    /** Best-effort: tenta sincronizar login no Users; se falhar, ignora. */
     syncLogin$() {
+        const baseUrl = (this.runtime.usersApiBaseUrl ?? '').trim();
+
+        // ✅ Se não tem URL (config não carregou / variável vazia), não faz nada
+        if (!baseUrl) return of(null);
+
         const account =
             this.msal.instance.getActiveAccount() ?? this.msal.instance.getAllAccounts()[0];
 
-        if (!account) {
-            // Sem conta ativa ainda => não faz nada
-            return of(null);
-        }
+        if (!account) return of(null);
 
         return from(
             this.msal.instance.acquireTokenSilent({
@@ -27,12 +33,11 @@ export class UsersApiService {
             })
         ).pipe(
             switchMap((token) => {
-                const url = `${environment.api.users}/api/users/login`; // endpoint idempotente
+                const url = `${baseUrl.replace(/\/+$/, '')}/api/users/login`;
                 const headers = new HttpHeaders({
                     Authorization: `Bearer ${token.accessToken}`,
                 });
 
-                // body vazio mesmo (claims vão no token)
                 return this.http.post(url, {}, { headers }).pipe(
                     map((res) => res ?? null),
                     catchError((err) => {
