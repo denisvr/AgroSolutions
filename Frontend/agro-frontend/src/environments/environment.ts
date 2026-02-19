@@ -8,8 +8,8 @@
 // };
 
 const SCOPE = [
-    'api://a58b98d5-4077-4d24-b63f-43f11118f68a/api_access'
-  ];
+  'api://a58b98d5-4077-4d24-b63f-43f11118f68a/api_access'
+];
 
 export const environment = {
   production: false,
@@ -18,6 +18,7 @@ export const environment = {
     farm: 'http://localhost:5268',
     alerts: 'http://localhost:5036',
     sensor: 'http://localhost:5266',
+    users: 'http://localhost:5233'
   },
 
   // scopes (sempre apontam pro "resource" da API no Entra)
@@ -25,6 +26,7 @@ export const environment = {
     farm: SCOPE,
     alerts: SCOPE,
     sensor: SCOPE,
+    users: SCOPE
   }
 };
 

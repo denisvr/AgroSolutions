@@ -1,8 +1,6 @@
 ﻿using FIAP.AgroSolutions.Users.Application.Abstractions;
 using FIAP.AgroSolutions.Users.Application.DTOs;
 using FIAP.AgroSolutions.Users.Domain.Entities;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace FIAP.AgroSolutions.Users.Application.Services;
 
@@ -24,7 +22,6 @@ public class UsersService
         {
             Name = req.Name,
             Email = req.Email.Trim().ToLowerInvariant(),
-            PasswordHash = Hash(req.Password)
         };
 
         await _repo.AddAsync(user, ct);
@@ -45,25 +42,6 @@ public class UsersService
         return user == null ? null : new UserResponse(user.Id, user.Name, user.Email, user.CreatedAtUtc);
     }
 
-    public async Task<LoginResponse?> LoginAsync(LoginRequest req, CancellationToken ct)
-    {
-        var email = req.Email.Trim().ToLowerInvariant();
-        var user = await _repo.GetByEmailAsync(email, ct);
-        if (user == null)
-        {
-            return null;
-        }
-
-        if (user.PasswordHash != Hash(req.Password))
-        {
-            return null;
-        }
-
-        // token fake
-        var token = Convert.ToBase64String(Guid.NewGuid().ToByteArray());
-        return new LoginResponse(user.Id, user.Name, user.Email, token);
-    }
-
     public async Task<UserResponse?> UpdateAsync(Guid id, UpdateUserRequest req, CancellationToken ct)
     {
         var user = await _repo.GetByIdAsync(id, ct);
@@ -79,10 +57,59 @@ public class UsersService
         return new UserResponse(user.Id, user.Name, user.Email, user.CreatedAtUtc);
     }
 
-    private static string Hash(string input)
+    public async Task<EntraLoginResponse> EntraLoginAsync(string entraObjectId, string name, string email, string? ip, string? userAgent, CancellationToken ct)
     {
-        using var sha = SHA256.Create();
-        var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(input));
-        return Convert.ToHexString(bytes);
+        entraObjectId = entraObjectId.Trim();
+        email = (email ?? "").Trim().ToLowerInvariant();
+        name = (name ?? "").Trim();
+
+        var user = await _repo.GetByEntraObjectIdAsync(entraObjectId, ct);
+
+        if (user == null)
+        {
+            user = new User
+            {
+                EntraObjectId = entraObjectId,
+                Email = email,
+                Name = string.IsNullOrWhiteSpace(name) ? email : name,
+            };
+
+            await _repo.AddAsync(user, ct);
+        }
+        else
+        {
+            // Atualiza dados “mutáveis”
+            var changed = false;
+
+            if (!string.IsNullOrWhiteSpace(email) && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))
+            {
+                user.Email = email;
+                changed = true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(name) && user.Name != name)
+            {
+                user.Name = name;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                user.UpdatedAtUtc = DateTime.UtcNow;
+            }
+        }
+
+        // sempre registra login
+        await _repo.AddLoginHistoryAsync(new UserLoginHistory
+        {
+            UserId = user.Id,
+            LoginAtUtc = DateTime.UtcNow,
+            Ip = ip,
+            UserAgent = userAgent
+        }, ct);
+
+        await _repo.SaveChangesAsync(ct);
+
+        return new EntraLoginResponse(user.Id, user.EntraObjectId, user.Name, user.Email, user.CreatedAtUtc);
     }
 }

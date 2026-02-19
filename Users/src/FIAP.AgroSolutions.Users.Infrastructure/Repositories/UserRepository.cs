@@ -25,4 +25,10 @@ public class UserRepository : IUserRepository
 
     public Task SaveChangesAsync(CancellationToken ct)
         => _db.SaveChangesAsync(ct);
+    public Task<User?> GetByEntraObjectIdAsync(string entraObjectId, CancellationToken ct)
+    => _db.Users.FirstOrDefaultAsync(x => x.EntraObjectId == entraObjectId, ct);
+
+    public async Task AddLoginHistoryAsync(UserLoginHistory history, CancellationToken ct)
+        => await _db.UserLoginHistory.AddAsync(history, ct);
+
 }

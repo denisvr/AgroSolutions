@@ -9,4 +9,6 @@ public interface IUserRepository
     Task<List<User>> GetAllAsync(CancellationToken ct);
     Task AddAsync(User user, CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
+    Task<User?> GetByEntraObjectIdAsync(string entraObjectId, CancellationToken ct);
+    Task AddLoginHistoryAsync(UserLoginHistory history, CancellationToken ct);
 }

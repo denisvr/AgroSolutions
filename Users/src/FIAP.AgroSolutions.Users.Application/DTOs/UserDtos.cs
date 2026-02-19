@@ -9,3 +9,6 @@ public record UserResponse(Guid Id, string Name, string Email, DateTime CreatedA
 public record LoginRequest(string Email, string Password);
 
 public record LoginResponse(Guid UserId, string Name, string Email, string Token);
+
+public record EntraLoginResponse(Guid Id, string EntraObjectId, string Name, string Email, DateTime CreatedAtUtc);
+
