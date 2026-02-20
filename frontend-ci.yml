@@ -25,6 +25,7 @@ variables:
   nodeVersion: '20.x'
   appLocation: 'Frontend/agro-frontend'
   buildOutput: 'dist/agro-frontend/browser'
+  apiLocation: 'Frontend/agro-frontend/api'
 
 steps:
 - task: NodeTool@0
@@ -53,8 +54,7 @@ steps:
   inputs:
     azure_static_web_apps_api_token: '$(SWA_TOKEN)'
 
-    # COMO VOCÊ JÁ BUILDOU
-    # app_location agora aponta direto para a pasta que contém index.html
     app_location: '$(appLocation)/$(buildOutput)'
+    api_location: '$(appLocation)'
 
     skip_app_build: true
