@@ -55,7 +55,7 @@ steps:
     azure_static_web_apps_api_token: '$(SWA_TOKEN)'
 
     app_location: '$(appLocation)/$(buildOutput)'
-    api_location: '$(appLocation)'
+    api_location: '$(apiLocation)'
 
     skip_app_build: true
     skip_api_build: true
