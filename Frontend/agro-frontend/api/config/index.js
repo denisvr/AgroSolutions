@@ -1,6 +1,10 @@
 module.exports = async function (context, req) {
   context.res = {
-    headers: { "Content-Type": "application/json" },
+    status: 200,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    },
     body: {
       usersApiBaseUrl: process.env.USERS_API_BASE_URL || ""
     }
