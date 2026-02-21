@@ -6,17 +6,16 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 
 /// <summary>
 /// Responsável por popular o banco com o conjunto inicial de regras de alerta.
-/// 
+///
 /// Essas regras representam o conhecimento de domínio do sistema
 /// (condições climáticas, hídricas e operacionais relevantes para o campo).
-/// 
+///
 /// O seeding ocorre apenas se não existir nenhuma regra cadastrada.
 /// </summary>
 public static class RulesSeeder
 {
     public static async Task SeedAsync(AlertsDbContext db, CancellationToken ct = default)
     {
-        // Evita recriar regras se o banco já estiver populado
         if (await db.AlertRules.AnyAsync(ct))
         {
             return;

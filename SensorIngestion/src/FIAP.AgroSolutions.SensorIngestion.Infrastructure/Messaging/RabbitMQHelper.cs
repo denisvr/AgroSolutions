@@ -44,7 +44,6 @@ public class RabbitMQHelper : IDisposable
         _channel.BasicPublish(exchange: "", routingKey: queueName, basicProperties: props, body: body);
     }
 
-
     public void Dispose()
     {
         try { _channel?.Close(); } catch { }

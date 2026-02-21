@@ -164,7 +164,6 @@ builder.Services.AddHealthChecks()
         name: "sqlserver",
         tags: new[] { "ready" });
 
-
 builder.Services.AddHttpClient<IWeatherHistoryClient, OpenMeteoWeatherHistoryClient>(c =>
 {
     c.BaseAddress = new Uri("https://archive-api.open-meteo.com/");

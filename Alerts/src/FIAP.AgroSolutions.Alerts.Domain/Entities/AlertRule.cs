@@ -4,13 +4,13 @@ namespace FIAP.AgroSolutions.Alerts.Domain.Entities;
 
 /// <summary>
 /// Define uma regra agronômica configurável utilizada pelo motor de alertas.
-/// 
+///
 /// Uma regra descreve:
 /// - qual métrica observar (ex: umidade, temperatura)
 /// - qual condição deve ser atendida
 /// - por quanto tempo essa condição deve persistir
 /// - e como o alerta deve ser apresentado ao usuário
-/// 
+///
 /// As regras são dados (configuração) e não código,
 /// permitindo evolução do sistema sem recompilação.
 /// </summary>

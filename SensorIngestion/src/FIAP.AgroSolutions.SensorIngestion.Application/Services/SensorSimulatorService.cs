@@ -6,7 +6,7 @@ namespace FIAP.AgroSolutions.SensorIngestion.Application.Services;
 
 /// <summary>
 /// Simulador de sensores.
-/// 
+///
 /// Responsabilidade:
 /// - Gerar leituras falsas (fake) de sensores para um Field.
 /// - Criar histórico no tempo (leituras no passado).
@@ -139,6 +139,7 @@ public class SensorSimulatorService
             await _readings.CreateAsync(req, ct);
         }
     }
+
     public async Task GenerateWeatherHistoryAsync(
     Guid fieldId,
     decimal latitude,

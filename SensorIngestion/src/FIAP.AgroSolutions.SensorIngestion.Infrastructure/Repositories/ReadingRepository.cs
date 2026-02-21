@@ -35,6 +35,7 @@ public class ReadingRepository : IReadingRepository
             .Take(take)
             .ToListAsync(ct);
     }
+
     public async Task<SensorReading?> GetLastByFieldAsync(Guid fieldId, CancellationToken ct)
     {
         return await _db.SensorReadings
@@ -42,6 +43,7 @@ public class ReadingRepository : IReadingRepository
             .OrderByDescending(r => r.MeasuredAtUtc)
             .FirstOrDefaultAsync(ct);
     }
+
     public async Task<SensorReading?> GetLastBeforeAsync(Guid fieldId, DateTime utc, CancellationToken ct)
     {
         return await _db.SensorReadings

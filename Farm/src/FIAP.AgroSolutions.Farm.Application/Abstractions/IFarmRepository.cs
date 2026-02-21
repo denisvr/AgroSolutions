@@ -1,5 +1,4 @@
-﻿
-namespace FIAP.AgroSolutions.Farm.Application.Abstractions;
+﻿namespace FIAP.AgroSolutions.Farm.Application.Abstractions;
 
 public interface IFarmRepository
 {

@@ -38,5 +38,4 @@ public class ReadingsController : ControllerBase
 
         return Ok(await _readings.GetByFieldPagedAsync(req, ct));
     }
-
 }

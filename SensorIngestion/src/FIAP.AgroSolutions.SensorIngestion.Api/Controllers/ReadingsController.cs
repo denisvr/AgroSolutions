@@ -7,7 +7,7 @@ namespace FIAP.AgroSolutions.SensorIngestion.Api.Controllers;
 
 /// <summary>
 /// Controller responsável por receber leituras de sensores.
-/// 
+///
 /// Este é o principal ponto de entrada de dados do sistema:
 /// todas as medições ambientais passam por aqui antes de serem
 /// publicadas para processamento de alertas.
@@ -23,7 +23,7 @@ public class ReadingsController : ControllerBase
 
     /// <summary>
     /// Recebe uma nova leitura de sensor e a registra no sistema.
-    /// 
+    ///
     /// Após o registro, a leitura é publicada para processamento
     /// assíncrono pelo serviço de alertas.
     /// </summary>
@@ -42,7 +42,7 @@ public class ReadingsController : ControllerBase
 
     /// <summary>
     /// Retorna o histórico de leituras de um campo agrícola.
-    /// 
+    ///
     /// Pode ser filtrado por período (fromUtc / toUtc) e limitado
     /// por quantidade para evitar retornos muito grandes.
     /// </summary>

@@ -8,6 +8,7 @@ namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.External;
 public sealed class OpenMeteoWeatherHistoryClient : IWeatherHistoryClient
 {
     private readonly HttpClient _http;
+
     public OpenMeteoWeatherHistoryClient(HttpClient http) => _http = http;
 
     public async Task<OpenMeteoArchiveResponse> GetArchiveAsync(decimal lat, decimal lon, DateOnly start, DateOnly end, CancellationToken ct)
@@ -24,9 +25,6 @@ public sealed class OpenMeteoWeatherHistoryClient : IWeatherHistoryClient
 
         var json = await resp.Content.ReadAsStringAsync(ct);
 
-        return JsonSerializer.Deserialize<OpenMeteoArchiveResponse>(
-                   json,
-                   new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
-               ?? new OpenMeteoArchiveResponse();
+        return JsonSerializer.Deserialize<OpenMeteoArchiveResponse>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new OpenMeteoArchiveResponse();
     }
 }

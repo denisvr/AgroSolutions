@@ -7,7 +7,9 @@ namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
 
 public class IngestionDbContext : DbContext, IUnitOfWork
 {
-    public IngestionDbContext(DbContextOptions<IngestionDbContext> options) : base(options) { }
+    public IngestionDbContext(DbContextOptions<IngestionDbContext> options) : base(options)
+    {
+    }
 
     public DbSet<SensorReading> SensorReadings => Set<SensorReading>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

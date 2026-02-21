@@ -5,7 +5,9 @@ namespace FIAP.AgroSolutions.Farm.Infrastructure.Persistence;
 
 public class FarmDbContext : DbContext
 {
-    public FarmDbContext(DbContextOptions<FarmDbContext> options) : base(options) { }
+    public FarmDbContext(DbContextOptions<FarmDbContext> options) : base(options)
+    {
+    }
 
     public DbSet<Domain.Entities.Farm> Farms => Set<Domain.Entities.Farm>();
     public DbSet<Field> Fields => Set<Field>();

@@ -14,6 +14,7 @@ public class FarmService : IFarmService
         _farms = farms;
         _fields = fields;
     }
+
     public async Task<List<FarmWithFieldsResponse>> GetAllFarmsWithFieldsAsync(Guid userId, CancellationToken ct)
     {
         var farms = await _farms.GetAllWithFieldsAsync(userId, ct);
@@ -117,6 +118,7 @@ public class FarmService : IFarmService
             ? null
             : new FieldResponse(f.Id, f.FarmId, f.Name, f.Crop, f.BoundaryDescription, f.Latitude, f.Longitude, f.CreatedAtUtc);
     }
+
     public async Task<FarmResponse?> GetFarmByIdAsync(Guid userId, Guid farmId, CancellationToken ct)
     {
         var farm = await _farms.GetByIdAsync(farmId, userId, ct);
@@ -124,5 +126,4 @@ public class FarmService : IFarmService
             ? null
             : new FarmResponse(farm.Id, farm.Name, farm.LocationDescription, farm.Latitude, farm.Longitude, farm.CreatedAtUtc);
     }
-
 }

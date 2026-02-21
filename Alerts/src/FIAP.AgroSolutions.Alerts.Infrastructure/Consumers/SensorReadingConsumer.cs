@@ -15,7 +15,7 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Consumers;
 /// <summary>
 /// Consumer responsável por escutar a fila de leituras de sensores (RabbitMQ)
 /// e acionar o motor de alertas sempre que uma nova leitura chega.
-/// 
+///
 /// Ele NÃO contém regra de negócio.
 /// Apenas recebe mensagens, desserializa e delega para o AlertEngineService.
 /// </summary>
@@ -25,10 +25,7 @@ public class SensorReadingConsumer : BackgroundService
     private readonly ILogger<SensorReadingConsumer> _logger;
     private readonly IConfiguration _config;
 
-    public SensorReadingConsumer(
-        IServiceProvider provider,
-        ILogger<SensorReadingConsumer> logger,
-        IConfiguration config)
+    public SensorReadingConsumer(IServiceProvider provider, ILogger<SensorReadingConsumer> logger, IConfiguration config)
     {
         _provider = provider;
         _logger = logger;
@@ -37,7 +34,7 @@ public class SensorReadingConsumer : BackgroundService
 
     /// <summary>
     /// Método principal do BackgroundService.
-    /// 
+    ///
     /// Ele configura a conexão com o RabbitMQ,
     /// registra o consumer e mantém o processo vivo.
     /// </summary>

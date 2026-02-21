@@ -39,11 +39,13 @@ public class AlertRepository : IAlertRepository
     {
         return _db.Alerts.FirstOrDefaultAsync(a => a.Id == alertId, ct);
     }
+
     public Task<bool> HasActiveAsync(Guid fieldId, AlertType type, CancellationToken ct)
     {
         return _db.Alerts.AsNoTracking()
             .AnyAsync(a => a.FieldId == fieldId && a.Type == type && a.ResolvedAtUtc == null, ct);
     }
+
     public Task<Alert?> GetActiveByFieldAndTypeAsync(Guid fieldId, AlertType type, CancellationToken ct)
     {
         return _db.Alerts
@@ -87,5 +89,4 @@ public class AlertRepository : IAlertRepository
 
     private static DateTime EnsureUtc(DateTime dt) =>
         dt.Kind == DateTimeKind.Utc ? dt : DateTime.SpecifyKind(dt, DateTimeKind.Utc);
-
 }

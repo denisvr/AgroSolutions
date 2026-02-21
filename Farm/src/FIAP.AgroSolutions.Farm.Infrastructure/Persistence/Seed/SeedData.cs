@@ -67,8 +67,6 @@ public static class SeedData
         await db.Farms.AddRangeAsync(new[] { farm1, farm2, farm3, farm4 }, ct);
 
         // ===== Fields (Talhões) =====
-        // (Aqui eu deixei lat/lon null e a fazenda vira o "ponto padrão".
-        //  Se quiser granular por talhão, é só preencher Latitude/Longitude nos campos também.)
         var fields = new List<Field>
         {
             // Fazenda Santa Clara (User1)

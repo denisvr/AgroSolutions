@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Representa uma leitura bruta de um sensor em um determinado momento.
-/// 
+///
 /// Esta entidade guarda o histórico completo de medições recebidas,
 /// exatamente como vieram do sensor (ou do simulador).
 ///
@@ -51,7 +51,7 @@ public class SensorReading
 
     /// <summary>
     /// Momento em que o sistema recebeu a leitura (UTC).
-    /// 
+    ///
     /// Pode ser diferente de MeasuredAtUtc em cenários reais
     /// (ex: sensor offline que envia dados atrasados).
     /// </summary>

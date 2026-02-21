@@ -2,13 +2,13 @@
 
 /// <summary>
 /// Mantém o estado interno de uma regra para um campo agrícola específico.
-/// 
+///
 /// Esta entidade funciona como a "memória" do motor de regras, permitindo
 /// avaliar condições que dependem de tempo, evitar disparos duplicados
 /// e controlar o ciclo de vida da regra.
-/// 
+///
 /// Existe exatamente um RuleState para cada combinação de FieldId + RuleKey.
-/// 
+///
 /// Exemplo:
 /// "Se a umidade do solo ficar abaixo de 27% e permanecer assim por 24 horas,
 /// então dispara um alerta de seca."
@@ -30,7 +30,7 @@ public class RuleState
 
     /// <summary>
     /// Momento em que a regra entrou pela última vez na condição válida.
-    /// 
+    ///
     /// Usado principalmente em regras que exigem permanência no tempo
     /// (ex: ThresholdDuration).
     /// </summary>
@@ -38,7 +38,7 @@ public class RuleState
 
     /// <summary>
     /// Momento do último disparo de alerta desta regra.
-    /// 
+    ///
     /// Utilizado para evitar disparos repetidos em curto intervalo
     /// (controle de cooldown).
     /// </summary>

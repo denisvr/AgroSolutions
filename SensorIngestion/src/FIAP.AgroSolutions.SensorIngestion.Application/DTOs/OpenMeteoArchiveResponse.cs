@@ -3,9 +3,8 @@
 public sealed class OpenMeteoArchiveResponse
 {
     public Hourly? Hourly { get; set; }
-
-
 }
+
 public sealed class Hourly
 {
     public string[]? Time { get; set; }

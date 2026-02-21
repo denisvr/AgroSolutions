@@ -1,25 +1,28 @@
 ﻿using System.Security.Claims;
 
-public static class UserContext
+namespace FIAP.AgroSolutions.Farm.Api.Security
 {
-    public static Guid GetUserId(HttpContext httpContext)
+    public static class UserContext
     {
-        var raw =
-            httpContext.User.FindFirstValue("oid")
-            ?? httpContext.User.FindFirstValue(
-                "http://schemas.microsoft.com/identity/claims/objectidentifier");
-
-        if (string.IsNullOrWhiteSpace(raw))
+        public static Guid GetUserId(HttpContext httpContext)
         {
-            throw new UnauthorizedAccessException("Token sem oid/objectidentifier.");
-        }
+            var raw =
+                httpContext.User.FindFirstValue("oid")
+                ?? httpContext.User.FindFirstValue(
+                    "http://schemas.microsoft.com/identity/claims/objectidentifier");
 
-        if (!Guid.TryParse(raw, out var userId))
-        {
-            throw new UnauthorizedAccessException(
-                $"oid não é GUID: {raw}");
-        }
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                throw new UnauthorizedAccessException("Token sem oid/objectidentifier.");
+            }
 
-        return userId;
+            if (!Guid.TryParse(raw, out var userId))
+            {
+                throw new UnauthorizedAccessException(
+                    $"oid não é GUID: {raw}");
+            }
+
+            return userId;
+        }
     }
 }

@@ -4,13 +4,7 @@ namespace FIAP.AgroSolutions.Alerts.Application.Abstractions;
 
 public interface ISensorReadingsQuery
 {
-    Task<(List<SensorReading> Items, long Total)> GetPagedAsync(
-        Guid fieldId,
-        DateTime? fromUtc,
-        DateTime? toUtc,
-        int page,
-        int pageSize,
-        CancellationToken ct);
+    Task<(List<SensorReading> Items, long Total)> GetPagedAsync(Guid fieldId, DateTime? fromUtc, DateTime? toUtc, int page, int pageSize, CancellationToken ct);
 
     Task<SensorReading?> GetLastAsync(Guid fieldId, CancellationToken ct);
 

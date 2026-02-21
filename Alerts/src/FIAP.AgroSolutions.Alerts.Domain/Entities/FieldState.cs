@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Representa o estado atual (snapshot) de um campo agrícola.
-/// 
+///
 /// Essa entidade mantém os últimos valores conhecidos das leituras
 /// e serve para consultas rápidas, dashboards e avaliação eficiente
 /// das regras, sem necessidade de percorrer todo o histórico.

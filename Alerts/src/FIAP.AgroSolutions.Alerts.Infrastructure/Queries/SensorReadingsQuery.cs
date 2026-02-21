@@ -11,13 +11,7 @@ public class SensorReadingsQuery : ISensorReadingsQuery
 
     public SensorReadingsQuery(AlertsDbContext db) => _db = db;
 
-    public async Task<(List<SensorReading> Items, long Total)> GetPagedAsync(
-        Guid fieldId,
-        DateTime? fromUtc,
-        DateTime? toUtc,
-        int page,
-        int pageSize,
-        CancellationToken ct)
+    public async Task<(List<SensorReading> Items, long Total)> GetPagedAsync(Guid fieldId, DateTime? fromUtc, DateTime? toUtc, int page, int pageSize, CancellationToken ct)
     {
         page = page <= 0 ? 1 : page;
         pageSize = pageSize <= 0 ? 25 : pageSize;

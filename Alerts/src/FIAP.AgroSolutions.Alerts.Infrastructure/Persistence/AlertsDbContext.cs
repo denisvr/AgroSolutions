@@ -5,7 +5,9 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
 
 public class AlertsDbContext : DbContext, IUnitOfWork
 {
-    public AlertsDbContext(DbContextOptions<AlertsDbContext> options) : base(options) { }
+    public AlertsDbContext(DbContextOptions<AlertsDbContext> options) : base(options)
+    {
+    }
 
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<FieldState> FieldStates => Set<FieldState>();
@@ -79,7 +81,6 @@ public class AlertsDbContext : DbContext, IUnitOfWork
             b.Property(x => x.SecondaryMetric).HasConversion<int>();
             b.Property(x => x.SecondaryMinValue).HasColumnType("decimal(10,2)");
             b.Property(x => x.SecondaryMaxValue).HasColumnType("decimal(10,2)");
-
         });
 
         modelBuilder.Entity<SensorReading>(b =>

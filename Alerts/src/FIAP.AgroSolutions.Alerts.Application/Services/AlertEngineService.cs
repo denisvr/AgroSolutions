@@ -7,14 +7,14 @@ namespace FIAP.AgroSolutions.Alerts.Application.Services;
 
 /// <summary>
 /// Motor de alertas.
-/// 
+///
 /// Pense assim:
 /// 1) Chega uma leitura do sensor (umidade/temperatura/chuva)
 /// 2) Salvamos a leitura
 /// 3) Atualizamos um "resumo rápido" do talhão (FieldState)
 /// 4) Rodamos todas as regras habilitadas (AlertRule)
 /// 5) Se uma regra ficou verdadeira por tempo suficiente, criamos um Alert
-/// 
+///
 /// Importante: o motor roda apenas quando chega leitura (evento).
 /// </summary>
 public class AlertEngineService
@@ -126,7 +126,7 @@ public class AlertEngineService
 
     /// <summary>
     /// Regra do tipo: "se ficar na condição por X minutos, dispara 1 alerta".
-    /// 
+    ///
     /// Exemplo (frase humana):
     /// "Se a umidade ficar abaixo de 30% e permanecer assim por 2 minutos, dispara Drought."
     /// </summary>
@@ -331,7 +331,7 @@ public class AlertEngineService
     /// <summary>
     /// Regra com duas métricas ao mesmo tempo (por duração).
     /// Ex: "umidade >= 70 E temperatura entre 20..32 por X minutos"
-    /// 
+    ///
     /// Aqui a gente só calcula a condição dupla e delega a lógica do tempo
     /// para o ApplyThresholdDurationAsync.
     /// </summary>

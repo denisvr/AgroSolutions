@@ -88,8 +88,6 @@ builder.Services.AddScoped<ISensorReadingsQuery, SensorReadingsQuery>();
 builder.Services.AddScoped<SensorsQueryService>();
 builder.Services.AddScoped<RuleEngineQueryService>();
 
-
-
 // NOTE: SensorStaleWorker desativado temporariamente.
 // Ele gera alertas "SensorStale" via job (sem depender de novas leituras), mas sem auto-resolve
 // esses alertas ficam ativos e acabam virando falso positivo durante demo/hackathon.

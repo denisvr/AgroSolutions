@@ -1,4 +1,5 @@
-﻿using FIAP.AgroSolutions.Farm.Application.Abstractions;
+﻿using FIAP.AgroSolutions.Farm.Api.Security;
+using FIAP.AgroSolutions.Farm.Application.Abstractions;
 using FIAP.AgroSolutions.Farm.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,7 +15,6 @@ public sealed class WeatherController : ControllerBase
 
     public WeatherController(IWeatherQueryService service) => _service = service;
 
-    // GET /api/weather/field/{fieldId}
     [HttpGet("field/{fieldId:guid}")]
     public async Task<ActionResult<WeatherForecastResponse>> GetByField(Guid fieldId, CancellationToken ct)
     {

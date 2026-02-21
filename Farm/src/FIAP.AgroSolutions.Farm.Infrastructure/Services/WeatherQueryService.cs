@@ -25,7 +25,6 @@ public sealed class WeatherQueryService : IWeatherQueryService
 
     public async Task<WeatherForecastResponse?> GetForecastByFieldAsync(Guid ownerUserId, Guid fieldId, CancellationToken ct)
     {
-        // pega Field + Farm (pra fallback e label)
         var field = await _db.Fields
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == fieldId && x.OwnerUserId == ownerUserId, ct);
@@ -44,7 +43,6 @@ public sealed class WeatherQueryService : IWeatherQueryService
             return null;
         }
 
-        // resolve lat/lon: Field override -> Farm
         var lat = field.Latitude ?? farm.Latitude;
         var lon = field.Longitude ?? farm.Longitude;
         if (lat is null || lon is null)
@@ -55,11 +53,11 @@ public sealed class WeatherQueryService : IWeatherQueryService
         var latD = (double)lat.Value;
         var lonD = (double)lon.Value;
 
-        // cache estável por coordenadas
         var latR = Math.Round(latD, 4);
         var lonR = Math.Round(lonD, 4);
 
         var cacheKey = $"weather:v2:field={fieldId}:lat={latR.ToString(CultureInfo.InvariantCulture)}:lon={lonR.ToString(CultureInfo.InvariantCulture)}";
+
         if (_cache.TryGetValue(cacheKey, out WeatherForecastResponse cached))
         {
             return cached;
@@ -67,6 +65,7 @@ public sealed class WeatherQueryService : IWeatherQueryService
 
         var label = $"{farm.Name} • {field.Name}";
         var forecast = await ForecastAsync(label, latD, lonD, ct);
+
         if (forecast is null)
         {
             return null;

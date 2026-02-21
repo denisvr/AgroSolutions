@@ -6,7 +6,7 @@ namespace FIAP.AgroSolutions.SensorIngestion.Api.Controllers;
 
 /// <summary>
 /// Controller utilitário para simulação de leituras de sensores.
-/// 
+///
 /// Usado principalmente para testes e demonstrações (hackathon),
 /// permitindo gerar dados artificiais que disparam alertas específicos.
 /// </summary>
@@ -21,7 +21,7 @@ public class SimulationController : ControllerBase
 
     /// <summary>
     /// Gera um conjunto de leituras simuladas para um campo agrícola.
-    /// 
+    ///
     /// As leituras são distribuídas no tempo e publicadas como se
     /// viessem de sensores reais.
     /// </summary>
@@ -38,7 +38,7 @@ public class SimulationController : ControllerBase
     /// </param>
     /// <param name="scenario">
     /// Cenário climático a ser simulado.
-    /// 
+    ///
     /// Exemplos:
     /// - normal       → condições médias
     /// - drought      → seca prolongada (baixa umidade, pouca chuva)
@@ -64,12 +64,7 @@ public class SimulationController : ControllerBase
         }
 
         // Gera leituras simuladas e publica como se fossem reais
-        await _sim.GenerateBurstAsync(
-            fieldId,
-            count,
-            TimeSpan.FromSeconds(stepSeconds),
-            scenario,
-            ct);
+        await _sim.GenerateBurstAsync(fieldId, count, TimeSpan.FromSeconds(stepSeconds), scenario, ct);
 
         return Accepted(new
         {

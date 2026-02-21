@@ -9,7 +9,7 @@ namespace FIAP.AgroSolutions.SensorIngestion.Application.Services;
 /// Serviço de aplicação responsável por:
 /// 1) Validar e salvar uma leitura de sensor (SensorReading).
 /// 2) Registrar um evento "SensorReadingReceived" na Outbox.
-/// 
+///
 /// A Outbox garante que o evento só será publicado se a gravação no banco também der certo
 /// (evita “salvou no banco mas não avisou o Alerts”, ou “avisou mas não salvou”).
 /// </summary>
@@ -160,5 +160,4 @@ public class ReadingService
             throw new ArgumentException("MeasuredAtUtc is required");
         }
     }
-
 }

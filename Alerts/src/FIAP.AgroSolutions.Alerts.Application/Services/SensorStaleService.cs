@@ -6,11 +6,11 @@ namespace FIAP.AgroSolutions.Alerts.Application.Services;
 
 /// <summary>
 /// Serviço responsável por detectar sensores "parados".
-/// 
+///
 /// Exemplo humano:
 /// "Se um campo não envia nenhuma leitura há mais de X minutos,
 /// então gera um alerta SensorStale."
-/// 
+///
 /// Diferente dos outros alertas, esse NÃO depende de um evento novo.
 /// Ele precisa rodar periodicamente (job / cron / background).
 /// </summary>
@@ -35,7 +35,7 @@ public class SensorStaleService
 
     /// <summary>
     /// Executa a verificação de sensores inativos.
-    /// 
+    ///
     /// Fluxo:
     /// 1) Busca a regra SensorStale
     /// 2) Descobre quais campos estão sem leitura há tempo demais

@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Representa uma fazenda (propriedade agrícola).
-/// 
+///
 /// Uma Farm agrupa vários campos agrícolas (talhões),
 /// que são as áreas monitoradas individualmente pelo sistema.
 /// </summary>
@@ -39,7 +39,7 @@ public class Farm
 
     /// <summary>
     /// Lista de campos agrícolas (talhões) pertencentes à fazenda.
-    /// 
+    ///
     /// Cada Field representa uma área específica monitorada
     /// individualmente por sensores e regras de alerta.
     /// </summary>

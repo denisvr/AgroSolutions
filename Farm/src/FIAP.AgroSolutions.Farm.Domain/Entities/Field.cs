@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Representa um campo agrícola monitorado pelo sistema.
-/// 
+///
 /// Um Field é a unidade básica de monitoramento:
 /// é nele que sensores coletam dados e onde alertas são gerados.
 /// </summary>
