@@ -274,7 +274,7 @@ public class AlertEngineService
 
         // Garante um mínimo de histórico antes de avaliar soma/contagem.
         var count = await _readings.CountReadingsAsync(fieldId, fromUtc, measuredAtUtc, ct);
-        if (count < 10)
+        if (count < 3)
         {
             return;
         }

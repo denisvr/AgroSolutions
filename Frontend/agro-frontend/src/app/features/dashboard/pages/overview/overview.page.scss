@@ -68,7 +68,6 @@
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  /* inclui Risk */
   gap: 14px;
   margin: 14px 0;
 }
@@ -421,11 +420,7 @@
 }
 
 /* =========================
-   Alerts Table (refatorada + alinhada)
-   - layout estável (fixed + scroll)
-   - barra de severidade dentro da 1ª célula
-   - padding/respirinho melhor
-   - ellipsis em Regra/Tipo
+   Alerts Table
 ========================= */
 
 .nowrap {
@@ -438,19 +433,16 @@
   line-height: 1.25;
 }
 
-/* wrapper com scroll horizontal se precisar */
 :host ::ng-deep .alerts-table .p-datatable-wrapper {
   overflow-x: auto;
 }
 
-/* tabela estável */
 :host ::ng-deep .alerts-table .p-datatable-table {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
 }
 
-/* garante que row/cell sejam table */
 :host ::ng-deep .alerts-table .p-datatable-thead>tr,
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr {
   display: table-row !important;
@@ -463,10 +455,8 @@
   vertical-align: top;
   overflow: hidden;
   padding: 1rem 0.75rem;
-  /* mais respiro */
 }
 
-/* larguras (fallback se colgroup falhar) */
 :host ::ng-deep .alerts-table .p-datatable-thead>tr>th:nth-child(1),
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr>td:nth-child(1) {
   width: 140px !important;
@@ -485,32 +475,25 @@
   overflow: visible;
 }
 
-/* 1ª coluna: espaço pra barra e não quebra */
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr>td:first-child {
   position: relative;
   padding-left: 14px !important;
-  /* refino (antes 18px) */
   white-space: nowrap;
   overflow: visible;
-  /* pra barra não ser cortada */
 }
 
-/* barra de severidade dentro da 1ª célula */
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr>td:first-child::before {
   content: '';
   position: absolute;
   left: 0;
   top: 14px;
-  /* menor e mais elegante */
   bottom: 14px;
-  /* menor e mais elegante */
   width: 4px;
   border-radius: 6px;
   background: transparent;
   opacity: 0.95;
 }
 
-/* cores por severidade */
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr.sev-critical>td:first-child::before {
   background: rgba(239, 68, 68, 0.95);
 }
@@ -523,18 +506,15 @@
   background: rgba(59, 130, 246, 0.95);
 }
 
-/* 2ª coluna (Regra/Tipo) não quebra; texto principal com ellipsis */
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr>td:nth-child(2) {
   white-space: nowrap;
 }
 
-/* 3ª coluna (Mensagem) pode quebrar */
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr>td:nth-child(3) {
   white-space: normal;
   overflow: visible;
 }
 
-/* Severidade sempre à direita */
 :host ::ng-deep .alerts-table .p-datatable-thead>tr>th:last-child,
 :host ::ng-deep .alerts-table .p-datatable-tbody>tr>td:last-child {
   text-align: right;
@@ -542,13 +522,11 @@
   overflow: visible;
 }
 
-/* tipo / textos */
 .type-cell {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  /* importante pro ellipsis funcionar */
 }
 
 .type-cell i.pi {
@@ -562,7 +540,6 @@
   flex-direction: column;
   line-height: 1.05;
   min-width: 0;
-  /* importante pro ellipsis funcionar */
 }
 
 .type-main {
@@ -572,13 +549,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 240px;
-  /* ajuste fino */
 }
 
 .type-sub {
   font-size: 12px;
   opacity: 0.55;
-  /* refino */
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
@@ -667,7 +642,6 @@
   }
 }
 
-/* Insights box (clima + sensor) */
 .insights {
   display: grid;
   gap: 8px;
@@ -715,7 +689,6 @@
    Semantic text tones
 ========================= */
 
-/* global status */
 .tone-CRITICAL {
   color: rgba(239, 68, 68, 0.95);
 }
@@ -732,7 +705,6 @@
   color: rgba(34, 197, 94, 0.95);
 }
 
-/* device text tone */
 .tone-dev-OFFLINE {
   color: rgba(239, 68, 68, 0.95);
 }
@@ -745,7 +717,6 @@
   color: rgba(34, 197, 94, 0.95);
 }
 
-/* risk text tone */
 .tone-risk-CRITICAL {
   color: rgba(239, 68, 68, 0.95);
 }
@@ -763,7 +734,7 @@
 }
 
 /* =========================
-   Alert KPI Card (fix + cor)
+   Alert KPI Card
 ========================= */
 
 .kpi-alerts {
@@ -773,17 +744,13 @@
 
 .kpi-alerts.alerts-critical {
   border-left-color: rgba(239, 68, 68, 0.95);
-  background: linear-gradient(90deg,
-      rgba(239, 68, 68, 0.10),
-      rgba(239, 68, 68, 0.02));
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.10), rgba(239, 68, 68, 0.02));
   box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.35), 0 0 14px rgba(239, 68, 68, 0.12);
 }
 
 .kpi-alerts.alerts-warning {
   border-left-color: rgba(245, 158, 11, 0.95);
-  background: linear-gradient(90deg,
-      rgba(245, 158, 11, 0.10),
-      rgba(245, 158, 11, 0.02));
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.10), rgba(245, 158, 11, 0.02));
 }
 
 .kpi-alerts.alerts-normal {
@@ -794,7 +761,6 @@
   text-shadow: 0 0 4px rgba(239, 68, 68, 0.3);
 }
 
-/* breakdown */
 .alerts-breakdown {
   display: flex;
   gap: 10px;
@@ -805,7 +771,6 @@
   opacity: 0.85;
 }
 
-/* extra tones for breakdown */
 .tone-WARNING {
   color: rgba(245, 158, 11, 0.95);
 }

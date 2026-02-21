@@ -1,0 +1,173 @@
+<div class="page">
+  <!-- HERO compacto + Rule Types em chips com tooltip -->
+  <p-card styleClass="hero">
+    <ng-template pTemplate="header">
+      <div class="hero-head">
+        <div class="hero-left">
+          <div class="hero-title">Hybrid Rule Engine</div>
+          <div class="hero-sub muted">Regras no banco + comportamento no código</div>
+        </div>
+
+        <div class="hero-kinds" *ngIf="metadata.length > 0">
+          <div class="kind-card" *ngFor="let m of metadata; trackBy: trackByKind" [pTooltip]="kindFullTooltip(m)"
+            tooltipPosition="bottom" [tooltipStyleClass]="'kind-tooltip'" [showDelay]="120" [hideDelay]="0">
+            <div class="mono kind-name">{{ m.ruleKind }}</div>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+  </p-card>
+
+  <ng-container *ngIf="loadingInit; else loaded">
+    <p-card header="Configured Rules (DB)">
+      <p-skeleton height="260px"></p-skeleton>
+    </p-card>
+
+    <p-card header="Field State (RuleState)" styleClass="mt">
+      <p-skeleton height="220px"></p-skeleton>
+    </p-card>
+  </ng-container>
+
+  <ng-template #loaded>
+    <div class="err" *ngIf="errorInit">{{ errorInit }}</div>
+
+    <!-- ✅ PRINCIPAL: Configured Rules (com tooltip nos headers) -->
+    <p-card header="Configured Rules (DB)">
+      <p-table [value]="rules" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 20, 40]"
+        responsiveLayout="scroll" scrollHeight="520px" styleClass="rules-table">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="min-width:280px;" [pTooltip]="colTip.name" tooltipPosition="bottom" [showDelay]="120"
+              [tooltipStyleClass]="'col-tooltip'">
+              Name
+            </th>
+
+            <th style="width:180px;" [pTooltip]="colTip.kind" tooltipPosition="bottom" [showDelay]="120"
+              [tooltipStyleClass]="'col-tooltip'">
+              Kind
+            </th>
+
+            <th style="width:180px;" [pTooltip]="colTip.metric" tooltipPosition="bottom" [showDelay]="120"
+              [tooltipStyleClass]="'col-tooltip'">
+              Metric
+            </th>
+
+            <th style="min-width:240px;" [pTooltip]="colTip.condition" tooltipPosition="bottom" [showDelay]="120"
+              [tooltipStyleClass]="'col-tooltip'">
+              Condition
+            </th>
+
+            <th style="width:120px;" [pTooltip]="colTip.duration" tooltipPosition="bottom" [showDelay]="120"
+              [tooltipStyleClass]="'col-tooltip'">
+              Duration
+            </th>
+
+            <th style="width:120px;" [pTooltip]="colTip.cooldown" tooltipPosition="bottom" [showDelay]="120"
+              [tooltipStyleClass]="'col-tooltip'">
+              Cooldown
+            </th>
+
+            <th style="width:120px;" [pTooltip]="colTip.state" tooltipPosition="bottom" [showDelay]="120"
+              [tooltipStyleClass]="'col-tooltip'">
+              State
+            </th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-rule>
+          <tr>
+            <td>
+              <div class="rule-name">{{ rule.name }}</div>
+              <div class="muted small mono">Key: {{ rule.ruleKey }}</div>
+            </td>
+
+            <td class="mono">{{ rule.kind }}</td>
+            <td class="mono">{{ rule.metric }}</td>
+            <td class="mono">{{ rule.operator }} {{ rule.thresholdValue }}</td>
+            <td class="mono">{{ minutesLabel(rule.durationMinutes) }}</td>
+            <td class="mono">{{ minutesLabel(rule.cooldownMinutes) }}</td>
+
+            <td>
+              <ng-container *ngIf="getStateByRuleKey(rule.ruleKey) as s; else dash">
+                <p-tag [value]="stateLabel(s)" [severity]="stateSeverity(s)"></p-tag>
+              </ng-container>
+              <ng-template #dash><span class="muted">—</span></ng-template>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="7" class="muted">Sem regras configuradas.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-card>
+
+    <p-card header="Field State (RuleState)" styleClass="mt fieldstate-card">
+      <div class="fieldstate-wrap">
+        <div class="toolbar">
+          <div class="left">
+            <span class="label">Field</span>
+            <p-select class="ctl" [options]="fieldOptions" optionLabel="label" optionValue="value"
+              [(ngModel)]="selectedFieldId" placeholder="Selecione um talhão" [filter]="true"
+              [disabled]="fieldOptions.length === 0 || loadingState" (ngModelChange)="onFieldChange()" appendTo="body">
+            </p-select>
+            <span class="muted small">({{ fieldOptions.length }})</span>
+          </div>
+
+          <div class="right muted small" *ngIf="selectedFieldId && !loadingState">
+            ordenado: mais novo
+          </div>
+        </div>
+
+        <p-divider></p-divider>
+
+        <div class="err" *ngIf="errorState">{{ errorState }}</div>
+        <div class="muted" *ngIf="!selectedFieldId">
+          Selecione um talhão para ver a “memória” das regras.
+        </div>
+
+        <ng-container *ngIf="loadingState">
+          <p-skeleton height="160px"></p-skeleton>
+        </ng-container>
+
+        <div class="fieldstate-table" *ngIf="!loadingState && selectedFieldId">
+          <p-table [value]="state" [paginator]="true" [rows]="6" [rowsPerPageOptions]="[6, 10, 20]"
+            responsiveLayout="scroll" scrollHeight="320px" styleClass="mini-table">
+            <ng-template pTemplate="header">
+              <tr>
+                <th>Rule</th>
+                <th style="width:120px;">Status</th>
+                <th style="width:170px;">Min in cond.</th>
+                <th style="width:170px;">Cooldown</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-s>
+              <tr>
+                <td>
+                  <div class="rule-name">{{ s.ruleName }}</div>
+                  <div class="muted small mono">{{ s.ruleKey }}</div>
+                </td>
+
+                <td>
+                  <p-tag [value]="stateLabel(s)" [severity]="stateSeverity(s)"></p-tag>
+                </td>
+
+                <td class="mono">{{ minutesLabel(s.minutesInCondition, true) }}</td>
+                <td class="mono">{{ minutesLabel(s.cooldownRemainingMinutes, true) }}</td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="4" class="muted">Sem RuleState para este talhão.</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </div>
+      </div>
+    </p-card>
+  </ng-template>
+</div>

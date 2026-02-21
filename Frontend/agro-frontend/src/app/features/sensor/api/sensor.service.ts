@@ -85,4 +85,22 @@ export class SensorApiService {
 
     return this.http.post<SimulationAcceptedResponse>(`${this.ingestionUrl}/api/simulate/burst`, null, { params });
   }
+
+  simulateWeatherHistory(args: {
+    fieldId: string;
+    latitude: number;
+    longitude: number;
+    days?: number;
+    stepMinutes?: number;
+  }) {
+    let params = new HttpParams()
+      .set('fieldId', args.fieldId)
+      .set('latitude', String(args.latitude))
+      .set('longitude', String(args.longitude));
+
+    if (args.days) params = params.set('days', String(args.days));
+    if (args.stepMinutes) params = params.set('stepMinutes', String(args.stepMinutes));
+
+    return this.http.post(`${this.ingestionUrl}/api/simulate/weather-history`, null, { params });
+  }
 }

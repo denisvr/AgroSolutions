@@ -86,7 +86,7 @@ builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AlertsDbCont
 
 builder.Services.AddScoped<ISensorReadingsQuery, SensorReadingsQuery>();
 builder.Services.AddScoped<SensorsQueryService>();
-
+builder.Services.AddScoped<RuleEngineQueryService>();
 
 
 

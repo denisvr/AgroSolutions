@@ -30,6 +30,7 @@ export class AppLayoutComponent {
     { label: 'Farms', icon: 'pi pi-th-large', routerLink: '/farm', command: () => this.closeOnMobile() },
     { label: 'Alerts', icon: 'pi pi-bell', routerLink: '/alerts', command: () => this.closeOnMobile() },
     { label: 'Sensor', icon: 'pi pi-wave-pulse', routerLink: '/sensor', command: () => this.closeOnMobile() },
+    { label: 'Rule Engine', icon: 'pi pi-cog', routerLink: '/rule-engine', command: () => this.closeOnMobile() },
   ];
 
   userMenuItems: MenuItem[] = [

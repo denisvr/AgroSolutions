@@ -48,6 +48,12 @@ export const routes: Routes = [
                 loadComponent: () =>
                     import('./features/profile/pages/profile.page').then(m => m.ProfilePage),
             },
+            {
+                path: 'rule-engine',
+                loadComponent: () =>
+                    import('./features/rule-engine/pages/rule-engine.page')
+                        .then(m => m.RuleEnginePage),
+            },
         ],
     },
 

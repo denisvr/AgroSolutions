@@ -1,5 +1,6 @@
 using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
 using FIAP.AgroSolutions.SensorIngestion.Application.Services;
+using FIAP.AgroSolutions.SensorIngestion.Infrastructure.External;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Outbox;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Repositories;
@@ -162,6 +163,13 @@ builder.Services.AddHealthChecks()
         connectionString: config.GetConnectionString("SensorIngestionDb")!,
         name: "sqlserver",
         tags: new[] { "ready" });
+
+
+builder.Services.AddHttpClient<IWeatherHistoryClient, OpenMeteoWeatherHistoryClient>(c =>
+{
+    c.BaseAddress = new Uri("https://archive-api.open-meteo.com/");
+    c.Timeout = TimeSpan.FromSeconds(20);
+});
 
 var app = builder.Build();
 

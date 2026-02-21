@@ -1,4 +1,6 @@
-﻿using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
+﻿using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
+using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
+using System.Globalization;
 
 namespace FIAP.AgroSolutions.SensorIngestion.Application.Services;
 
@@ -18,13 +20,15 @@ namespace FIAP.AgroSolutions.SensorIngestion.Application.Services;
 public class SensorSimulatorService
 {
     private readonly ReadingService _readings;
+    private readonly IWeatherHistoryClient _weather;
 
     // Gerador de números aleatórios compartilhado (mais eficiente)
     private static readonly Random _rng = Random.Shared;
 
-    public SensorSimulatorService(ReadingService readings)
+    public SensorSimulatorService(ReadingService readings, IWeatherHistoryClient weather)
     {
         _readings = readings;
+        _weather = weather;
     }
 
     /// <summary>
@@ -131,6 +135,85 @@ public class SensorSimulatorService
 
             // Envia a leitura como se fosse um sensor real
             var req = new CreateReadingRequest(FieldId: fieldId, SoilMoisturePercent: m, TemperatureC: t, RainMm: r, MeasuredAtUtc: measuredAt);
+
+            await _readings.CreateAsync(req, ct);
+        }
+    }
+    public async Task GenerateWeatherHistoryAsync(
+    Guid fieldId,
+    decimal latitude,
+    decimal longitude,
+    int days,
+    TimeSpan step,
+    CancellationToken ct)
+    {
+        var end = DateOnly.FromDateTime(DateTime.UtcNow.Date);
+        var start = end.AddDays(-(days - 1));
+
+        var archive = await _weather.GetArchiveAsync(latitude, longitude, start, end, ct);
+
+        var times = archive.Hourly?.Time ?? Array.Empty<string>();
+        var temps = archive.Hourly?.Temperature_2m ?? Array.Empty<decimal>();
+        var precs = archive.Hourly?.Precipitation ?? Array.Empty<decimal>();
+
+        if (times.Length == 0 || temps.Length != times.Length || precs.Length != times.Length)
+        {
+            return;
+        }
+
+        var stepMinutes = (int)step.TotalMinutes;
+        if (stepMinutes <= 0)
+        {
+            stepMinutes = 60;
+        }
+
+        var startUtc = DateTime.SpecifyKind(start.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+
+        var seed = await _readings.GetSoilSeedAsync(fieldId, startUtc, ct);
+        decimal soil = Clamp(seed ?? 55m, 5m, 95m);
+
+        for (int i = 0; i < times.Length; i++)
+        {
+            if (!DateTime.TryParse(
+                    times[i],
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var measuredAt))
+            {
+                continue;
+            }
+
+            measuredAt = DateTime.SpecifyKind(measuredAt, DateTimeKind.Utc);
+
+            var diff = measuredAt - startUtc;
+            var diffMinutes = (int)(diff.Ticks / TimeSpan.TicksPerMinute);
+
+            if (diffMinutes < 0)
+            {
+                continue;
+            }
+
+            if (diffMinutes % stepMinutes != 0)
+            {
+                continue;
+            }
+
+            var temp = temps[i];
+            var rain = precs[i];
+
+            var evap = Math.Max(0.2m, (temp - 18m) * 0.15m);
+            soil = Clamp(soil + (rain * 0.8m) - evap, 10m, 95m);
+
+            var readingSoil = Clamp(soil + Noise(-1.5m, 1.5m), 5m, 99m);
+            var readingTemp = Clamp(temp + Noise(-0.4m, 0.4m), -5m, 45m);
+            var readingRain = Clamp(rain + Noise(-0.1m, 0.1m), 0m, 200m);
+
+            var req = new CreateReadingRequest(
+                fieldId,
+                readingSoil,
+                readingTemp,
+                readingRain,
+                measuredAt);
 
             await _readings.CreateAsync(req, ct);
         }

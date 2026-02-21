@@ -123,7 +123,7 @@ public static class RulesSeeder
                 MessageTemplate = "Chuva forte detectada: {value}mm (limiar {threshold}mm)."
             },
 
-            // ✅ 5b) CHUVA EXTREMA (Critical)
+            // 5b) CHUVA EXTREMA (Critical)
             new AlertRule
             {
                 RuleKey = "HeavyRainCriticalV1",
@@ -131,12 +131,12 @@ public static class RulesSeeder
                 IsEnabled = true,
                 Type = AlertType.HeavyRain,
                 Severity = AlertSeverity.Critical,
-                Kind = RuleKind.ThresholdInstantCooldown,
+                Kind = RuleKind.WindowSumThreshold,
                 Metric = SensorMetric.RainMm,
                 Operator = ComparisonOp.GreaterOrEqual,
-                ThresholdValue = 50m,
-                CooldownMinutes = 1,
-                MessageTemplate = "CHUVA EXTREMA: {value}mm (limiar {threshold}mm)."
+                DurationMinutes = 60,
+                CooldownMinutes = 5,
+                MessageTemplate = "CHUVA EXTREMA: soma últimos {minutes} min = {value}mm (limiar {threshold}mm)."
             },
 
             // --------------------------------------------------
@@ -147,17 +147,17 @@ public static class RulesSeeder
             new AlertRule
             {
                 RuleKey = "NoRain7dV1",
-                Name = "Sem chuva (soma 7 dias < 5mm)",
+                Name = "Sem chuva (DEMO: soma 10 min < 1mm)",
                 IsEnabled = true,
                 Type = AlertType.NoRain,
                 Severity = AlertSeverity.Warning,
                 Kind = RuleKind.WindowSumThreshold,
                 Metric = SensorMetric.RainMm,
                 Operator = ComparisonOp.LessThan,
-                ThresholdValue = 5m,
-                DurationMinutes = 10, // janela reduzida para demo
+                ThresholdValue = 1m,
+                DurationMinutes = 10,
                 CooldownMinutes = 1,
-                MessageTemplate = "Pouca chuva: soma últimos 7 dias < {threshold}mm (soma={value}mm)."
+                MessageTemplate = "Pouca chuva (demo): soma últimos {minutes} min < {threshold}mm (soma={value}mm)."
             },
 
             // --------------------------------------------------
@@ -181,28 +181,7 @@ public static class RulesSeeder
                 SecondaryMinValue = 20m,
                 SecondaryMaxValue = 32m,
                 MessageTemplate = "Risco de doença: umidade >= {threshold}% e temperatura 20-32°C por 12h."
-            },
-
-            // --------------------------------------------------
-            // 8) SENSOR PARADO
-            // Alerta operacional que indica falha de comunicação
-            // quando não há leitura por um longo período.
-            // --------------------------------------------------
-            new AlertRule
-            {
-                RuleKey = "SensorStaleV1",
-                Name = "Sensor parado (sem leitura por 60min)",
-                IsEnabled = true,
-                Type = AlertType.SensorStale,
-                Severity = AlertSeverity.Info,
-                Kind = RuleKind.ThresholdDuration,
-                Metric = SensorMetric.SoilMoisturePercent, // métrica irrelevante aqui
-                Operator = ComparisonOp.GreaterOrEqual,
-                ThresholdValue = 0m,
-                DurationMinutes = 60,
-                CooldownMinutes = 5,
-                MessageTemplate = "Sensor sem enviar leituras há {minutes} minutos. Última leitura: {measuredAt}."
-            },
+            }
         };
 
         db.AlertRules.AddRange(rules);

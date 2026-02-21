@@ -79,4 +79,38 @@ public class SimulationController : ControllerBase
             scenario
         });
     }
+
+    [HttpPost("weather-history")]
+    public async Task<IActionResult> WeatherHistory([FromQuery] Guid fieldId, [FromQuery] decimal latitude, [FromQuery] decimal longitude, [FromQuery] int days = 30, [FromQuery] int stepMinutes = 60, CancellationToken ct = default)
+    {
+        if (fieldId == Guid.Empty)
+        {
+            return BadRequest("fieldId is required");
+        }
+
+        if (days is < 1 or > 60)
+        {
+            return BadRequest("days must be 1..60");
+        }
+
+        if (stepMinutes is < 10 or > 180)
+        {
+            return BadRequest("stepMinutes must be 10..180");
+        }
+
+        // valida coords (evita lixo)
+        if (latitude is < -90 or > 90)
+        {
+            return BadRequest("latitude must be -90..90");
+        }
+
+        if (longitude is < -180 or > 180)
+        {
+            return BadRequest("longitude must be -180..180");
+        }
+
+        await _sim.GenerateWeatherHistoryAsync(fieldId, latitude, longitude, days, TimeSpan.FromMinutes(stepMinutes), ct);
+
+        return Accepted(new { fieldId, latitude, longitude, days, stepMinutes });
+    }
 }

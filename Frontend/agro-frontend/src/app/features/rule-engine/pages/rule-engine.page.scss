@@ -1,0 +1,207 @@
+:host {
+  display: block;
+}
+
+.page {
+  padding: 14px;
+  font-size: 13px;
+}
+
+.mt {
+  margin-top: 12px;
+}
+
+.muted {
+  opacity: 0.65;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+.rule-name {
+  font-weight: 800;
+}
+
+/* HERO compacto */
+.hero {
+  margin-bottom: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+}
+
+:host ::ng-deep .hero .p-card-header {
+  padding: 12px 16px;
+}
+
+:host ::ng-deep .hero .p-card-body {
+  display: none;
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hero-left {
+  min-width: 220px;
+}
+
+.hero-title {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.hero-sub {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* chips na mesma linha */
+.hero-kinds {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.kind-card {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: help;
+  user-select: none;
+}
+
+.kind-name {
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.left,
+.right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.ctl {
+  min-width: 240px;
+}
+
+/* Field State fixo */
+.fieldstate-wrap {
+  height: 460px;
+  display: flex;
+  flex-direction: column;
+}
+
+.fieldstate-table {
+  flex: 1;
+  min-height: 0;
+}
+
+/* erro */
+.err {
+  color: #ffb4b4;
+  background: rgba(255, 0, 0, 0.08);
+  border: 1px solid rgba(255, 0, 0, 0.18);
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+/* PrimeNG tabelas compactas */
+:host ::ng-deep .mini-table .p-datatable-thead>tr>th,
+:host ::ng-deep .mini-table .p-datatable-tbody>tr>td {
+  padding: 8px 10px;
+}
+
+:host ::ng-deep .rules-table .p-datatable-thead>tr>th,
+:host ::ng-deep .rules-table .p-datatable-tbody>tr>td {
+  padding: 10px 10px;
+}
+
+:host ::ng-deep .p-paginator {
+  padding: 6px 8px;
+}
+
+:host ::ng-deep .p-paginator .p-paginator-pages .p-paginator-page {
+  min-width: 28px;
+  height: 28px;
+}
+
+
+/* Tooltip mais largo */
+:host ::ng-deep .col-tooltip,
+:host ::ng-deep .col-tooltip .p-tooltip-text,
+:host ::ng-deep .kind-tooltip,
+:host ::ng-deep .kind-tooltip .p-tooltip-text {
+  max-width: 820px;
+  /* <- aumenta aqui */
+  width: max-content;
+  /* tenta “abraçar” o conteúdo */
+  white-space: pre-line;
+  line-height: 1.25;
+
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  /* só quebra se precisar */
+  hyphens: none !important;
+}
+
+/* ✅ overlays: evita dropdown/tooltip ficarem “presos” ou sem clique */
+:host ::ng-deep .p-tooltip {
+  z-index: 1200;
+}
+
+/* deixa o overlay do select acima de tudo */
+:host ::ng-deep .p-select-overlay,
+:host ::ng-deep .p-dropdown-panel {
+  z-index: 1400 !important;
+}
+
+/* tooltip pode ficar abaixo */
+:host ::ng-deep .p-tooltip {
+  z-index: 1200;
+  /* ou menor */
+}
+
+:host ::ng-deep .p-tooltip {
+  pointer-events: none !important;
+}
+
+:host ::ng-deep .kind-tooltip {
+  pointer-events: none !important;
+  z-index: 1200;
+  white-space: pre-line;
+  /* opcional: melhora tooltip multi-linha */
+  max-width: 420px;
+  /* opcional */
+}

@@ -119,6 +119,23 @@ public class ReadingService
             .ToList();
     }
 
+    public async Task<decimal?> GetSoilSeedAsync(Guid fieldId, DateTime startUtc, CancellationToken ct)
+    {
+        if (startUtc.Kind != DateTimeKind.Utc)
+        {
+            startUtc = DateTime.SpecifyKind(startUtc, DateTimeKind.Utc);
+        }
+
+        var before = await _readings.GetLastBeforeAsync(fieldId, startUtc, ct);
+        if (before != null)
+        {
+            return before.SoilMoisturePercent;
+        }
+
+        var last = await _readings.GetLastByFieldAsync(fieldId, ct);
+        return last?.SoilMoisturePercent;
+    }
+
     // Regras mínimas para impedir dados "impossíveis" de entrar no sistema.
     // Importante para demo/hackathon: isso dá credibilidade e evita alertas sem sentido.
     private static void Validate(CreateReadingRequest req)
@@ -143,4 +160,5 @@ public class ReadingService
             throw new ArgumentException("MeasuredAtUtc is required");
         }
     }
+
 }
