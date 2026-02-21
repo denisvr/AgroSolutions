@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs'; // ✅ map vem do rxjs (ou use rxjs/operators)
+import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
 import { PagedResult, ReadingResponse, SimulationAcceptedResponse, SimulationScenario } from './sensor.models';
@@ -14,7 +14,6 @@ export class SensorApiService {
 
   constructor(private http: HttpClient) { }
 
-  // ✅ LISTA SIMPLES (Dashboard) -> SENSOR INGESTION (retorna array + take)
   getReadingsByField(args: {
     fieldId: string;
     fromUtc?: Date;
@@ -30,7 +29,6 @@ export class SensorApiService {
     return this.http.get<ReadingResponse[]>(`${this.ingestionUrl}/api/readings`, { params });
   }
 
-  // ✅ PAGINADO (Tela Sensor) -> ALERTS (retorna PagedResult)
   getReadingsByFieldPaged(args: {
     fieldId: string;
     fromUtc?: Date | null;
@@ -51,7 +49,6 @@ export class SensorApiService {
     return this.http.get<PagedResult<ReadingResponse>>(`${this.alertsUrl}/api/readings`, { params });
   }
 
-  // ✅ (opcional) se você quiser usar Alerts no dashboard, mas ainda retornar array:
   getReadingsByFieldFromAlertsAsArray(args: {
     fieldId: string;
     fromUtc?: Date;
@@ -70,7 +67,6 @@ export class SensorApiService {
     }).pipe(map(r => r.items ?? []));
   }
 
-  // ✅ SIMULAÇÃO -> SENSOR INGESTION
   simulateBurst(args: {
     fieldId: string;
     count?: number;

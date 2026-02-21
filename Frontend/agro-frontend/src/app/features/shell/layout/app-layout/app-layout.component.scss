@@ -32,14 +32,12 @@
   flex: 1;
 }
 
-/* 🔥 agora sidebar + content ficam juntos (row) */
 .body {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
 }
 
-/* SIDEBAR empurra conteúdo + animação */
 .sidebar {
   width: 200px;
   flex: 0 0 auto;
@@ -48,14 +46,12 @@
   transition: width 180ms ease, opacity 180ms ease;
 }
 
-/* quando fechado: colapsa (não some do DOM = anima) */
 .sidebar.closed {
   width: 0;
   opacity: 0.0;
   border-right: 0;
 }
 
-/* CONTENT ocupa o resto e rola */
 .content {
   flex: 1 1 auto;
   min-width: 0;
@@ -63,7 +59,6 @@
   padding: 14px;
 }
 
-/* ===== Perfil ===== */
 .user {
   display: flex;
   align-items: center;

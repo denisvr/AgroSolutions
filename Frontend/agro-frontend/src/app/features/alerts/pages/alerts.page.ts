@@ -26,7 +26,7 @@ interface FieldPick {
     farmName: string;
     fieldId: string;
     fieldName: string;
-    label: string; // "Fazenda / Talhão"
+    label: string;
 }
 
 @Component({
@@ -51,26 +51,22 @@ interface FieldPick {
     styleUrl: './alerts.page.scss',
 })
 export class AlertsPage {
-    // picks
+
     fieldOptions = signal<FieldPick[]>([]);
     selectedField = signal<FieldPick | null>(null);
 
-    // filters
     severity = signal<UiSeverity>('All');
     status = signal<UiStatus>('All');
     search = signal<string>('');
     fromDate = signal<Date | null>(null);
     toDate = signal<Date | null>(null);
 
-    // data
     loading = signal(false);
     alerts = signal<AlertResponse[]>([]);
 
-    // details dialog
     detailsOpen = signal(false);
     selectedAlert = signal<AlertResponse | null>(null);
 
-    // computed: filtered list
     filtered = computed(() => {
         const list = this.alerts();
         const sev = this.severity();
@@ -80,21 +76,20 @@ export class AlertsPage {
         const to = this.toDate();
 
         return list.filter(a => {
-            // status
+
             const isResolved = !!a.resolvedAtUtc;
+
             if (st === 'Active' && isResolved) return false;
             if (st === 'Resolved' && !isResolved) return false;
 
-            // severity
+
             if (sev !== 'All' && a.severity !== sev) return false;
 
-            // search
             if (q) {
                 const hay = `${a.type} ${a.severity} ${a.message}`.toLowerCase();
                 if (!hay.includes(q)) return false;
             }
 
-            // date range (TriggeredAtUtc)
             const d = new Date(a.triggeredAtUtc);
             if (from && d < this.startOfDay(from)) return false;
             if (to && d > this.endOfDay(to)) return false;
@@ -103,7 +98,6 @@ export class AlertsPage {
         });
     });
 
-    // KPIs
     kpiTotal = computed(() => this.filtered().length);
     kpiActive = computed(() => this.filtered().filter(a => !a.resolvedAtUtc).length);
     kpiCriticalActive = computed(
@@ -117,7 +111,6 @@ export class AlertsPage {
         return top ? this.formatUtc(top.triggeredAtUtc) : '—';
     });
 
-    // dropdown options
     severityOptions = [
         { label: 'Todas', value: 'All' as UiSeverity },
         { label: 'Info', value: 'Info' as UiSeverity },
@@ -138,7 +131,6 @@ export class AlertsPage {
     ) {
         this.loadFields();
 
-        // sempre que trocar o field, recarrega alertas
         effect(() => {
             const f = this.selectedField();
             if (!f) return;
@@ -147,8 +139,6 @@ export class AlertsPage {
     }
 
     async loadFields() {
-        // aqui eu assumo que você já tem getAllWithFields() no FarmApiService
-        // que retorna farms com fields. (você já usa isso no Dashboard/Farms)
         this.farmsApi.getAllWithFields().subscribe({
             next: (farms: any[]) => {
                 const picks: FieldPick[] = farms.flatMap(f =>
@@ -173,7 +163,6 @@ export class AlertsPage {
         this.loading.set(true);
         this.alertsApi.getByField(fieldId).subscribe({
             next: (list) => {
-                // já vem ordenado do backend, mas garantimos
                 const sorted = [...list].sort(
                     (a, b) => new Date(b.triggeredAtUtc).getTime() - new Date(a.triggeredAtUtc).getTime()
                 );
@@ -205,11 +194,9 @@ export class AlertsPage {
             next: () => {
                 this.toast.add({ severity: 'success', summary: 'Resolvido', detail: 'Alerta marcado como resolvido.' });
 
-                // refresh simples: recarrega list
                 const f = this.selectedField();
                 if (f) this.loadAlerts(f.fieldId);
 
-                // fecha details se for o mesmo
                 if (this.selectedAlert()?.id === a.id) {
                     this.detailsOpen.set(false);
                     this.selectedAlert.set(null);
@@ -240,7 +227,6 @@ export class AlertsPage {
         });
     }
 
-    // UI helpers
     tagSeverity(a: AlertResponse): 'success' | 'info' | 'warn' | 'danger' {
         switch (a.severity) {
             case 'Critical': return 'danger';

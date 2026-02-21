@@ -2,16 +2,9 @@
   display: block;
 }
 
-/* ==============================
-   LAYOUT PRINCIPAL
-   ============================== */
-
 .profile-page {
   display: grid;
-
-  /* 👇 AQUI aumentamos a esquerda */
   grid-template-columns: minmax(440px, 560px) minmax(0, 1fr);
-
   gap: 18px;
   align-items: start;
   padding: 16px;
@@ -24,10 +17,6 @@
     grid-template-columns: 1fr;
   }
 }
-
-/* ==============================
-   CARD ESQUERDO
-   ============================== */
 
 .hdr {
   display: flex;
@@ -97,16 +86,11 @@
   font-size: 12px;
 }
 
-/* 👇 IMPORTANTE: nunca cortar ID */
 .wrap {
   white-space: normal;
   word-break: break-word;
   overflow: visible;
 }
-
-/* ==============================
-   CARD DIREITO (JSON)
-   ============================== */
 
 .json-card :global(.p-card-body) {
   padding-top: 0;
@@ -136,7 +120,6 @@
   opacity: 0.85;
 }
 
-/* 👇 JSON nunca corta, apenas scrolla */
 pre.json {
   margin: 0;
   padding: 14px;

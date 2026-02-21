@@ -2,13 +2,10 @@ import { Component, HostListener } from '@angular/core';
 import { RouterOutlet, NavigationEnd, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { filter } from 'rxjs/operators';
-
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ThemeService } from '../../../../shared/theme/theme.service';
-
 import { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
-
 import { DrawerModule } from 'primeng/drawer';
 import { PanelMenuModule } from 'primeng/panelmenu';
 import { ButtonModule } from 'primeng/button';

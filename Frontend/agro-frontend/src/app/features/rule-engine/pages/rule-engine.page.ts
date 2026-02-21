@@ -1,15 +1,8 @@
 import { CommonModule } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  OnDestroy,
-  OnInit,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize, map } from 'rxjs/operators';
-
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
 import { SelectModule } from 'primeng/select';
@@ -17,7 +10,6 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-
 import { FarmApiService } from '../../farm/api/farm.service';
 import { RuleEngineApiService } from '../api/rule-engine.service';
 import { RuleEngineRule, RuleMetadata, RuleState } from '../api/rule-engine.models';
@@ -45,14 +37,12 @@ type FieldOption = { label: string; value: string };
 export class RuleEnginePage implements OnInit, OnDestroy {
   private readonly subs = new Subscription();
 
-  // data
   metadata: RuleMetadata[] = [];
   rules: RuleEngineRule[] = [];
   fieldOptions: FieldOption[] = [];
   selectedFieldId: string | null = null;
   state: RuleState[] = [];
 
-  // ui
   loadingInit = true;
   loadingState = false;
   errorInit: string | null = null;
@@ -72,9 +62,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     this.subs.unsubscribe();
   }
 
-  // ---------------------------------------
-  // INIT: load once (fields + metadata + rules)
-  // ---------------------------------------
   private loadAllOnce(): void {
     this.loadingInit = true;
     this.errorInit = null;
@@ -97,7 +84,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
             this.metadata = res.metadata ?? [];
             this.rules = res.rules ?? [];
 
-            // se tiver só 1 field, auto seleciona e já carrega state
             if (!this.selectedFieldId && this.fieldOptions.length === 1) {
               this.selectedFieldId = this.fieldOptions[0].value;
               this.loadState();
@@ -135,9 +121,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     return opts.filter((o) => (seen.has(o.value) ? false : (seen.add(o.value), true)));
   }
 
-  // ---------------------------------------
-  // FIELD CHANGE -> load state automatically
-  // ---------------------------------------
   onFieldChange(): void {
     this.state = [];
     this.errorState = null;
@@ -169,9 +152,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     );
   }
 
-  // ---------------------------------------
-  // SORT: "mais novo" (updatedAtUtc desc)
-  // ---------------------------------------
   private sortStateNewestFirst(list: RuleState[]): RuleState[] {
     return [...list].sort((a, b) => this.sortDateKey(b) - this.sortDateKey(a));
   }
@@ -183,9 +163,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     return Number.isFinite(t) ? t : 0;
   }
 
-  // ---------------------------------------
-  // UI helpers
-  // ---------------------------------------
   getStateByRuleKey(ruleKey: string): RuleState | undefined {
     return this.state.find((s) => s.ruleKey === ruleKey);
   }
@@ -225,9 +202,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     return 'Falha ao carregar dados';
   }
 
-  // ---------------------------------------
-  // EXPLICAÇÃO: AlertTypes por RuleKind (tooltip)
-  // ---------------------------------------
   private readonly kindToAlertTypes: Record<string, string[]> = {
     ThresholdDuration: ['Drought', 'Waterlogging', 'HeatStress', 'ColdStress', 'FrostRisk'],
     InstantCooldown: ['HeavyRain'],
@@ -265,7 +239,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
 
     return `${m.ruleKind}\n\n${line}\n\nAlertTypes:\n${typesBlock}`;
   }
-  // Tooltips dos headers (colunas) — explicação + enums quando faz sentido
   readonly colTip = {
     name: [
       'Nome amigável da regra (o que aparece para o usuário).',

@@ -21,9 +21,6 @@ export class ProfilePage {
 
   constructor(public auth: AuthService, private toast: MessageService) {}
 
-  // -------------------------
-  // Safe display helpers
-  // -------------------------
   displayName(): string {
     return this.user()?.name ?? '—';
   }
@@ -66,11 +63,7 @@ export class ProfilePage {
     return new Date(exp * 1000).toLocaleString();
   }
 
-  // -------------------------
-  // Sanitização (remove / mascara)
-  // -------------------------
   private readonly sensitiveKeys = new Set<string>([
-    // tokens / secrets
     'idToken',
     'accessToken',
     'refreshToken',
@@ -80,12 +73,8 @@ export class ProfilePage {
     'popToken',
     'sshKey',
     'privateKey',
-
-    // headers / auth
     'authorization',
     'Authorization',
-
-    // genéricos
     'token',
     'tokens',
   ]);
@@ -95,7 +84,6 @@ export class ProfilePage {
     if (input === null || input === undefined) return input;
 
     if (typeof input === 'string') {
-      // mascara strings gigantes (ex.: JWT grande)
       if (input.length > 220) return `${input.slice(0, 60)}… (${input.length} chars)`;
       return input;
     }
@@ -135,9 +123,6 @@ export class ProfilePage {
     return this.prettyJson(safe);
   }
 
-  // -------------------------
-  // Copy actions
-  // -------------------------
   async copyAccount(): Promise<void> {
     await this.copyToClipboard(this.safeAccountJson(), 'Account copiado!');
   }
@@ -151,7 +136,6 @@ export class ProfilePage {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
       } else {
-        // fallback simples
         const ta = document.createElement('textarea');
         ta.value = text;
         ta.style.position = 'fixed';

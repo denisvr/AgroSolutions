@@ -20,7 +20,7 @@ export function msalInterceptorConfigFactory(): MsalInterceptorConfiguration {
   protectedResourceMap.set('http://localhost:5036', SCOPE); // alerts
   protectedResourceMap.set('http://localhost:5266', SCOPE); // sensor
 
-  // Local (HTTPS) - se usar profile https
+  // Local (HTTPS)
   protectedResourceMap.set('https://localhost:7079', SCOPE); // farm
   protectedResourceMap.set('https://localhost:7195', SCOPE); // alerts
   protectedResourceMap.set('https://localhost:7000', SCOPE); // sensor

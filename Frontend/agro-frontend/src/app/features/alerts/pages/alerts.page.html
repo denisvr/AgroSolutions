@@ -13,7 +13,6 @@
 </p-toolbar>
 
 <div class="grid">
-    <!-- KPIs -->
     <p-card class="kpi">
         <div class="kpi-title muted">Total (filtros)</div>
         <div class="kpi-value">{{ kpiTotal() }}</div>
@@ -36,7 +35,6 @@
 </div>
 
 <p-card>
-    <!-- Filters row -->
     <div class="filters">
         <div class="filters-grid">
             <p-select class="ctl ctl-field" [options]="fieldOptions()" [ngModel]="selectedField()"
@@ -67,8 +65,6 @@
         </div>
     </div>
 
-
-    <!-- Table -->
     <p-table [value]="filtered()" [loading]="loading()" [paginator]="true" [rows]="10"
         [rowsPerPageOptions]="[10, 25, 50]" sortField="triggeredAtUtc" [sortOrder]="-1" responsiveLayout="scroll">
         <ng-template pTemplate="header">
@@ -107,7 +103,6 @@
     </p-table>
 </p-card>
 
-<!-- Details Dialog (corrigido para Signal) -->
 <p-dialog header="Detalhes do Alerta" [visible]="detailsOpen()" (visibleChange)="detailsOpen.set($event)" [modal]="true"
     [style]="{ width: '720px' }" [draggable]="false" [closable]="true" [dismissableMask]="true"
     styleClass="alert-dialog">

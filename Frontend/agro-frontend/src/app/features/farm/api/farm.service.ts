@@ -36,17 +36,14 @@ export class FarmApiService {
     return this.http.post<FarmResponse>(this.farmsUrl, req);
   }
 
-  // TODO backend: PUT /api/farms/{farmId}
   updateFarm(farmId: string, req: CreateFarmRequest): Observable<FarmResponse> {
     return this.http.put<FarmResponse>(`${this.farmsUrl}/${farmId}`, req);
   }
 
-  // TODO backend: DELETE /api/farms/{farmId}
   deleteFarm(farmId: string): Observable<void> {
     return this.http.delete<void>(`${this.farmsUrl}/${farmId}`);
   }
 
-  // fields
   createField(farmId: string, req: CreateFieldRequest): Observable<FieldResponse> {
     return this.http.post<FieldResponse>(`${this.farmsUrl}/${farmId}/fields`, req);
   }
@@ -61,12 +58,10 @@ export class FarmApiService {
     return this.http.get<FieldResponse>(`${this.fieldsUrl}/${fieldId}`);
   }
 
-  // TODO backend: PUT /api/fields/{fieldId}
   updateField(fieldId: string, req: CreateFieldRequest): Observable<FieldResponse> {
     return this.http.put<FieldResponse>(`${this.fieldsUrl}/${fieldId}`, req);
   }
 
-  // TODO backend: DELETE /api/fields/{fieldId}
   deleteField(fieldId: string): Observable<void> {
     return this.http.delete<void>(`${this.fieldsUrl}/${fieldId}`);
   }

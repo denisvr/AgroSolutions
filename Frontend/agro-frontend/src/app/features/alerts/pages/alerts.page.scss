@@ -1,13 +1,7 @@
-/* ============================
-   Alerts Page (compact / SaaS)
-   ============================ */
-
 :host {
     font-size: 14px;
-    /* escala geral */
 }
 
-/* ---------- Header title/subtitle ---------- */
 .title {
     font-size: 18px;
     font-weight: 700;
@@ -17,7 +11,6 @@
     font-size: 13px;
 }
 
-/* ---------- KPIs ---------- */
 .grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -40,13 +33,11 @@
     font-weight: 700;
 }
 
-/* card padding (somente cards desta página) */
 :host ::ng-deep p-card.kpi .p-card-body,
 :host ::ng-deep p-card:not(.kpi) .p-card-body {
     padding: 0.75rem 1rem;
 }
 
-/* ---------- Filters ---------- */
 .filters {
     margin-bottom: 12px;
 }
@@ -58,23 +49,19 @@
     align-items: center;
 }
 
-/* talhão mais largo */
 .ctl-field {
     min-width: 320px;
 }
 
-/* busca cresce */
 .ctl-search {
     min-width: 320px;
 }
 
-/* botão não estica */
 .ctl-clear {
     justify-self: end;
     white-space: nowrap;
 }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 1400px) {
     .filters-grid {
         grid-template-columns: 2fr 1fr 1fr 1fr 1fr 2fr;
@@ -111,37 +98,27 @@
     }
 }
 
-/* =========================
-   Controls (Select/DatePicker/Search)
-   ========================= */
-
 :host ::ng-deep .ctl.p-select,
 :host ::ng-deep .ctl.p-datepicker {
     width: 100%;
 }
 
-/* altura menor (compact) */
 :host ::ng-deep .p-select,
 :host ::ng-deep .p-datepicker {
     height: 36px;
     font-size: 13px;
 }
 
-/* label do select */
 :host ::ng-deep .p-select .p-select-label {
     padding: 0.45rem 0.65rem;
 }
 
-/* input do datepicker */
+
 :host ::ng-deep .p-datepicker input.p-inputtext {
     height: 36px;
     padding: 0.45rem 0.65rem;
     font-size: 13px;
 }
-
-/* =========================
-   FIX lupa (p-input-icon-left)
-   ========================= */
 
 :host ::ng-deep .p-input-icon-left {
     position: relative;
@@ -170,10 +147,6 @@
     padding-right: 0.65rem;
     box-sizing: border-box;
 }
-
-/* =========================
-   Table density / visuals
-   ========================= */
 
 :host ::ng-deep .p-table {
     font-size: 13px;
@@ -213,7 +186,6 @@
     letter-spacing: 0.2px;
 }
 
-/* células */
 .msg {
     max-width: 520px;
     white-space: nowrap;
@@ -227,9 +199,6 @@
     justify-content: flex-end;
 }
 
-/* =========================
-   PrimeNG Select + DatePicker theme overrides
-   ========================= */
 
 html[data-theme] .p-select,
 html[data-theme] .p-datepicker,
@@ -241,13 +210,12 @@ html[data-theme] .p-select .p-select-label {
     border-radius: 8px !important;
 }
 
-/* placeholder */
+
 html[data-theme] .p-select .p-select-label.p-placeholder,
 html[data-theme] .p-datepicker .p-inputtext::placeholder {
     color: rgba(127, 140, 160, 0.9) !important;
 }
 
-/* overlay do select */
 html[data-theme] .p-select-overlay,
 html[data-theme] .p-select-panel,
 html[data-theme] .p-overlaypanel {
@@ -266,7 +234,7 @@ html[data-theme] .p-select-item:not(.p-highlight):hover {
     background: rgba(59, 130, 246, 0.08) !important;
 }
 
-/* calendário do datepicker */
+
 html[data-theme] .p-datepicker-panel {
     background: var(--surface) !important;
     color: var(--text) !important;
@@ -274,23 +242,18 @@ html[data-theme] .p-datepicker-panel {
     border-radius: 12px !important;
 }
 
-/* =========================
-   Dialog (Detalhes) - unified, no “footer fora”
-   ========================= */
-
 :host ::ng-deep .alert-dialog .p-dialog {
     border-radius: 16px;
     overflow: hidden;
 }
 
-/* header/content/footer com mesmo fundo */
+
 :host ::ng-deep .alert-dialog .p-dialog-header,
 :host ::ng-deep .alert-dialog .p-dialog-content,
 :host ::ng-deep .alert-dialog .p-dialog-footer {
     background: var(--surface) !important;
 }
 
-/* header */
 :host ::ng-deep .alert-dialog .p-dialog-header {
     padding: 0.9rem 1.1rem;
     border-bottom: 1px solid var(--border) !important;
@@ -307,25 +270,21 @@ html[data-theme] .p-datepicker-panel {
     border-radius: 10px;
 }
 
-/* content */
 :host ::ng-deep .alert-dialog .p-dialog-content {
     padding: 0.9rem 1.1rem 0.85rem;
 }
 
-/* footer */
 :host ::ng-deep .alert-dialog .p-dialog-footer {
     padding: 0.75rem 1.1rem 1rem;
     border-top: 1px solid var(--border) !important;
 }
 
-/* evita “painel interno” visual */
 :host ::ng-deep .alert-dialog .p-dialog-content>*:first-child {
     background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
 }
 
-/* grid do conteúdo do modal */
 .details-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -359,7 +318,6 @@ html[data-theme] .p-datepicker-panel {
     padding-top: 4px;
 }
 
-/* ações do modal */
 .dialog-actions {
     display: flex;
     gap: 10px;

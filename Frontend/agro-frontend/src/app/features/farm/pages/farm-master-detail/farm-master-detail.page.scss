@@ -8,7 +8,6 @@
   gap: 14px;
 }
 
-/* Toolbar */
 :host ::ng-deep .top {
   border-radius: 16px;
 }
@@ -24,7 +23,6 @@
   margin-top: 2px;
 }
 
-/* Layout */
 .grid {
   display: grid;
   grid-template-columns: 1fr 1.55fr;
@@ -32,7 +30,6 @@
   align-items: start;
 }
 
-/* Panels */
 .panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -71,7 +68,6 @@
   gap: 10px;
 }
 
-/* Hint ao lado do título */
 .hint {
   opacity: 0.7;
   font-weight: 600;
@@ -79,13 +75,11 @@
   font-size: 12px;
 }
 
-/* Search */
 .search {
   width: 260px;
   max-width: 100%;
 }
 
-/* Text helpers */
 .name {
   font-weight: 800;
 }
@@ -106,7 +100,6 @@
   opacity: 0.75;
 }
 
-/* ✅ Linha selecionada (mais “premium”) */
 :host ::ng-deep .farm-table .p-datatable-tbody>tr.active>td {
   background: rgba(59, 130, 246, 0.08) !important;
 }
@@ -115,7 +108,6 @@
   border-left: 4px solid rgba(59, 130, 246, 0.9);
 }
 
-/* empty & error */
 .empty {
   padding: 14px;
   opacity: 0.7;
@@ -136,9 +128,6 @@
   border: 1px solid rgba(255, 80, 80, 0.25);
 }
 
-/* =========================
-   ✅ FARM SUMMARY (painel direito)
-========================= */
 .farm-summary {
   display: flex;
   justify-content: space-between;
@@ -170,23 +159,16 @@
   opacity: 0.7;
 }
 
-/* =========================
-   ✅ DataTable polish + FIX REAL desalinhamento
-========================= */
-
-/* mata borda duplicada do datatable, o panel já tem */
 :host ::ng-deep .p-datatable {
   border: 0 !important;
   box-shadow: none !important;
 }
 
-/* wrapper arredondado e sem “quebrar” */
 :host ::ng-deep .p-datatable .p-datatable-wrapper {
   border-radius: 12px;
   overflow: hidden;
 }
 
-/* ✅ FORÇA layout de tabela (corrige quando algum css global mete flex/grid em tr/td) */
 :host ::ng-deep .farm-table .p-datatable-thead>tr,
 :host ::ng-deep .farm-table .p-datatable-tbody>tr,
 :host ::ng-deep .field-table .p-datatable-thead>tr,
@@ -203,7 +185,6 @@
   box-sizing: border-box !important;
 }
 
-/* header */
 :host ::ng-deep .p-datatable .p-datatable-thead>tr>th {
   padding: 0.85rem 0.75rem !important;
   font-weight: 800 !important;
@@ -211,21 +192,16 @@
   white-space: nowrap;
 }
 
-/* body */
 :host ::ng-deep .p-datatable .p-datatable-tbody>tr>td {
   padding: 0.95rem 0.75rem !important;
   border-color: var(--border) !important;
   line-height: 1.25 !important;
 }
 
-/* hover */
 :host ::ng-deep .p-datatable .p-datatable-tbody>tr:not(.p-highlight):hover {
   background: rgba(59, 130, 246, 0.06) !important;
 }
 
-/* =========================
-   ✅ Actions column alignment (corrige botões “acima”)
-========================= */
 .actions {
   text-align: right;
   white-space: nowrap;
@@ -235,23 +211,12 @@
   padding-right: 12px !important;
 }
 
-/* força o conteúdo a ficar centralizado verticalmente dentro da célula */
 :host ::ng-deep td.actions .p-button {
   vertical-align: middle;
 }
 
-/* layout interno dos botões */
 :host ::ng-deep td.actions {
   display: table-cell !important;
-  /* garante que não vira flex sem querer */
-}
-
-:host ::ng-deep td.actions.actions-wide {
-  /* a célula continua table-cell; o que vira flex é um wrapper abaixo */
-}
-
-:host ::ng-deep td.actions.actions-wide {
-  /* cria um “mini container” usando inline-flex (não quebra o layout da tabela) */
 }
 
 :host ::ng-deep td.actions.actions-wide::before {
@@ -259,9 +224,7 @@
   display: none;
 }
 
-/* o container real dos botões (o próprio td) */
 :host ::ng-deep td.actions.actions-wide {
-  /* inline-flex aqui funciona bem sem destruir table-cell */
   display: table-cell !important;
 }
 
@@ -269,21 +232,16 @@
   display: inline-flex;
 }
 
-/* espaçamento consistente entre botões */
 :host ::ng-deep td.actions .p-button.p-button-sm {
   height: 32px;
   padding: 0 0.60rem;
   border-radius: 10px;
 }
 
-/* botão dashboard com cara de ação secundária */
 :host ::ng-deep .btn-dash {
   margin-right: 4px;
 }
 
-/* =========================
-   Forms
-========================= */
 .form {
   display: grid;
   gap: 8px;
@@ -307,7 +265,6 @@
   gap: 6px;
 }
 
-/* Responsive */
 @media (max-width: 1200px) {
   .grid {
     grid-template-columns: 1fr;

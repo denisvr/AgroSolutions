@@ -20,7 +20,6 @@
   <div *ngIf="error()" class="error">{{ error() }}</div>
 
   <div class="grid">
-    <!-- LEFT: FARMS -->
     <section class="panel">
       <div class="panel-header">
         <div class="panel-left">
@@ -93,7 +92,6 @@
       </p-table>
     </section>
 
-    <!-- RIGHT: FIELDS -->
     <section class="panel">
       <div class="panel-header">
         <div class="panel-left">
@@ -112,7 +110,6 @@
         </div>
       </div>
 
-      <!-- ✅ Mini resumo da farm selecionada -->
       <div class="farm-summary" *ngIf="selectedFarm() as farm">
         <div class="farm-summary-left">
           <div class="farm-summary-name">{{ farm.name }}</div>
@@ -199,7 +196,6 @@
     </section>
   </div>
 
-  <!-- FARM DIALOG -->
   <p-dialog [header]="farmDialogMode() === 'create' ? 'Nova Farm' : 'Editar Farm'" [visible]="farmDialogVisible()"
     (visibleChange)="farmDialogVisible.set($event)" [modal]="true" [draggable]="false" [style]="{ width: '560px' }">
     <div class="form">
@@ -234,7 +230,6 @@
     </ng-template>
   </p-dialog>
 
-  <!-- FIELD DIALOG -->
   <p-dialog [header]="fieldDialogMode() === 'create' ? 'Novo Talhão' : 'Editar Talhão'" [visible]="fieldDialogVisible()"
     (visibleChange)="fieldDialogVisible.set($event)" [modal]="true" [draggable]="false" [style]="{ width: '620px' }">
     <div class="form">

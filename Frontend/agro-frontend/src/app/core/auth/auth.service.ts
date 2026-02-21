@@ -19,7 +19,6 @@ export class AuthService {
     return !!this.getAccount();
   }
 
-  /** garante activeAccount sempre que possível */
   ensureActiveAccount(): void {
     const active = this.msal.instance.getActiveAccount();
     if (active) return;
@@ -47,7 +46,6 @@ export class AuthService {
     const acc = this.getAccount();
     if (!acc) return null;
 
-    // claims mais comuns: name, preferred_username, email
     const claims = (acc.idTokenClaims ?? {}) as any;
 
     const name =
@@ -69,12 +67,10 @@ export class AuthService {
   }
 
   login(returnUrl: string = '/dashboard'): void {
-    // guarda pra depois do redirect
     sessionStorage.setItem(this.returnUrlKey, returnUrl);
 
     this.msal.loginRedirect({
       scopes: ['openid', 'profile', 'email', ...environment.scopes.farm],
-      // volta direto para a página desejada (melhora UX)
       redirectStartPage: window.location.origin + returnUrl,
     });
   }
@@ -86,7 +82,6 @@ export class AuthService {
   }
 
   logout(): void {
-    // limpa conta ativa (defensivo)
     this.msal.instance.setActiveAccount(null);
 
     this.msal.logoutRedirect({

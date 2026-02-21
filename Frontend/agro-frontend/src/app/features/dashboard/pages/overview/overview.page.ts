@@ -1,4 +1,3 @@
-// overview.page.ts
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -16,7 +15,6 @@ import { finalize, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-// PrimeNG
 import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 import { ButtonModule } from 'primeng/button';
@@ -30,7 +28,6 @@ import { MessageService, type MenuItem } from 'primeng/api';
 import { FormsModule } from '@angular/forms';
 import { SplitButtonModule } from 'primeng/splitbutton';
 
-// APIs
 import { FarmApiService } from '../../../farm/api/farm.service';
 import { FarmWithFieldsResponse } from '../../../farm/api/farm.models';
 
@@ -40,12 +37,10 @@ import { AlertResponse, FieldStatusResponse, type AlertsApiSeverity } from '../.
 import { SensorApiService } from '../../../sensor/api/sensor.service';
 import { ReadingResponse } from '../../../sensor/api/sensor.models';
 
-// ✅ Weather (agora via endpoint por Field)
 import { WeatherApiService } from '../../../alerts/api/weather.service';
 import { WeatherForecastResponse } from '../../../alerts/api/weather.models';
 import { TooltipModule } from 'primeng/tooltip';
 
-// ✅ Backend-matched severities (Info/Warning/Critical)
 type AlertSeverity = AlertsApiSeverity; // 'Info' | 'Warning' | 'Critical'
 type SensorStatus = 'OK' | 'WARNING' | 'OFFLINE';
 
@@ -83,14 +78,9 @@ type DeviceHealthVm = {
 };
 
 type RangeValue = '24h' | '7d' | '30d';
-
-// ✅ Global status for KPI card
 type FieldGlobalStatus = 'NORMAL' | 'ATTENTION' | 'CRITICAL' | 'SENSOR_OFFLINE';
-
-// PrimeNG Tag accepts: "danger" | "secondary" | "success" | "info" | "warn" | "contrast" | null | undefined
 type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
-// ✅ Weather VM
 type WeatherVm = {
   location: string;
   tempC: number;
@@ -100,7 +90,6 @@ type WeatherVm = {
   nextDays: Array<{ label: string; tmin: number; tmax: number; rain: number; code: number }>;
 };
 
-// ✅ Trends
 type TrendDir = 'UP' | 'DOWN' | 'FLAT';
 type TrendVm = {
   dir: TrendDir;
@@ -115,7 +104,6 @@ type KpiTrends = {
   rain: TrendVm;
 };
 
-// ✅ Risk
 type RiskLevel = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
 type RiskVm = {
   score: number;
@@ -163,24 +151,19 @@ export class OverviewPage implements OnInit {
   private reloadTimer: ReturnType<typeof setTimeout> | null = null;
   private inReload = false;
 
-  // loading/erro
   loading = signal(false);
   simulating = signal(false);
   error = signal<string | null>(null);
   lastSync = signal<Date>(new Date());
 
-  // data base
   farms = signal<FarmWithFieldsResponse[]>([]);
 
-  // seleção
   selectedFarmId = signal<string | null>(null);
   selectedFieldId = signal<string | null>(null);
   selectedRange = signal<RangeValue>('7d');
 
-  // ✅ Weather
   weather = signal<WeatherVm | null>(null);
 
-  // ✅ Trends + Insights + Risk
   kpiTrends = signal<KpiTrends>({
     soil: { dir: 'FLAT', delta: 0, label: '→ estável', icon: 'pi-minus', tone: 'neu' },
     temp: { dir: 'FLAT', delta: 0, label: '→ estável', icon: 'pi-minus', tone: 'neu' },
@@ -189,7 +172,6 @@ export class OverviewPage implements OnInit {
 
   crossInsights = signal<Array<{ tone: 'ok' | 'warn' | 'bad' | 'info'; icon: string; text: string }>>([]);
 
-  // dropdown options
   farmOptions = computed(() => this.farms().map((f) => ({ label: f.name, value: f.id })));
 
   fieldOptions = computed(() => {
@@ -230,7 +212,6 @@ export class OverviewPage implements OnInit {
 
   rainUnitLabel = computed(() => (this.selectedRange() === '24h' ? 'mm/h' : 'mm/dia'));
 
-  // ✅ KPIs
   kpis = signal<Kpis>({
     fieldStatus: '—',
     soilMoistureNowPct: 0,
@@ -239,7 +220,6 @@ export class OverviewPage implements OnInit {
     activeAlerts: 0,
   });
 
-  // mini-stats de período
   periodStats = signal<{
     soilAvg: number;
     soilMin: number;
@@ -258,20 +238,17 @@ export class OverviewPage implements OnInit {
     rainMaxBucket: 0,
   });
 
-  // contadores de severidade
   activeAlerts = signal<ActiveAlertRow[]>([]);
   criticalCount = computed(() => (this.activeAlerts() ?? []).filter((a) => a.severity === 'Critical').length);
   warningCount = computed(() => (this.activeAlerts() ?? []).filter((a) => a.severity === 'Warning').length);
   infoCount = computed(() => (this.activeAlerts() ?? []).filter((a) => a.severity === 'Info').length);
 
-  // ✅ Charts
   soilMoistureChartData = signal<any>({ labels: [], datasets: [{ label: 'Umidade (%)', data: [], tension: 0.35 }] });
   temperatureChartData = signal<any>({
     labels: [],
     datasets: [{ label: 'Temperatura (°C)', data: [], tension: 0.35 }],
   });
   rainChartData = signal<any>({ labels: [], datasets: [{ label: 'Chuva (mm)', data: [] }] });
-  // ✅ sensor
   sensorStatus = signal<SensorRow[]>([]);
 
   readonly deviceHealth = computed<DeviceHealthVm>(() => {
@@ -288,7 +265,6 @@ export class OverviewPage implements OnInit {
     };
   });
 
-  // ✅ Status global do talhão (KPI)
   readonly globalStatus = computed<FieldGlobalStatus>(() => {
     const sensor = this.sensorStatus()?.[0]?.status;
     const alerts = this.activeAlerts() ?? [];
@@ -334,10 +310,8 @@ export class OverviewPage implements OnInit {
     return 'Operação normal';
   });
 
-  // ✅ Risk score (computed)
   readonly risk = computed<RiskVm>(() => this.computeRisk());
 
-  // ✅ coords disponíveis? (field sobrescreve farm)
   hasCoords = computed(() => {
     const farm = this.selectedFarm();
     if (!farm) return false;
@@ -350,7 +324,6 @@ export class OverviewPage implements OnInit {
     return lat != null && lon != null;
   });
 
-  // ✅ menu do splitbutton
   simulationMenu = computed<MenuItem[]>(() => {
     const canRealWeather = this.selectedRange() === '30d' && this.hasCoords();
 
@@ -363,7 +336,6 @@ export class OverviewPage implements OnInit {
       },
       { separator: true },
 
-      // cenários exagerados (sempre disponíveis)
       { label: 'Simular Seca (força alerta)', icon: 'pi pi-exclamation-triangle', command: () => this.simulate('drought') },
       { label: 'Chuva Forte (força alerta)', icon: 'pi pi-cloud-download', command: () => this.simulate('heavyrain') },
       { label: 'Risco Doença (força alerta)', icon: 'pi pi-eye', command: () => this.simulate('disease') },
@@ -373,7 +345,6 @@ export class OverviewPage implements OnInit {
 
   simulationLabel = computed(() => (this.simulating() ? 'Simulando…' : 'Simular'));
 
-  // chart options
   lineOptions = signal<any>({
     responsive: true,
     maintainAspectRatio: false,
@@ -424,7 +395,6 @@ export class OverviewPage implements OnInit {
       }
     });
 
-    // sync URL + debounce reload silencioso
     runInInjectionContext(this.injector, () => {
       effect(() => {
         const farmId = this.selectedFarmId();
@@ -482,8 +452,7 @@ export class OverviewPage implements OnInit {
   }
 
   private buildTempLineOptions(values: number[]) {
-    const base = this.lineOptions(); // pega 1x só
-
+    const base = this.lineOptions();
     const nums = (values ?? []).filter((n) => Number.isFinite(n));
     if (!nums.length) return base;
 
@@ -564,7 +533,6 @@ export class OverviewPage implements OnInit {
         next: ({ alerts, status, readings, weather }) => {
           this.lastSync.set(new Date());
 
-          // Alerts ativos (reais)
           const active = (alerts ?? []).filter((a) => !a.resolvedAtUtc);
           this.activeAlerts.set(
             active
@@ -579,14 +547,12 @@ export class OverviewPage implements OnInit {
               }))
           );
 
-          // Readings (raw) ordenadas
           const rawSorted = (readings ?? [])
             .slice()
             .sort((a, b) => new Date(a.measuredAtUtc).getTime() - new Date(b.measuredAtUtc).getTime());
 
           const lastRaw = rawSorted.length ? rawSorted[rawSorted.length - 1] : null;
 
-          // ✅ Weather VM
           if (weather && (weather as any).current) {
             const w = weather as WeatherForecastResponse;
             this.weather.set({
@@ -607,10 +573,8 @@ export class OverviewPage implements OnInit {
             this.weather.set(null);
           }
 
-          // KPIs (último do motor com fallback no último reading)
           const soilNow = status?.lastSoilMoisturePercent ?? (lastRaw ? Number(lastRaw.soilMoisturePercent) : 0);
 
-          // ✅ Temperatura real só em 30d (no KPI)
           const useRealTemp = this.selectedRange() === '30d';
           const tempFromWeather = useRealTemp ? (this.weather()?.tempC ?? null) : null;
           const tempFromSensor = lastRaw ? Number(lastRaw.temperatureC) : 0;
@@ -627,19 +591,12 @@ export class OverviewPage implements OnInit {
             activeAlerts: active.length,
           });
 
-          // ✅ Agrega para gráficos
           const agg = this.aggregateReadings(rawSorted, range);
 
-          // mini-stats de período
           this.periodStats.set(this.computePeriodStats(rawSorted, agg.rainSum));
-
-          // ✅ Tendências
           this.kpiTrends.set(this.computeTrends(rawSorted));
-
-          // ✅ Insights clima + sensor
           this.crossInsights.set(this.computeCrossInsights());
 
-          // Umidade (média por bucket) + limite
           const threshold = this.SOIL_DROUGHT_THRESHOLD;
 
           this.soilMoistureChartData.set({
@@ -670,7 +627,6 @@ export class OverviewPage implements OnInit {
             ],
           });
 
-          // Temperatura (histórico sempre do sensor — bom para “exagerado” e regras)
           this.temperatureChartData.set({
             labels: agg.labels,
             datasets: [
@@ -686,7 +642,6 @@ export class OverviewPage implements OnInit {
 
           this.temperatureLineOptions.set(this.buildTempLineOptions(agg.tempAvg));
 
-          // Chuva (soma por bucket)
           this.rainChartData.set({
             labels: agg.labels,
             datasets: [
@@ -697,7 +652,6 @@ export class OverviewPage implements OnInit {
             ],
           });
 
-          // Sensor status (inferido do lastReadingAtUtc)
           const lastPing =
             status?.lastReadingAtUtc
               ? new Date(status.lastReadingAtUtc)
@@ -716,7 +670,6 @@ export class OverviewPage implements OnInit {
             },
           ]);
 
-          // recalcula insights com sensor atualizado
           this.crossInsights.set(this.computeCrossInsights());
 
           if (!opts?.silent) {
@@ -731,10 +684,6 @@ export class OverviewPage implements OnInit {
       });
   }
 
-  // =========================
-  // ✅ RISCO / TENDÊNCIA / INSIGHTS
-  // =========================
-
   private computeRisk(): RiskVm {
     const factors: string[] = [];
     let score = 0;
@@ -743,12 +692,10 @@ export class OverviewPage implements OnInit {
     const device = this.deviceHealth().status;
     const alerts = this.activeAlerts() ?? [];
 
-    // chuva prevista (3 dias)
     const w = this.weather();
     const rain3d = w?.nextDays?.slice(0, 3).reduce((acc, d) => acc + Number(d.rain ?? 0), 0) ?? 0;
     const heavyRain2d = w?.nextDays?.slice(0, 2).some((d) => Number(d.rain ?? 0) >= 30) ?? false;
 
-    // Operacional
     if (device === 'OFFLINE') {
       score += 45;
       factors.push('Sensor sem comunicação');
@@ -757,7 +704,6 @@ export class OverviewPage implements OnInit {
       factors.push('Sensor com atraso de leitura');
     }
 
-    // Alertas
     if (alerts.some((a) => a.severity === 'Critical')) {
       score += 25;
       factors.push('Alertas críticos ativos');
@@ -766,7 +712,6 @@ export class OverviewPage implements OnInit {
       factors.push('Alertas de atenção ativos');
     }
 
-    // Hídrico (solo)
     if (soil < 25) {
       score += 40;
       factors.push('Umidade muito baixa');
@@ -779,7 +724,6 @@ export class OverviewPage implements OnInit {
       (a) => a.severity === 'Critical' && /drought|norain|waterlogging|heavyrain/i.test(a.type ?? '')
     );
 
-    // Previsão chuva
     if (w) {
       if (rain3d < 1 && soil < this.SOIL_DROUGHT_THRESHOLD) {
         score += 30;
@@ -794,7 +738,6 @@ export class OverviewPage implements OnInit {
         factors.push('Chuva intensa prevista');
       }
 
-      // ✅ compensação só se NÃO houver crítico hídrico
       if (!hasHydricCritical && soil >= 40 && rain3d >= 5) {
         score -= 10;
         factors.push('Condições externas favoráveis');
@@ -899,7 +842,6 @@ export class OverviewPage implements OnInit {
     return uniq.slice(0, 3);
   }
 
-  // Helpers trend
   private windowTrendAvg(values: number[], win: number, eps: number, unit: string): TrendVm {
     if (!values?.length || values.length < win * 2) {
       return { dir: 'FLAT', delta: 0, label: '→ estável', icon: 'pi-minus', tone: 'neu' };
@@ -937,7 +879,6 @@ export class OverviewPage implements OnInit {
     return { dir, delta: d, label: `${up ? '↑' : '↓'} ${sign}${d}${unit}`, icon, tone };
   }
 
-  // Classes para cores KPI
   kpiSoilClass(): string {
     const v = Number(this.kpis().soilMoistureNowPct ?? 0);
     if (v < 25) return 'kpi-bad';
@@ -979,9 +920,6 @@ export class OverviewPage implements OnInit {
     return 'ins-info';
   }
 
-  // =========================
-  // ✅ Weather helpers
-  // =========================
   weatherIcon(code: number): string {
     if (code === 0) return 'pi-sun';
     if ([1, 2, 3].includes(code)) return 'pi-cloud';
@@ -998,7 +936,6 @@ export class OverviewPage implements OnInit {
     return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}`;
   }
 
-  // ✅ Tag severity
   tagSeverity(sev: AlertSeverity): 'info' | 'warn' | 'danger' {
     switch (sev) {
       case 'Critical':
@@ -1090,7 +1027,6 @@ export class OverviewPage implements OnInit {
     return status ? `[${status}] ${msg}` : msg;
   }
 
-  // ✅ SIMULAÇÃO
   private simulationParamsForRange(range: RangeValue): { count: number; stepSeconds: number; label: string } {
     if (range === '24h') return { count: 48, stepSeconds: 1800, label: '48 leituras (30min)' };
     if (range === '7d') return { count: 7 * 24, stepSeconds: 3600, label: '168 leituras (1h)' };
@@ -1144,7 +1080,6 @@ export class OverviewPage implements OnInit {
       });
   }
 
-  // ✅ Clima real: só 30 dias + coords (field > farm)
   simulateWeatherHistory() {
     if (this.selectedRange() !== '30d') {
       this.toast.add({
@@ -1206,7 +1141,6 @@ export class OverviewPage implements OnInit {
     }, intervalMs);
   }
 
-  // ✅ AGREGAÇÃO PARA GRÁFICOS
   private aggregateReadings(
     sorted: ReadingResponse[],
     range: RangeValue

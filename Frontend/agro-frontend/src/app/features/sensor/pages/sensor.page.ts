@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
 import { CardModule } from 'primeng/card';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ToolbarModule } from 'primeng/toolbar';
@@ -9,7 +8,6 @@ import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
-
 import { ReadingsSort, SensorApiService } from '../api/sensor.service';
 import { ReadingResponse } from '../api/sensor.models';
 import { FarmApiService } from '../../farm/api/farm.service';
@@ -19,7 +17,7 @@ interface FieldPick {
   farmName: string;
   fieldId: string;
   fieldName: string;
-  label: string; // "Fazenda / Talhão"
+  label: string;
 }
 
 type SortField = 'measuredAtUtc' | 'receivedAtUtc';
@@ -42,27 +40,21 @@ type SortField = 'measuredAtUtc' | 'receivedAtUtc';
   styleUrl: './sensor.page.scss',
 })
 export class SensorPage {
-  // field picker
   fieldOptions = signal<FieldPick[]>([]);
   selectedField = signal<FieldPick | null>(null);
 
-  // filters
   fromDate = signal<Date | null>(null);
   toDate = signal<Date | null>(null);
 
-  // PrimeNG paging
-  first = signal(0);     // índice do 1º item na página (0-based)
-  pageSize = signal(10); // rows
+  first = signal(0);
+  pageSize = signal(10);
   page = computed(() => Math.floor(this.first() / this.pageSize()) + 1);
 
-  // total (server)
   total = signal(0);
 
-  // data
   loading = signal(false);
   readings = signal<ReadingResponse[]>([]);
 
-  // KPIs (sempre calculado por chamada separada)
   latest = signal<ReadingResponse | null>(null);
 
   lastMeasured = computed(() => this.latest()?.measuredAtUtc ?? null);
@@ -70,7 +62,6 @@ export class SensorPage {
   lastSoil = computed(() => this.latest()?.soilMoisturePercent ?? null);
   lastTemp = computed(() => this.latest()?.temperatureC ?? null);
 
-  // sort state (PrimeNG)
   sortField = signal<SortField>('measuredAtUtc');
   sortOrder = signal<1 | -1>(-1);
 
@@ -80,17 +71,12 @@ export class SensorPage {
   ) {
     this.loadFields();
 
-    // quando troca field, volta pra página 1 e carrega:
     effect(() => {
       const f = this.selectedField();
       if (!f) return;
 
       this.first.set(0);
-
-      // KPI SEMPRE independente do sort da tabela
       this.loadLatest();
-
-      // tabela segue sort atual
       this.loadPage(1, this.pageSize(), this.buildSort());
     });
   }
@@ -117,22 +103,15 @@ export class SensorPage {
 
   onFieldChange(pick: FieldPick | null) {
     this.selectedField.set(pick);
-    // effect cuida do reload
   }
 
   onPageSizeChange(size: number) {
-    // muda rows, volta pra página 1
     this.pageSize.set(size);
     this.first.set(0);
-
-    // KPI independe do sort
     this.loadLatest();
-
-    // recarrega tabela
     this.loadPage(1, size, this.buildSort());
   }
 
-  // PrimeNG Lazy: paginação / sort / etc (server-side)
   onLazyLoad(e: TableLazyLoadEvent) {
     const first = Number(e.first ?? 0);
     const rows = Number(e.rows ?? this.pageSize());
@@ -150,7 +129,6 @@ export class SensorPage {
 
     const page = Math.floor(first / rows) + 1;
 
-    // IMPORTANTE: sort da tabela não mexe no KPI
     this.loadPage(page, rows, this.buildSort());
   }
 
@@ -186,8 +164,6 @@ export class SensorPage {
         this.readings.set(res.items ?? []);
         this.total.set(res.total ?? 0);
         this.loading.set(false);
-
-        // ❌ NUNCA atualizar KPI aqui
       },
       error: () => this.loading.set(false),
     });
@@ -197,7 +173,6 @@ export class SensorPage {
     const f = this.selectedField();
     if (!f) return;
 
-    // KPI sempre é "última medição" real => Measured DESC
     this.api.getReadingsByFieldPaged({
       fieldId: f.fieldId,
       fromUtc: this.fromDate(),
@@ -219,7 +194,6 @@ export class SensorPage {
     return asc ? 'MeasuredAtAsc' : 'MeasuredAtDesc';
   }
 
-  // helpers
   formatUtc(iso: string | null | undefined): string {
     if (!iso) return '—';
     return new Date(iso).toLocaleString();

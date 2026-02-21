@@ -1,9 +1,3 @@
-/* overview.page.scss */
-
-/* =========================
-   Base
-========================= */
-
 :host {
   display: block;
 }
@@ -11,10 +5,6 @@
 .page {
   display: block;
 }
-
-/* =========================
-   Toolbar
-========================= */
 
 :host ::ng-deep .top {
   border-radius: 16px;
@@ -50,7 +40,6 @@
   min-width: 10px;
 }
 
-/* Select sizes */
 .filter {
   width: 220px;
 }
@@ -60,10 +49,6 @@
   margin-right: 8px;
   white-space: nowrap;
 }
-
-/* =========================
-   KPI Cards
-========================= */
 
 .kpi-grid {
   display: grid;
@@ -92,7 +77,6 @@
   opacity: 0.75;
 }
 
-/* Trend line */
 .kpi-trend {
   display: inline-flex;
   align-items: center;
@@ -123,7 +107,6 @@
   color: rgba(148, 163, 184, 0.9);
 }
 
-/* KPI status layout */
 .kpi-title-row {
   display: flex;
   align-items: center;
@@ -131,7 +114,6 @@
   gap: 10px;
 }
 
-/* Chip visual (status) */
 .status-chip {
   display: inline-flex;
   align-items: center;
@@ -148,7 +130,6 @@
   opacity: 0.9;
 }
 
-/* Chips por status global */
 .status-chip.chip-CRITICAL {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.22);
@@ -169,7 +150,6 @@
   border-color: rgba(34, 197, 94, 0.22);
 }
 
-/* Chip do device */
 .status-chip.chip-OK {
   background: rgba(34, 197, 94, 0.12);
   border-color: rgba(34, 197, 94, 0.22);
@@ -185,7 +165,6 @@
   border-color: rgba(239, 68, 68, 0.22);
 }
 
-/* Destaque leve na borda esquerda do KPI principal */
 :host ::ng-deep .kpi-status {
   border-left: 4px solid transparent;
 }
@@ -206,7 +185,6 @@
   border-left-color: rgba(34, 197, 94, 0.9);
 }
 
-/* KPI color states (usado via [ngClass]) */
 .kpi-ok .kpi-value {
   color: rgba(34, 197, 94, 0.98);
 }
@@ -226,10 +204,6 @@
 .kpi-neutral .kpi-value {
   color: rgba(226, 232, 240, 0.98);
 }
-
-/* =========================
-   Risk Card
-========================= */
 
 .kpi-risk .kpi-value {
   display: flex;
@@ -251,7 +225,6 @@
   opacity: 0.85;
 }
 
-/* borda esquerda por nível */
 .risk-critical {
   border-left: 4px solid rgba(239, 68, 68, 0.9);
 }
@@ -268,7 +241,6 @@
   border-left: 4px solid rgba(34, 197, 94, 0.9);
 }
 
-/* Chips por risco */
 .status-chip.chip-risk-critical {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.22);
@@ -289,7 +261,6 @@
   border-color: rgba(34, 197, 94, 0.18);
 }
 
-/* Risk row / pill */
 .risk-row {
   display: flex;
   align-items: baseline;
@@ -330,10 +301,6 @@
   background: rgba(34, 197, 94, 0.12);
   border-color: rgba(34, 197, 94, 0.22);
 }
-
-/* =========================
-   Panels / Charts / Tables
-========================= */
 
 .panel-header {
   padding: 10px 12px 0 12px;
@@ -376,7 +343,6 @@
   opacity: 0.8;
 }
 
-/* Charts */
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -388,7 +354,6 @@
   padding: 8px 10px 10px;
 }
 
-/* Tables */
 .tables-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -396,7 +361,6 @@
   margin-bottom: 14px;
 }
 
-/* Common */
 .name {
   font-weight: 800;
 }
@@ -418,10 +382,6 @@
   opacity: 0.7;
   text-align: center;
 }
-
-/* =========================
-   Alerts Table
-========================= */
 
 .nowrap {
   white-space: nowrap;
@@ -561,10 +521,6 @@
   max-width: 240px;
 }
 
-/* =========================
-   Weather
-========================= */
-
 .weather-now {
   display: flex;
   flex-direction: column;
@@ -685,10 +641,6 @@
   background: rgba(59, 130, 246, 0.05);
 }
 
-/* =========================
-   Semantic text tones
-========================= */
-
 .tone-CRITICAL {
   color: rgba(239, 68, 68, 0.95);
 }
@@ -733,10 +685,6 @@
   color: rgba(34, 197, 94, 0.95);
 }
 
-/* =========================
-   Alert KPI Card
-========================= */
-
 .kpi-alerts {
   border-left: 4px solid transparent;
   transition: all 0.2s ease;
@@ -778,10 +726,6 @@
 .tone-INFO {
   color: rgba(59, 130, 246, 0.95);
 }
-
-/* =========================
-   Responsive
-========================= */
 
 @media (max-width: 1400px) {
   .kpi-grid {

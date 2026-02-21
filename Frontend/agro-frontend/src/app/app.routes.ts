@@ -5,14 +5,11 @@ import { AppLayoutComponent } from './features/shell/layout/app-layout/app-layou
 import { LoginPage } from './features/auth/pages/login.page';
 
 export const routes: Routes = [
-    // 1) Auth area
     {
         path: 'login',
         component: AuthLayoutComponent,
         children: [{ path: '', component: LoginPage }],
     },
-
-    // 2) App area (protegida)
     {
         path: '',
         component: AppLayoutComponent,
@@ -56,7 +53,5 @@ export const routes: Routes = [
             },
         ],
     },
-
-    // 3) Fallback
     { path: '**', redirectTo: '' },
 ];

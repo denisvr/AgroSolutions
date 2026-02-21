@@ -4,10 +4,10 @@ export interface AlertResponse {
   id: string;
   fieldId: string;
   type: string;
-  severity: string; // backend retorna string do enum (ex "Warning")
+  severity: string;
   message: string;
-  triggeredAtUtc: string; // ISO
-  resolvedAtUtc: string | null; // ISO ou null
+  triggeredAtUtc: string;
+  resolvedAtUtc: string | null;
 }
 
 export interface ActiveAlertItem {

@@ -5,7 +5,6 @@ import { environment } from '../../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class WeatherApiService {
-  // ajuste se você já usa environment + baseUrl
 
   private readonly baseUrl = environment.api.farm;
   

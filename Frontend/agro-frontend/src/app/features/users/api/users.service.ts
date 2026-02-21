@@ -14,11 +14,9 @@ export class UsersApiService {
         private runtime: RuntimeConfigService
     ) { }
 
-    /** Best-effort: tenta sincronizar login no Users; se falhar, ignora. */
     syncLogin$() {
         const baseUrl = (this.runtime.usersApiBaseUrl ?? '').trim();
 
-        // ✅ Se não tem URL (config não carregou / variável vazia), não faz nada
         if (!baseUrl) return of(null);
 
         const account =
