@@ -7,6 +7,7 @@ public static class SeedData
 {
     // ===== Usuários (Produtores) =====
     public static readonly Guid User1 = Guid.Parse("1550559a-4bd2-4519-bef6-be731a86eb3e");
+
     public static readonly Guid User2 = Guid.Parse("c944762e-30c6-4d63-be18-1b68a8f3d6b4");
     public static readonly Guid User3 = Guid.Parse("b3e91c44-2d7e-4a4c-b8b5-4f9d2c6a3e33");
 

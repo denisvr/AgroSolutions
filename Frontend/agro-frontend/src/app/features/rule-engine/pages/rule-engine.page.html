@@ -1,5 +1,4 @@
 <div class="page">
-  <!-- HERO compacto + Rule Types em chips com tooltip -->
   <p-card styleClass="hero">
     <ng-template pTemplate="header">
       <div class="hero-head">
@@ -31,7 +30,6 @@
   <ng-template #loaded>
     <div class="err" *ngIf="errorInit">{{ errorInit }}</div>
 
-    <!-- ✅ PRINCIPAL: Configured Rules (com tooltip nos headers) -->
     <p-card header="Configured Rules (DB)">
       <p-table [value]="rules" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[10, 20, 40]"
         responsiveLayout="scroll" scrollHeight="520px" styleClass="rules-table">

@@ -29,4 +29,16 @@ public class FieldRepository : IFieldRepository
         await _db.Fields.AddAsync(field, ct);
         await _db.SaveChangesAsync(ct);
     }
+
+    public async Task UpdateAsync(Field field, CancellationToken ct)
+    {
+        _db.Fields.Update(field);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteAsync(Field field, CancellationToken ct)
+    {
+        _db.Fields.Remove(field);
+        await _db.SaveChangesAsync(ct);
+    }
 }

@@ -55,4 +55,20 @@ public class FarmsController : ControllerBase
         var created = await _service.CreateFieldAsync(userId, farmId, req, ct);
         return Created($"/api/fields/{created.Id}", created);
     }
+
+    [HttpPut("{farmId:guid}")]
+    public async Task<ActionResult<FarmResponse>> Update(Guid farmId, [FromBody] CreateFarmRequest req, CancellationToken ct)
+    {
+        var userId = UserContext.GetUserId(HttpContext);
+        var updated = await _service.UpdateFarmAsync(userId, farmId, req, ct);
+        return Ok(updated);
+    }
+
+    [HttpDelete("{farmId:guid}")]
+    public async Task<IActionResult> Delete(Guid farmId, CancellationToken ct)
+    {
+        var userId = UserContext.GetUserId(HttpContext);
+        await _service.DeleteFarmAsync(userId, farmId, ct);
+        return NoContent();
+    }
 }

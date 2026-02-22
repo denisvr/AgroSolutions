@@ -29,4 +29,20 @@ public class FieldsController : ControllerBase
         var field = await _service.GetFieldByIdAsync(userId, fieldId, ct);
         return field is null ? NotFound() : Ok(field);
     }
+
+    [HttpPut("{fieldId:guid}")]
+    public async Task<ActionResult<FieldResponse>> Update(Guid fieldId, [FromBody] CreateFieldRequest req, CancellationToken ct)
+    {
+        var userId = UserContext.GetUserId(HttpContext);
+        var updated = await _service.UpdateFieldAsync(userId, fieldId, req, ct);
+        return Ok(updated);
+    }
+
+    [HttpDelete("{fieldId:guid}")]
+    public async Task<IActionResult> Delete(Guid fieldId, CancellationToken ct)
+    {
+        var userId = UserContext.GetUserId(HttpContext);
+        await _service.DeleteFieldAsync(userId, fieldId, ct);
+        return NoContent();
+    }
 }

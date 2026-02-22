@@ -21,7 +21,7 @@ builder.Services.AddEndpointsApiExplorer();
 
 var tenantId = builder.Configuration["AzureAd:TenantId"] ?? throw new Exception("Missing AzureAd:TenantId");
 var swaggerClientId = builder.Configuration["SwaggerOAuth:ClientId"] ?? throw new Exception("Missing SwaggerOAuth:ClientId");
-var apiAudience = builder.Configuration["SwaggerOAuth:ApiAudience"]?? throw new Exception("Missing SwaggerOAuth:ApiAudience (ex: api://a58b98d5-4077-4d24-b63f-43f11118f68a)");
+var apiAudience = builder.Configuration["SwaggerOAuth:ApiAudience"] ?? throw new Exception("Missing SwaggerOAuth:ApiAudience (ex: api://a58b98d5-4077-4d24-b63f-43f11118f68a)");
 
 var scopeName = builder.Configuration["SwaggerOAuth:ScopeName"] ?? "api_access";
 var fullScope = $"{apiAudience}/{scopeName}";

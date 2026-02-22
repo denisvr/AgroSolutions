@@ -4,8 +4,8 @@ export interface ReadingResponse {
   soilMoisturePercent: number;
   temperatureC: number;
   rainMm: number;
-  measuredAtUtc: string; // ISO
-  receivedAtUtc: string; // ISO
+  measuredAtUtc: string;
+  receivedAtUtc: string; 
 }
 
 export interface ReadingVm extends ReadingResponse {

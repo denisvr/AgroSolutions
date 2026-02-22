@@ -31,4 +31,16 @@ public class FarmRepository : IFarmRepository
         await _db.Farms.AddAsync(farm, ct);
         await _db.SaveChangesAsync(ct);
     }
+
+    public async Task UpdateAsync(FarmEntity farm, CancellationToken ct)
+    {
+        _db.Farms.Update(farm);
+        await _db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteAsync(FarmEntity farm, CancellationToken ct)
+    {
+        _db.Farms.Remove(farm);
+        await _db.SaveChangesAsync(ct);
+    }
 }

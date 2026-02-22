@@ -9,4 +9,8 @@ public interface IFieldRepository
     Task<List<Field>> GetAllAsync(Guid ownerUserId, Guid? farmId, CancellationToken ct);
 
     Task AddAsync(Field field, CancellationToken ct);
+
+    Task UpdateAsync(Field field, CancellationToken ct);
+
+    Task DeleteAsync(Field field, CancellationToken ct);
 }
