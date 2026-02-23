@@ -12,7 +12,7 @@ trigger:
   branches:
     include:           # Só dispara em:
       - develop        # -> desenvolvimento
-      - release/*      # -> staging/prod (via approvals)  (NOVO, mas pertinente)
+      - release/*      # -> staging/prod (via approvals)
       - main           # -> opcional (hotfix)
   paths:
     include:           # Só roda se mudar ESTES caminhos:
@@ -115,7 +115,6 @@ variables:
   azureProdEnvironmentName: 'cae-agrosolutions-prod'
   
   # ----------------------------------------------------------
-  # (NOVO, mas necessário) SCALE para DEV
   # Evita "parar" por scale-to-zero quando não há tráfego
   # ----------------------------------------------------------
   minReplicasDev: '1'
@@ -159,7 +158,6 @@ stages:
     # - Para qualquer ambiente, vamos gerar: yyyymmdd-b<BuildId>
     #   Ex: 20260210-b25
     #
-    # (NOVO, mas necessário para funcionar com deployment job):
     # - As variáveis imageTag1/imageTag2/revisionSuffix precisam "sair" do job CI para os jobs de Deploy.
     # - Para isso usamos isOutput=true + name do step (setTags).
     # ------------------------------------------------------------
@@ -192,7 +190,6 @@ stages:
 
           # ---------------------------
           # 2) TAG RASTREÁVEL (build-<id>)
-          # (OPÇÃO A: mantém a tag de build para rastrear exatamente qual build gerou a imagem)
           # ---------------------------
           $tag2 = "build-$env:BUILD_BUILDID"
 
@@ -250,8 +247,12 @@ stages:
     # PASSO 4: TESTES (se tiver)
     # ------------------------------------------------------------
     - script: |
-        dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build --logger "trx"
-      displayName: 'Executar testes (se existirem)'
+        dotnet test "$(solutionPath)" -c $(buildConfiguration) --no-build \
+          /p:CollectCoverage=true \
+          /p:CoverletOutputFormat=cobertura \
+          /p:CoverletOutput=$(System.DefaultWorkingDirectory)/TestResults/Coverage/ \
+          --logger "trx"
+      displayName: 'Executar testes + cobertura (coverlet)'
       condition: succeededOrFailed()
 
     # ------------------------------------------------------------
@@ -345,7 +346,6 @@ stages:
           #   - rodar MigrateAsync
           #   - rodar SeedData quando IsDevelopment()
           #
-          # (CORREÇÃO DO LOGIN / PULL)
           # - Azure Container Apps puxando imagem do Docker Hub pode falhar por rate limit/intermitência.
           # - Para estabilizar: configuramos registry auth (docker.io) usando DOCKERHUB_USERNAME + DOCKERHUB_TOKEN.
           # ------------------------------------------------------------
@@ -395,7 +395,7 @@ stages:
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
                   echo "Container App existe. Atualizando registry + imagem + revision-suffix + secrets + env vars..."
 
-                  # (CORREÇÃO DO LOGIN) garante credenciais do Docker Hub pro PULL (idempotente)
+                  # garante credenciais do Docker Hub pro PULL (idempotente)
                   az containerapp registry set \
                     -g "$RG" \
                     -n "$APP" \
@@ -497,8 +497,6 @@ stages:
                 echo "Imagem ativa no Azure: $ACTIVE_IMAGE"
                 echo "Imagem esperada (dev): $EXPECTED_IMAGE"
 
-                # Observação: o Azure às vezes retorna "docker.io/denisvr/agro-farm:dev"
-                # então a comparação correta é "termina com repo:tag"
                 if [[ "$ACTIVE_IMAGE" == *"$EXPECTED_IMAGE" ]]; then
                   echo "OK: Azure está rodando a imagem esperada (dev)."
                 else
@@ -523,8 +521,6 @@ stages:
   # ------------------------------------------------------------
   # STAGING normalmente vem do branch main (não PR).
   # A aprovação é configurada no Environment "staging".
-  # ------------------------------------------------------------
-  # - Agora STAGING roda em release/* (e não em main)
   # ------------------------------------------------------------
   condition: >
     and(
@@ -551,8 +547,6 @@ stages:
           # STAGING usa imagem IMUTÁVEL
           # - Ao invés de deployar "latest", usamos build-<id>
           # - Isso garante que STAGING e PROD rodem exatamente o mesmo artefato do CI
-          #
-          # (CORREÇÃO DO LOGIN / PULL)
           # - Também configura registry auth (docker.io) para evitar falha no pull.
           # ------------------------------------------------------------
           - task: AzureCLI@2
@@ -597,7 +591,7 @@ stages:
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
                   echo "Container App existe. Atualizando registry + imagem + revision-suffix + secrets + env vars..."
 
-                  # (CORREÇÃO DO LOGIN) garante credenciais do Docker Hub pro PULL (idempotente)
+                  # garante credenciais do Docker Hub pro PULL (idempotente)
                   az containerapp registry set \
                     -g "$RG" \
                     -n "$APP" \
@@ -681,8 +675,6 @@ stages:
           # PROD também usa imagem IMUTÁVEL
           # - Mesma tag build-<id> usada no STAGING
           # - Isso evita "funciona no staging mas não no prod" por diferença de imagem
-          #
-          # (CORREÇÃO DO LOGIN / PULL)
           # - Também configura registry auth (docker.io) para evitar falha no pull.
           # ------------------------------------------------------------
           - task: AzureCLI@2
@@ -727,7 +719,7 @@ stages:
                 if az containerapp show -g "$RG" -n "$APP" >/dev/null 2>&1; then
                   echo "Container App existe. Atualizando registry + imagem + revision-suffix + secrets + env vars..."
 
-                  # (CORREÇÃO DO LOGIN) garante credenciais do Docker Hub pro PULL (idempotente)
+                  # garante credenciais do Docker Hub pro PULL (idempotente)
                   az containerapp registry set \
                     -g "$RG" \
                     -n "$APP" \
