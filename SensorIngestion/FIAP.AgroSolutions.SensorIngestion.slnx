@@ -4,5 +4,6 @@
     <Project Path="src/FIAP.AgroSolutions.SensorIngestion.Application/FIAP.AgroSolutions.SensorIngestion.Application.csproj" />
     <Project Path="src/FIAP.AgroSolutions.SensorIngestion.Domain/FIAP.AgroSolutions.SensorIngestion.Domain.csproj" />
     <Project Path="src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/FIAP.AgroSolutions.SensorIngestion.Infrastructure.csproj" />
+    <Project Path="src/FIAP.AgroSolutions.SensorIngestion.Tests/FIAP.AgroSolutions.SensorIngestion.Tests.csproj" Id="67e9e7fa-9676-4e8e-90d1-d701670dac18" />
   </Folder>
 </Solution>
