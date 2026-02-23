@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="FIAP.AgroSolutions.Farm.Tests/FIAP.AgroSolutions.Farm.Tests.csproj" Id="e442bb22-b4d2-4f2a-92a9-795627988328" />
     <Project Path="src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj" />
     <Project Path="src/FIAP.AgroSolutions.Farm.Application/FIAP.AgroSolutions.Farm.Application.csproj" />
     <Project Path="src/FIAP.AgroSolutions.Farm.Domain/FIAP.AgroSolutions.Farm.Domain.csproj" />
