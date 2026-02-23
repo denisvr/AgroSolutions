@@ -4,5 +4,6 @@
     <Project Path="src/FIAP.AgroSolutions.Alerts.Application/FIAP.AgroSolutions.Alerts.Application.csproj" />
     <Project Path="src/FIAP.AgroSolutions.Alerts.Domain/FIAP.AgroSolutions.Alerts.Domain.csproj" />
     <Project Path="src/FIAP.AgroSolutions.Alerts.Infrastructure/FIAP.AgroSolutions.Alerts.Infrastructure.csproj" />
+    <Project Path="src/FIAP.AgroSolutions.Alerts.Tests/FIAP.AgroSolutions.Alerts.Tests.csproj" Id="a4544c8f-454c-4c38-8215-a368329d600f" />
   </Folder>
 </Solution>

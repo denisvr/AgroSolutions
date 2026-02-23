@@ -7,6 +7,7 @@ public record SensorSeriesPoint(DateTime BucketStartUtc, decimal AvgSoilMoisture
 public record SensorSeriesResponse(Guid FieldId, DateTime FromUtc, DateTime ToUtc, int BucketMinutes, IReadOnlyList<SensorSeriesPoint> Points);
 public sealed record ReadingResponse(Guid Id, Guid FieldId, decimal SoilMoisturePercent, decimal TemperatureC, decimal RainMm, DateTime MeasuredAtUtc, DateTime ReceivedAtUtc);
 public sealed record ReadingsQueryRequest(Guid FieldId, DateTime? FromUtc, DateTime? ToUtc, int Page = 1, int PageSize = 50, ReadingsSort Sort = ReadingsSort.MeasuredAtDesc);
+
 public enum ReadingsSort
 {
     MeasuredAtDesc = 1,
