@@ -6,7 +6,7 @@
 
 - .NET 10 SDK
 - Node.js and npm
-- SQL Server (LocalDB works for all services except Users)
+- SQL Server LocalDB, or another SQL Server set through `ConnectionStrings`
 - Docker, for RabbitMQ
 - A Microsoft Entra ID tenant with your own app registrations, because every business endpoint requires a token
 
