@@ -122,31 +122,9 @@ The application never handles passwords. Business endpoints require a valid toke
 
 **Known gap:** the Farm API filters data by owner, but Alerts and Sensor Ingestion only check that the caller is signed in.
 
-## Cloud resources
+## Infrastructure
 
-![The 13 Azure resources used by the project](images/azure-resources.png)
-
-| Resource | Count | Region |
-|---|---|---|
-| Container Apps: 3 APIs, RabbitMQ, Prometheus, Grafana | 6 | Spain Central |
-| Container Apps environment | 1 | Spain Central |
-| Log Analytics workspace | 1 | Spain Central |
-| Azure SQL server and databases | 1 + 3 | West US 2 |
-| Static Web App | 1 | West Europe |
-
-The APIs and their databases were in different continents, which adds latency to every query. That is acceptable for a demo, but in production they belong in the same region.
-
-## Hybrid connectivity
-
-```mermaid
-flowchart LR
-    web["Web app<br/>Azure"] -- "1. GET /api/config" --> fn["Azure Function"]
-    fn -- "2. current address" --> web
-    web -- "3. HTTPS" --> ngrok["ngrok tunnel"]
-    ngrok --> svc["Kubernetes service"] --> pod["Users API pod"]
-```
-
-The tunnel address changes on every restart. It is stored as a setting and read at runtime, so the front end does not need a new build.
+The platform used 13 Azure resources and a local Kubernetes cluster. See [Azure infrastructure](azure.md) for the resource group, the constraints and the hybrid connection.
 
 ## Original diagrams
 

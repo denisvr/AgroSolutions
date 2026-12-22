@@ -11,7 +11,7 @@
 ![Prometheus and Grafana](https://img.shields.io/badge/Prometheus%20%2B%20Grafana-observability-E6522C?logo=prometheus&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4)
 
-[Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
+[Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [Azure](docs/azure.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
 
 </div>
 
@@ -68,6 +68,20 @@ Sensor ingestion never waits for rule evaluation. Readings are stored, published
 
 **[Explore the architecture →](docs/architecture.md)**
 
+## Built within real limits
+
+We wanted everything online, but had a student budget. That shaped the architecture:
+
+- **No budget for a Kubernetes cluster in Azure.** Most of the platform runs on Azure Container Apps. One service runs on a local Kubernetes cluster, which met the course requirement.
+- **No hosted build agents at first.** I ran the first pipelines on an agent installed on my own machine, and later kept it to deploy to the local cluster.
+- **One affordable environment.** Development was fully deployed. Staging and production are written in the pipelines, but were never enabled.
+
+The result is a hybrid platform: a cloud front end that uses a service running at home.
+
+![The 13 Azure resources of the project in one resource group](docs/images/azure-resources.png)
+
+**[See how the Azure environment was built →](docs/azure.md)**
+
 ## What I would point out in a code review
 
 **1. No reading is saved without its event.** The reading and its outbox message share one database commit; a background worker publishes them afterwards. The history is deduplicated by `ReadingId`, since delivery is at least once.
@@ -86,18 +100,26 @@ Sensor ingestion never waits for rule evaluation. Readings are stored, published
 
 ```mermaid
 flowchart LR
-    pr["Pull request"] --> ci["Build + test"]
-    ci --> merge["Merge to develop"]
-    merge --> img["Build image<br/>dev + build-id"]
-    img --> hub[("Docker Hub")]
-    hub --> aca["Azure Container Apps<br/>new revision"]
-    hub --> k8s["Local Kubernetes<br/>self-hosted agent"]
-    aca --> check["Report live<br/>revision + image"]
+    feat["feature/*"] -- "pull request<br/>build + test" --> develop
+    develop -- "dev + build-id" --> hub[("Docker Hub")]
+    release["release/*<br/>release candidate"] -. "rc + build-id" .-> hub
+    develop -.-> release
+    hub --> dev["DEV<br/>Azure Container Apps"]
+    hub --> k8s["Local Kubernetes"]
+    hub -.-> stg["STAGING"] -.-> prod["PROD"]
 ```
 
-![Six Azure DevOps pipelines, all with a successful last run](docs/images/azure-pipelines.png)
+<div align="center"><sub>Solid lines ran during the project. Dotted lines are written in the pipelines but were not enabled.</sub></div>
 
-**[Explore the pipelines →](docs/ci-cd.md)**
+- **GitFlow with release candidates:** a version is validated in staging, and the same image goes to production.
+- **Two tags per image:** a mutable one for the environment (`dev`, `rc`, `latest`) and an immutable one for the build (`build-121`).
+- **One pipeline per service:** a change in one service does not rebuild the others.
+
+![A pipeline run with CI and Deploy DEV completed, and STAGING and PROD skipped](docs/images/pipeline-stages.png)
+
+This run can be followed end to end: PR 82 → commit [`322a893`](https://github.com/denisvr/AgroSolutions/commit/322a893) → 9 tests passed → image `build-121` → development.
+
+**[Follow the full delivery process →](docs/ci-cd.md)**
 
 ## Watching it run
 
@@ -114,7 +136,7 @@ flowchart LR
 | Microservices, one database each | Independent deployment and evolution | More infrastructure than an MVP strictly needs |
 | Transactional outbox | A saved reading always has its event recorded | Up to 5 seconds of extra latency when idle |
 | Rule parameters in the database, behaviour in code | Thresholds change without a deployment | New rule types still need code |
-| Container Apps for most services, Kubernetes for one | Low operational effort, plus hybrid experience | Two deployment models to maintain |
+| Container Apps for most services, Kubernetes for one | Low cost and effort, plus hands-on Kubernetes | Two deployment models to maintain |
 | Entra ID instead of custom login | No passwords stored | Running it requires an Entra tenant |
 
 **[Read the decision records →](docs/decisions.md)**

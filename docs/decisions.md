@@ -30,9 +30,9 @@ The main technical decisions, written in English from the original wiki, the cod
 
 ## 5. Use Container Apps, with one service on Kubernetes
 
-- **Context:** the goal was to have everything online with little operational work, and the brief required Kubernetes.
+- **Context:** the goal was to have everything online. The brief required Kubernetes, but there was no budget for a cluster in Azure.
 - **Decision:** run most services on Azure Container Apps and Users on a local cluster.
-- **Consequence:** the project shows both a managed and a self-managed platform, joined by a self-hosted agent and a tunnel. The Users service depends on a local machine.
+- **Consequence:** the project shows both a managed and a self-managed platform, joined by a self-hosted agent and a tunnel. The Users service depends on a local machine. See [Azure infrastructure](azure.md).
 
 ## 6. Delegate identity to Microsoft Entra ID
 
