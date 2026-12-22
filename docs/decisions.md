@@ -1,0 +1,48 @@
+# Decision records
+
+The main technical decisions, written in English from the original wiki, the code and the recorded presentation. The "today" notes are a later review.
+
+## 1. Split the system into four services
+
+- **Context:** managing farms, receiving readings and evaluating rules change for different reasons and have different load.
+- **Decision:** Farm, Sensor Ingestion, Alerts and Users, each with its own database and pipeline.
+- **Consequence:** they deploy and fail independently, but there is more to operate, and data is duplicated between services.
+- **Today:** the brief required microservices. For a real MVP with one team, I would consider a modular monolith first.
+
+## 2. Communicate through events
+
+- **Context:** sensors send data in bursts, and rule evaluation is slower than storing a reading.
+- **Decision:** publish readings to RabbitMQ and evaluate them asynchronously.
+- **Consequence:** ingestion stays fast and Alerts can catch up after an outage. Alerts appear with a short delay, which is fine for conditions measured in hours.
+
+## 3. Use a transactional outbox
+
+- **Context:** saving a reading and publishing an event are two operations; a crash between them would lose the event.
+- **Decision:** save both in one commit and publish from a background worker.
+- **Consequence:** events are delivered at least once, so the consumer must tolerate duplicates. An idle worker adds up to 5 seconds.
+- **Today:** I would add broker confirms, because an event is currently marked as processed as soon as it is sent.
+
+## 4. Keep rule parameters in the database and behaviour in code
+
+- **Context:** thresholds vary by crop and region, but a fully configurable rule language would be a project of its own.
+- **Decision:** four evaluation strategies in code, configured by database rows.
+- **Consequence:** tuning needs no deployment; a new type of rule does.
+
+## 5. Use Container Apps, with one service on Kubernetes
+
+- **Context:** the goal was to have everything online with little operational work, and the brief required Kubernetes.
+- **Decision:** run most services on Azure Container Apps and Users on a local cluster.
+- **Consequence:** the project shows both a managed and a self-managed platform, joined by a self-hosted agent and a tunnel. The Users service depends on a local machine.
+
+## 6. Delegate identity to Microsoft Entra ID
+
+- **Context:** the brief asked for sign-in with e-mail and password.
+- **Decision:** use Entra ID with OpenID Connect instead of storing credentials.
+- **Consequence:** no passwords to protect, and token validation is standard. Running the project requires an Entra tenant.
+
+## 7. Give each service its own pipeline
+
+- **Context:** all services live in one repository.
+- **Decision:** one pipeline per service, triggered by path.
+- **Consequence:** builds are fast and isolated, but the YAML is largely repeated.
+- **Today:** I would extract shared pipeline templates.

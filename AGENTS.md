@@ -1,0 +1,44 @@
+# Repository guide for AI agents
+
+Factual map of the repository, for code assistants and automated reviewers.
+
+## What this is
+
+An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front end, RabbitMQ and SQL Server. It was a postgraduate final project, delivered in February 2026. The `hackathon-final` tag is the unmodified delivery; later commits add documentation.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `Farm/`, `SensorIngestion/`, `Alerts/`, `Users/` | One solution per service, with `Api`, `Application`, `Domain` and `Infrastructure` projects |
+| `Frontend/agro-frontend/` | Angular app; `api/` holds an Azure Function |
+| `Observability/Prometheus/` | Prometheus image and configuration |
+| `Users/ks8/base/` | Kubernetes manifests (the folder name is a typo for `k8s`) |
+| `*-ci.yml`, `azure-pipelines.yml` | Original Azure DevOps pipelines; they do not run on GitHub |
+| `docs/` | Architecture, decisions, alert engine, CI/CD, observability |
+
+## Key code
+
+| Topic | File |
+|---|---|
+| Transactional outbox | `SensorIngestion/src/*.Application/Services/ReadingService.cs`, `SensorIngestion/src/*.Infrastructure/Outbox/` |
+| Rule engine | `Alerts/src/*.Application/Services/AlertEngineService.cs` |
+| Message consumer | `Alerts/src/*.Infrastructure/Consumers/SensorReadingConsumer.cs` |
+| Ownership checks | `Farm/src/*.Api/Security/UserContext.cs` |
+
+## Commands
+
+```bash
+dotnet test Farm/FIAP.AgroSolutions.Farm.slnx
+dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx
+dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
+cd Frontend/agro-frontend && npm ci && npm run build
+```
+
+Backend tests need no external services. `npm test` currently fails on the default spec.
+
+## Conventions
+
+- Code comments and UI text are in Portuguese; documentation is in English.
+- Services do not share databases. They communicate through the `sensor.readings` queue.
+- Known limitations are listed in the README.
