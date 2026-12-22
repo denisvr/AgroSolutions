@@ -15,7 +15,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | `Observability/Prometheus/` | Prometheus image and configuration |
 | `Users/ks8/base/` | Kubernetes manifests (the folder name is a typo for `k8s`) |
 | `*-ci.yml`, `azure-pipelines.yml` | Original Azure DevOps pipelines; they do not run on GitHub |
-| `docs/` | Architecture, decisions, alert engine, CI/CD, observability |
+| `docs/` | Architecture, Azure infrastructure, hybrid connection, decisions, alert engine, CI/CD, observability |
 
 ## Key code
 

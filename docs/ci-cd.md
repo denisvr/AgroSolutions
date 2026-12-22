@@ -1,5 +1,45 @@
 # CI/CD
 
+From a branch to a running container: how code was versioned, built, tagged and deployed.
+
+- [Branching: GitFlow with release candidates](#branching-gitflow-with-release-candidates)
+- [Pipelines](#pipelines)
+- [Image tags: mutable and immutable](#image-tags-mutable-and-immutable)
+- [Following one deployment](#following-one-deployment)
+- [Build agents](#build-agents)
+- [What ran and what was only prepared](#what-ran-and-what-was-only-prepared)
+
+## Branching: GitFlow with release candidates
+
+```mermaid
+gitGraph
+    commit id: "start"
+    branch develop
+    commit id: "dev"
+    branch feature/alerts
+    commit id: "rule engine"
+    commit id: "tests"
+    checkout develop
+    merge feature/alerts id: "PR + CI"
+    branch release/1.0
+    commit id: "fix" tag: "rc"
+    checkout main
+    merge release/1.0 tag: "latest"
+    checkout develop
+    merge release/1.0
+```
+
+| Branch | Purpose | Image tag | Environment |
+|---|---|---|---|
+| `feature/*` | One change, merged through a pull request | none | none |
+| `develop` | Integration | `dev` | Development |
+| `release/*` | **Release candidate**, validated before going live | `rc` | Staging, then production |
+| `main` | What is in production | `latest` | none, it records the release |
+
+A release candidate freezes a version. It is tested in staging while `develop` keeps moving, and production receives **the same image** that was approved, not a new build of the same code.
+
+## Pipelines
+
 Each deployable part has its own Azure DevOps pipeline, triggered only when its folder changes. A front-end fix does not rebuild the backend.
 
 ![Six pipelines with successful last runs, taking between 1m41s and 7m20s](images/azure-pipelines.png)
@@ -13,78 +53,105 @@ Each deployable part has its own Azure DevOps pipeline, triggered only when its 
 | Front end | [`frontend-ci.yml`](../frontend-ci.yml) | Azure Static Web Apps |
 | Users | [`azure-pipelines.yml`](../azure-pipelines.yml) | Local Kubernetes |
 
-## What happens on a merge
+The API pipelines for Azure have four stages:
 
 ```mermaid
-flowchart TB
-    subgraph ci["CI stage"]
-        tags["Compute tags<br/>and revision suffix"] --> build["Restore + build"]
-        build --> test["Run tests<br/>publish results"]
-        test --> push["Build and push image"]
+flowchart LR
+    subgraph ci["1. CI"]
+        direction TB
+        tags["Compute tags"] --> build["Restore + build"] --> test["Test + coverage"] --> push["Build + push image"]
     end
-
-    push --> hub[("Docker Hub")]
-
-    subgraph dev["Deploy DEV: automatic"]
-        secrets["Update registry credentials<br/>and secrets"] --> update["Create or update<br/>Container App"]
-        update --> verify["Report active revision,<br/>image and scale"]
+    subgraph dev["2. DEV"]
+        direction TB
+        secrets["Set secrets"] --> update["Create or update<br/>Container App"] --> verify["Report active<br/>revision + image"]
     end
-
-    subgraph later["Written, but disabled"]
-        stg["Deploy STAGING<br/>release/*"]
-        prod["Deploy PROD"]
+    subgraph stg["3. STAGING"]
+        s["Deploy build-id<br/>release/* only"]
     end
-
-    hub --> secrets
-    hub -.-> stg
-    stg -.-> prod
+    subgraph prod["4. PROD"]
+        p["Deploy the same<br/>build-id"]
+    end
+    ci -- develop --> dev
+    ci -. "release/*" .-> stg -.-> prod
 ```
 
-Pull requests build and test only. They never publish an image.
+- **Pull requests** build and test only. They never publish an image, which keeps the registry clean.
+- **Migrations** run automatically in development and staging, but are off by default for production.
+- **Approvals** are meant to be set on the Azure DevOps environments, not in YAML, so changing the code cannot bypass them.
 
-The disabled stages were designed to promote the **same immutable image** from staging to production, with approvals intended on each environment, so production would run exactly what was validated.
+## Image tags: mutable and immutable
 
-## Image tags
+Every image is pushed to Docker Hub with two tags:
 
-| Source | Moving tag | Immutable tag |
+| Tag | Example | Changes? | Answers |
+|---|---|---|---|
+| Mutable | `dev`, `rc`, `latest` | Moves with every build | What is current in this environment? |
+| Immutable | `build-121` | Never reused | Which exact build is this? |
+
+![Docker Hub tags for the Farm image: build-121, dev, build-115, build-113 and build-110](images/docker-hub-tags.png)
+
+Development uses the mutable tag for simplicity. Staging, production and the local Kubernetes cluster use the immutable one, where knowing exactly what is running matters. To roll back, deploy an older `build-<id>`; nothing needs to be rebuilt.
+
+## Following one deployment
+
+A real run from 23 February 2026, traceable end to end:
+
+![Azure DevOps run farm-ci-20260223.5 with CI and Deploy DEV completed, and STAGING and PROD skipped](images/pipeline-run.png)
+
+| Step | Evidence |
+|---|---|
+| Pull request | Merged PR 82 into `develop` |
+| Commit | [`322a893`](https://github.com/denisvr/AgroSolutions/commit/322a893), still in this repository |
+| Pipeline run | `farm-ci-20260223.5`, build ID 121, 3m 32s |
+| Tests | 9 of 9 passed |
+| Image | `denisvr/agro-farm:build-121`, also tagged `dev` |
+| Azure revision | Named by the pipeline as `<date>-b<build id>`: `20260223-b121` |
+
+The build ID appears in the pipeline, the image and the revision. Starting from a running container, you can reach the commit that produced it.
+
+## Build agents
+
+The agents changed as the project's limits changed, and the history of the YAML files shows it:
+
+| Period | Builds | Kubernetes deployment |
 |---|---|---|
-| `develop` | `dev` | `build-<id>` |
-| `release/*` | `rc` | `build-<id>` |
-| `main` | `latest` | `build-<id>` |
+| 5 to 10 February | **Self-hosted**, on my machine | None yet |
+| From 10 February | Microsoft-hosted Ubuntu | None yet |
+| From 19 February | Microsoft-hosted Ubuntu | **Self-hosted**, on my machine |
 
-The moving tag says **where** an image belongs; the immutable tag says **which build** it is. Azure revisions follow the same idea, for example `20260223-b121`, so a running container leads back to its build, and any previous build can be redeployed.
-
-## Deploying to a cluster inside my network
-
-A cloud-hosted agent cannot reach a Kubernetes cluster on a local machine. The Users pipeline is split in two:
+At first, the subscription did not allow hosted agents, so I installed the Azure DevOps agent locally rather than wait. Later, the local agent became the right tool for another job: deploying to a cluster that the cloud cannot reach.
 
 ```mermaid
 flowchart LR
     subgraph cloud["Microsoft-hosted agent"]
-        b["Build, test, push image"]
+        b["Build + push image"]
     end
     b --> hub[("Docker Hub")]
-    subgraph onprem["Self-hosted agent, local machine"]
-        apply["kubectl apply<br/>manifests"] --> set["kubectl set image<br/>immutable tag"]
+    subgraph onprem["Self-hosted agent, my machine"]
+        apply["kubectl apply<br/>manifests"] --> set["kubectl set image<br/>build tag"]
         set --> roll["kubectl rollout status"]
     end
     hub --> apply
 ```
 
-The self-hosted agent connects **out** to Azure DevOps, so no inbound port is opened. The last step waits for the rollout to finish, so a failed deployment fails the pipeline.
+The agent connects **out** to Azure DevOps, so no inbound port is opened. The last step waits for the rollout, so a failed deployment fails the pipeline.
 
 ## Secrets
 
-Connection strings and tokens are secret pipeline variables. In Azure, connection strings are stored as Container App secrets and referenced by name, not written as plain environment variables. Azure access uses workload identity federation, so there is no stored cloud password.
+Connection strings and tokens are secret pipeline variables. In Azure, connection strings become Container App secrets, referenced by name. Azure access uses workload identity federation, so no cloud password is stored.
 
-## Original design
+## What ran and what was only prepared
 
-![Original CI/CD diagram](images/ci-cd.png)
+| Capability | Status |
+|---|---|
+| Feature branches, pull requests, `develop` | Used throughout the project |
+| Build, test, image and deployment to development | Ran on every merge that touched the service |
+| Deployment to local Kubernetes | Ran |
+| `release/*`, staging and production | Written in YAML and disabled with `enableStagingProd: 'false'`. No release branch was created |
+| Helm and semantic versions, shown in the diagram below | Not implemented; `kubectl` and build numbers were used |
 
-This diagram, from the project wiki, shows the **target** process. What was delivered differs:
+There was one environment because of cost, not design: enabling the rest needs the Azure resources, their secrets, the approvals and that switch.
 
-- Staging and production stages exist in YAML but are disabled; only the development environment was deployed.
-- Users is deployed with `kubectl`, not Helm.
-- Images use build numbers, not semantic versions.
+![Original CI/CD diagram from the project wiki, showing the target process](images/ci-cd.png)
 
 The YAML files are kept for reference. They do not run on GitHub.
