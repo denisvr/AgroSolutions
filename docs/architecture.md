@@ -124,7 +124,7 @@ The application never handles passwords. Business endpoints require a valid toke
 
 ## Infrastructure
 
-The platform used 13 Azure resources and a local Kubernetes cluster. See [Azure infrastructure](azure.md) for the resource group, the constraints and the hybrid connection.
+The platform used 13 Azure resources and a local Kubernetes cluster. See [Azure infrastructure](azure.md) for the resource group and the constraints, and [Making a local service part of the cloud](hybrid.md) for the hybrid connection.
 
 ## Original diagrams
 

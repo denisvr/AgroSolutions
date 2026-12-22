@@ -11,7 +11,7 @@
 ![Prometheus and Grafana](https://img.shields.io/badge/Prometheus%20%2B%20Grafana-observability-E6522C?logo=prometheus&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4)
 
-[Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [Azure](docs/azure.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
+[Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [Azure](docs/azure.md) · [Hybrid cloud](docs/hybrid.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
 
 </div>
 
@@ -76,7 +76,7 @@ We wanted everything online, but had a student budget. That shaped the architect
 - **No hosted build agents at first.** I ran the first pipelines on an agent installed on my own machine, and later kept it to deploy to the local cluster.
 - **One affordable environment.** Development was fully deployed. Staging and production are written in the pipelines, but were never enabled.
 
-The result is a hybrid platform: a cloud front end that uses a service running at home.
+We still wanted **100% of the APIs online**, so I exposed the local one through a tunnel. The front end discovers its address at runtime, and the user never notices that one service runs at home. **[See how it works →](docs/hybrid.md)**
 
 ![The 13 Azure resources of the project in one resource group](docs/images/azure-resources.png)
 
@@ -91,7 +91,7 @@ The result is a hybrid platform: a cloud front end that uses a service running a
 [`AlertEngineService`](Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs) · [How it works](docs/alert-engine.md)
 
 **3. The cloud front end finds a service on my machine.** The Users API ran on local Kubernetes behind a tunnel whose address changes. The app asks a small Azure Function for that address at runtime, so no rebuild is needed.
-[`api/config`](Frontend/agro-frontend/api/config/index.js) · [`RuntimeConfigService`](Frontend/agro-frontend/src/app/core/config/runtime-config.service.ts)
+[`api/config`](Frontend/agro-frontend/api/config/index.js) · [`RuntimeConfigService`](Frontend/agro-frontend/src/app/core/config/runtime-config.service.ts) · [How it works](docs/hybrid.md)
 
 **4. Every deployment can be traced to a build.** Images carry an environment tag and an immutable build tag, Azure revisions include the build number, and the API pipelines end by reporting what is actually running.
 [`farm-ci.yml`](farm-ci.yml) · [How it works](docs/ci-cd.md)

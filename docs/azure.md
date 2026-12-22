@@ -91,20 +91,7 @@ az containerapp update -g "$RG" -n "$APP" \
 
 ## The local side
 
-![Kubernetes deployment steps in Azure DevOps: check kubectl, apply manifests, update the immutable image and wait for the rollout](images/kubernetes-deploy.png)
-
-```mermaid
-flowchart LR
-    fn["Azure Function<br/>/api/config"] -- "1. current address" --> web["Web app<br/>Azure"]
-    web -- "2. HTTPS + JWT" --> ngrok["ngrok tunnel"]
-    ngrok --> svc
-    subgraph home["My machine"]
-        svc["NodePort service"] --> pod["agro-users pod"] --> db[("SQL Server")]
-        agent["Azure DevOps agent"] -. "kubectl" .-> pod
-    end
-```
-
-The tunnel address changes on every restart. It is stored as an application setting and read at runtime, so the front end does not need a new build. The [manifests](../Users/ks8/base) define a namespace, a deployment with probes and a service.
+The Users API ran on Kubernetes on my own machine, yet the front end in Azure used it like any other API. A tunnel, a runtime setting and a self-hosted agent made that possible: see [Making a local service part of the cloud](hybrid.md).
 
 ## What I would change
 
