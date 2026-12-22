@@ -1,78 +1,140 @@
-# AgroSolutions
+<div align="center">
 
-**A smart-farming platform that turns field sensor readings into actionable alerts.**
+# 🌱 AgroSolutions
 
-Farmers register their farms and fields, sensors report soil moisture, temperature and rainfall, and an event-driven rule engine decides when a field needs attention: drought, waterlogging, heat stress, disease risk and more.
+**An event-driven smart-farming platform that turns field sensor readings into actionable alerts.**
 
-`.NET 10` · `ASP.NET Core` · `EF Core` · `SQL Server` · `RabbitMQ` · `Angular 21` · `Microsoft Entra ID` · `OpenTelemetry` · `Prometheus` · `Docker` · `Kubernetes` · `Azure Container Apps` · `Azure DevOps`
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![Angular 21](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-event--driven-FF6600?logo=rabbitmq&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-hybrid-326CE5?logo=kubernetes&logoColor=white)
+![Prometheus and Grafana](https://img.shields.io/badge/Prometheus%20%2B%20Grafana-observability-E6522C?logo=prometheus&logoColor=white)
+![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4)
 
-[Watch the demo (Portuguese)](https://www.youtube.com/watch?v=s24TW8aGrFE) · [Architecture and decisions](docs/architecture.md) · [Container images](https://hub.docker.com/u/denisvr)
+[Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
 
-> **Project status.** This is the final project of my postgraduate degree in .NET Systems Architecture at FIAP (Brazil), delivered in February 2026 and graded 90/100. The code is published as it was delivered; the [`hackathon-final`](../../tree/hackathon-final) tag marks that exact state. The cloud environment is no longer online. Code comments and the UI are in Portuguese.
+</div>
+
+![Dashboard of a soybean field showing an attention status, a risk score of 52, 30 days of soil moisture, temperature and rain charts, two active alerts and the weather forecast](docs/images/app-dashboard.png)
+
+<div align="center"><sub>The live application in February 2026, showing 30 days of real weather data for Petrolina, Brazil. The engine raised drought and heat stress alerts.</sub></div>
+
+## The challenge
+
+A traditional farming cooperative makes field decisions from experience, without real-time data. The result is wasted water and lower yields. The brief: design and build the MVP of an IoT platform that collects sensor data, shows what is happening in each field and warns the farmer when something needs attention.
+
+It had to use microservices, messaging, Kubernetes, observability and automated CI/CD. This was the final project of my postgraduate degree in **.NET Systems Architecture at FIAP**, Brazil, built in four weeks and **graded 90/100**.
+
+## The solution at a glance
+
+| | |
+|---|---|
+| **Backend** | 4 independent .NET 10 microservices, each with its own database |
+| **Messaging** | RabbitMQ with a transactional outbox |
+| **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
+| **Front end** | Angular 21 dashboard with charts, alert management and a view into the rule engine |
+| **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
+| **Cloud** | 13 Azure resources, plus one service on a local Kubernetes cluster |
+| **Delivery** | 6 Azure DevOps pipelines, from pull request to running container |
+| **Observability** | OpenTelemetry → Prometheus → Grafana |
 
 ## Architecture
 
-![Architecture diagram: an Angular front end on Azure Static Web Apps calls three APIs on Azure Container Apps and a Users API on a local Kubernetes cluster](docs/images/architecture.png)
+```mermaid
+flowchart LR
+    farmer(["👩‍🌾 Farmer"]) --> web["Angular app<br/>Static Web Apps"]
 
-| Service | Responsibility | Ran on |
+    web --> users
+    web --> farm
+    web --> ingest
+    web --> alerts
+
+    subgraph local["Local Kubernetes"]
+        users["Users API"] --> usersdb[("Users DB")]
+    end
+
+    subgraph azure["Azure Container Apps + Azure SQL"]
+        farm["Farm API"] --> farmdb[("Farm DB")]
+        ingest["Sensor Ingestion API"] --> ingestdb[("Ingestion DB<br/>+ outbox")]
+        ingestdb -- "outbox publisher" --> mq[["RabbitMQ"]]
+        mq --> alerts["Alerts API<br/>+ rule engine"]
+        alerts --> alertsdb[("Alerts DB")]
+    end
+```
+
+Around this core, **Microsoft Entra ID** signs users in, **Open-Meteo** supplies forecasts and historical weather, and **Prometheus and Grafana** monitor the services running in Azure.
+
+Sensor ingestion never waits for rule evaluation. Readings are stored, published as events and evaluated independently, so a traffic burst or an outage in Alerts does not stop data coming in.
+
+**[Explore the architecture →](docs/architecture.md)**
+
+## What I would point out in a code review
+
+**1. No reading is saved without its event.** The reading and its outbox message share one database commit; a background worker publishes them afterwards. The history is deduplicated by `ReadingId`, since delivery is at least once.
+[`ReadingService`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/Services/ReadingService.cs) · [`OutboxPublisher`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/Outbox/OutboxPublisher.cs) · [`ReadingsQuery`](Alerts/src/FIAP.AgroSolutions.Alerts.Infrastructure/Queries/ReadingsQuery.cs)
+
+**2. The rule engine understands time.** "Below 30% for 24 hours" needs memory, not just a comparison. The engine keeps a state per field and rule, tracks when a condition started and avoids repeating active alerts.
+[`AlertEngineService`](Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs) · [How it works](docs/alert-engine.md)
+
+**3. The cloud front end finds a service on my machine.** The Users API ran on local Kubernetes behind a tunnel whose address changes. The app asks a small Azure Function for that address at runtime, so no rebuild is needed.
+[`api/config`](Frontend/agro-frontend/api/config/index.js) · [`RuntimeConfigService`](Frontend/agro-frontend/src/app/core/config/runtime-config.service.ts)
+
+**4. Every deployment can be traced to a build.** Images carry an environment tag and an immutable build tag, Azure revisions include the build number, and the API pipelines end by reporting what is actually running.
+[`farm-ci.yml`](farm-ci.yml) · [How it works](docs/ci-cd.md)
+
+## From commit to cloud
+
+```mermaid
+flowchart LR
+    pr["Pull request"] --> ci["Build + test"]
+    ci --> merge["Merge to develop"]
+    merge --> img["Build image<br/>dev + build-id"]
+    img --> hub[("Docker Hub")]
+    hub --> aca["Azure Container Apps<br/>new revision"]
+    hub --> k8s["Local Kubernetes<br/>self-hosted agent"]
+    aca --> check["Report live<br/>revision + image"]
+```
+
+![Six Azure DevOps pipelines, all with a successful last run](docs/images/azure-pipelines.png)
+
+**[Explore the pipelines →](docs/ci-cd.md)**
+
+## Watching it run
+
+![Grafana dashboard with requests per service, 95th percentile latency, active requests, 332 events processed in 10 minutes, success rate and error status](docs/images/grafana-dashboard.png)
+
+<div align="center"><sub>Grafana during the demo, while the platform processed a simulated month of readings.</sub></div>
+
+**[Explore observability →](docs/observability.md)**
+
+## Decisions and trade-offs
+
+| Decision | Gained | Paid |
 |---|---|---|
-| [Farm](Farm) | Farms, fields and weather forecast (Open-Meteo, cached for 10 minutes) | Azure Container Apps |
-| [SensorIngestion](SensorIngestion) | Validates and stores readings, publishes events, simulates sensors | Azure Container Apps |
-| [Alerts](Alerts) | Consumes readings, runs the rule engine, serves alerts and field status | Azure Container Apps |
-| [Users](Users) | User profile and login history | Local Kubernetes, exposed through ngrok |
-| [Frontend](Frontend/agro-frontend) | Dashboard, farm management, alerts and rule engine views | Azure Static Web Apps |
-| [Prometheus](Observability/Prometheus) | Scrapes the three cloud APIs and RabbitMQ | Container image |
+| Microservices, one database each | Independent deployment and evolution | More infrastructure than an MVP strictly needs |
+| Transactional outbox | A saved reading always has its event recorded | Up to 5 seconds of extra latency when idle |
+| Rule parameters in the database, behaviour in code | Thresholds change without a deployment | New rule types still need code |
+| Container Apps for most services, Kubernetes for one | Low operational effort, plus hybrid experience | Two deployment models to maintain |
+| Entra ID instead of custom login | No passwords stored | Running it requires an Entra tenant |
 
-Each service has its own database, solution, Docker image and pipeline, and is split into `Api`, `Application`, `Domain` and `Infrastructure` projects.
-
-### From reading to alert
-
-![Sequence diagram: a reading is stored with an outbox message, published to RabbitMQ, consumed by the Alerts service and evaluated by the rule engine](docs/images/alert-sequence.png)
-
-## Engineering highlights
-
-- **Transactional outbox.** A reading and its event are saved in the same database commit, so a reading is never stored without its event being recorded. A background worker publishes pending events to RabbitMQ.
-  [`ReadingService`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/Services/ReadingService.cs) · [`OutboxPublisher`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/Outbox/OutboxPublisher.cs)
-- **Data-driven rule engine.** Rules are database rows, not `if` statements. Four rule kinds cover sustained conditions, instant triggers with cooldown, sums over a time window and two combined metrics.
-  [`AlertEngineService`](Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs) · [`RulesSeeder`](Alerts/src/FIAP.AgroSolutions.Alerts.Infrastructure/Persistence/Seed/RulesSeeder.cs)
-- **Tolerates duplicate messages in the history.** Readings are stored once per `ReadingId`, so redelivery does not distort rainfall totals.
-  [`ReadingsQuery`](Alerts/src/FIAP.AgroSolutions.Alerts.Infrastructure/Queries/ReadingsQuery.cs)
-- **Centralised identity.** The front end signs in with Microsoft Entra ID (OAuth 2.0 / OpenID Connect) and every business endpoint requires a JWT.
-- **Built to be operated.** Services expose Prometheus metrics and separate liveness and readiness health checks.
-- **One pipeline per service.** Build, test, publish an image with an immutable build tag, deploy, then check which revision is live.
-  [`farm-ci.yml`](farm-ci.yml)
-
-## Key decisions
-
-| Decision | Why | Trade-off |
-|---|---|---|
-| Microservices with a database each | Domains evolve and deploy independently | More infrastructure than an MVP strictly needs |
-| RabbitMQ between ingestion and alerts | Absorbs bursts; ingestion does not wait for rule evaluation | Alerts are eventually consistent |
-| Outbox instead of publishing directly | Avoids "saved but never announced" | Up to 5 seconds of extra latency when idle |
-| Azure Container Apps for most services | Containers without operating a cluster | Less control than Kubernetes |
-| Kubernetes for the Users service | Meets the brief and exercises hybrid cloud and on-premises delivery | Depends on a local machine and a tunnel |
-
-The full reasoning is in [docs/architecture.md](docs/architecture.md).
+**[Read the decision records →](docs/decisions.md)**
 
 ## From the course to the code
 
-| Topic studied | Where it shows up |
+| Studied | Applied |
 |---|---|
-| Clean Architecture, SOLID | Layered projects and dependency inversion in every service |
-| Microservices | Four services split by business capability |
-| ASP.NET Core APIs, EF Core | REST APIs, migrations, SQL Server persistence |
-| Software quality | xUnit tests, with SQLite in memory for repositories |
-| Messaging | RabbitMQ and the outbox |
-| Docker and Kubernetes | One Dockerfile per API; [manifests](Users/ks8/base) for the Users service |
-| DevOps, Azure DevOps | Multi-stage YAML pipelines and a self-hosted agent |
-| Serverless | [Azure Function](Frontend/agro-frontend/api/config) serving runtime configuration to the front end |
-| Monitoring | OpenTelemetry metrics, Prometheus, health checks |
+| Clean Architecture, SOLID | `Api`, `Application`, `Domain` and `Infrastructure` projects in every service |
+| Microservices, messaging | Four services, RabbitMQ, transactional outbox |
+| ASP.NET Core, EF Core | REST APIs, migrations, SQL Server |
+| Software quality | 27 xUnit tests, with in-memory SQLite for persistence |
+| Docker, Kubernetes | One Dockerfile per API, [manifests](Users/ks8/base), rollout from the pipeline |
+| Azure DevOps | Multi-stage YAML, environments, self-hosted agent |
+| Serverless | Azure Function for runtime configuration |
+| Monitoring | OpenTelemetry, Prometheus, Grafana, health checks |
 
-## Running it
+## Run the tests
 
-### Tests
-
-Requires the .NET 10 SDK only.
+You only need the .NET 10 SDK:
 
 ```bash
 dotnet test Farm/FIAP.AgroSolutions.Farm.slnx
@@ -80,44 +142,27 @@ dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx
 dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
 ```
 
-### Full application
+Running the whole platform also needs SQL Server, RabbitMQ and your own Entra ID app registrations. See [Running locally](docs/running-locally.md).
 
-This needs SQL Server, RabbitMQ, Node.js and **your own Microsoft Entra ID app registrations**, because every endpoint is authenticated. A one-command local setup is the first item on the roadmap.
+## Status and what comes next
 
-1. Start RabbitMQ: `docker run -d -p 5672:5672 -p 15672:15672 rabbitmq:3-management`
-2. Set `ConnectionStrings`, `AzureAd` and `SwaggerOAuth` for each API. The defaults use SQL Server LocalDB, except for Users.
-3. Set the matching client, tenant and scopes in the front end.
-4. Run each API with `dotnet run --project <Api project>`. Migrations are applied on startup.
-5. In `Frontend/agro-frontend`, run `npm ci` and `npm start`, then open `http://localhost:4200`.
+The code is published **as delivered**; the [`hackathon-final`](../../tree/hackathon-final) tag marks that state. The Azure environment is no longer online, so the screenshots come from the recorded demo. The UI and code comments are in Portuguese.
 
-| API | Local address |
-|---|---|
-| Farm | `http://localhost:5268` |
-| SensorIngestion | `http://localhost:5266` |
-| Alerts | `http://localhost:5036` |
-| Users | `http://localhost:5233` |
+Looking at it now, these are the gaps I would close first:
 
-## Known limitations
+- **Authorization:** Alerts and SensorIngestion check that a user is signed in, but not that they own the field.
+- **Failed messages** are discarded. They need a dead-letter queue, and publishing needs broker confirms.
+- **The extreme rain rule** was seeded without its 50 mm threshold.
+- **The Kubernetes liveness probe** depends on the database, so a database outage restarts a healthy container.
+- **Tests:** Users has none, and the default Angular spec fails.
+- **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
 
-This was a time-boxed MVP. These are the gaps I would close before calling it production-ready:
+After that: a one-command local environment, GitHub Actions and dependency updates.
 
-- **Authorization:** the Farm API filters by owner, but Alerts and SensorIngestion only check that the user is signed in.
-- **Messaging:** failed messages are discarded because there is no dead-letter queue, and publishing does not use broker confirms.
-- **Rules:** several durations are shortened to 2 minutes for the demo, although their labels still say 12h or 24h. The "extreme rain" rule is seeded without its 50 mm threshold.
-- **Tests:** Users has no tests, and the front end only has the default Angular spec, which fails.
-- **Delivery:** staging and production stages exist but are disabled. There is no infrastructure as code, and the Grafana dashboards were not versioned.
-
-## Roadmap
-
-1. One-command local environment with Docker Compose
-2. Fix the limitations above, starting with authorization and the dead-letter queue
-3. GitHub Actions and dependency updates
-4. Infrastructure as code and versioned Grafana dashboards
-
-## About
+## About me
 
 I'm **Denis Silva**, a .NET developer with 12 years of experience.
 
-The project was submitted by a team of four. I designed the architecture and wrote nearly all the code in this repository: 84 of the 85 non-merge commits are mine. The history was imported unchanged from Azure DevOps, so you can follow how it was built.
+This was submitted by a team of four. I designed the architecture and wrote nearly all of the code in this repository: 84 of the 85 non-merge commits are mine. The history came unchanged from Azure DevOps, so you can follow how it was built.
 
-[LinkedIn](https://www.linkedin.com/in/denisvr01) · [GitHub](https://github.com/denisvr)
+[LinkedIn](https://www.linkedin.com/in/denisvr01) · [GitHub](https://github.com/denisvr) · [Docker Hub](https://hub.docker.com/u/denisvr)

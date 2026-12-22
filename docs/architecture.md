@@ -1,66 +1,157 @@
-# Architecture and decisions
+# Architecture
 
-This page is an English adaptation of the original project wiki, written in February 2026. Where the original design and the delivered code differ, the difference is noted.
+## Requirements and how they were met
 
-## Context
+| Requirement | Solution |
+|---|---|
+| Farmer sign-in | Microsoft Entra ID, with login history in the Users service |
+| Farms and fields with their crop | Farm API and management pages |
+| Ingest soil moisture, temperature and rainfall | Sensor Ingestion API, plus a simulator |
+| Historical charts and a status per field | Angular dashboard |
+| Alerts, such as moisture below 30% for 24 hours | [Rule engine](alert-engine.md) in the Alerts service |
+| Microservices | Four services, split by business capability |
+| Messaging | RabbitMQ with a transactional outbox |
+| Kubernetes | Users service on a local cluster |
+| Observability | [Prometheus and Grafana](observability.md) |
+| Automated CI/CD | [Six Azure DevOps pipelines](ci-cd.md) |
+| *Optional:* weather API | Open-Meteo forecast and history |
 
-The goal was an MVP that collects sensor readings from fields, evaluates agronomic rules and raises alerts that help farmers decide what to do. The brief required microservices, messaging, Kubernetes, observability and CI/CD.
+Of the other optional items, a NoSQL database and an API gateway were not implemented. Serverless was used for front-end configuration, not for ingestion.
 
-![Architecture diagram](images/architecture.png)
+## Components
 
-## Decisions
-
-### Services split by business capability
-
-Farm, SensorIngestion, Alerts and Users each own their data and deploy on their own. Ingestion and rule evaluation have different load profiles, so keeping them apart lets each one scale and fail independently.
-
-### Asynchronous communication
-
-SensorIngestion publishes to the durable `sensor.readings` queue and Alerts consumes it. Ingestion does not wait for rule evaluation, and messages wait in the queue if Alerts is unavailable.
-
-### Transactional outbox
-
-Writing to a database and to a broker are two operations that can fail separately. The reading and its event are therefore stored in one commit. A background worker reads pending events in batches of 50 and publishes them.
-
-Delivery is **at least once**: if the worker stops between publishing and marking an event as processed, the event is sent again. Alerts stores each reading once per `ReadingId` for that reason.
-
-### Rules as data
-
-| Rule kind | Behaviour | Example |
+| Component | Responsibility | Ran on |
 |---|---|---|
-| `ThresholdDuration` | Condition must hold for a period | Soil moisture below 30% for 24h |
-| `ThresholdInstantCooldown` | Fires immediately, then waits | Rainfall of 20 mm or more |
-| `WindowSumThreshold` | Aggregates a time window | Accumulated rain below 1 mm |
-| `DualMetricDuration` | Two metrics must hold together | High moisture and 20–32 °C, favouring disease |
+| [Farm API](../Farm) | Farms, fields and weather forecast, cached for 10 minutes | Container Apps |
+| [Sensor Ingestion API](../SensorIngestion) | Validates and stores readings, publishes events, simulates sensors | Container Apps |
+| [Alerts API](../Alerts) | Consumes readings, evaluates rules, serves alerts, status and chart data | Container Apps |
+| [Users API](../Users) | User profile and login history | Kubernetes |
+| [Web app](../Frontend/agro-frontend) | User interface | Static Web Apps |
+| [Runtime config](../Frontend/agro-frontend/api/config) | Tells the web app where the Users API is | Azure Functions |
+| RabbitMQ | Durable `sensor.readings` queue | Container Apps |
+| [Prometheus](../Observability/Prometheus), Grafana | Metrics and dashboard | Container Apps |
 
-The engine keeps a state per field and rule, so it knows when a condition started and when the rule last fired. The seeded durations are shortened so that alerts can be shown in a demo.
+## Inside a service
 
-![Alert sequence diagram](images/alert-sequence.png)
+```mermaid
+flowchart TB
+    api["<b>Api</b><br/>Controllers, authentication, health, metrics"]
+    app["<b>Application</b><br/>Use cases, DTOs, interfaces"]
+    domain["<b>Domain</b><br/>Entities, enums"]
+    infra["<b>Infrastructure</b><br/>EF Core, RabbitMQ, external APIs"]
+    api --> app
+    api --> infra
+    infra --> app
+    app --> domain
+```
 
-### Azure Container Apps, plus one service on Kubernetes
+Business logic depends on interfaces, and `Infrastructure` implements them. That is why the rule engine can be unit tested without a database or a broker.
 
-Container Apps runs containers with scaling and revisions without a cluster to manage, which suits an MVP. The Users service runs on a local Kubernetes cluster to meet the brief and to exercise a hybrid setup: a self-hosted Azure DevOps agent deploys it, and ngrok exposes it to the cloud front end.
+## Data ownership
 
-Because the tunnel address changes, the front end reads the Users API address at runtime from a small Azure Function instead of baking it into the build.
+Each service owns its database, and no service reads another's tables.
 
-### Microsoft Entra ID
+```mermaid
+erDiagram
+    FARM ||--o{ FIELD : contains
+    SENSOR_READING ||..|| OUTBOX_MESSAGE : "saved together"
+    FIELD_STATE ||--o{ RULE_STATE : tracks
+    ALERT_RULE ||..o{ RULE_STATE : "by RuleKey"
+    USER ||--o{ LOGIN_HISTORY : has
 
-Authentication is delegated to Entra ID, so the application stores no passwords. The front end obtains a token through MSAL and the APIs validate it. Users records the profile and login history.
+    FARM {
+        guid Id
+        guid OwnerUserId
+        string Name
+        decimal Latitude
+        decimal Longitude
+    }
+    FIELD {
+        guid Id
+        guid FarmId
+        string Crop
+    }
+    SENSOR_READING {
+        guid Id
+        guid FieldId
+        decimal SoilMoisturePercent
+        decimal TemperatureC
+        decimal RainMm
+        datetime MeasuredAtUtc
+    }
+    OUTBOX_MESSAGE {
+        guid Id
+        string Payload
+        datetime ProcessedAtUtc
+        int AttemptCount
+    }
+    ALERT_RULE {
+        string RuleKey
+        enum Kind
+        decimal ThresholdValue
+        int DurationMinutes
+    }
+    RULE_STATE {
+        guid FieldId
+        string RuleKey
+        datetime WindowStartUtc
+        bool AlertActive
+    }
+```
 
-### Observability
+Alerts keeps its own copy of the readings, built from events. It can evaluate rules and draw charts even if Sensor Ingestion is offline. The cost is duplicated data that is eventually consistent.
 
-The APIs export ASP.NET Core and runtime metrics (plus outgoing HTTP calls in all but Users) through OpenTelemetry, and Prometheus scrapes them. Grafana was used for dashboards, but they were not kept in the repository.
+## Security
 
-## Delivery
+```mermaid
+sequenceDiagram
+    participant U as Farmer
+    participant W as Web app
+    participant E as Microsoft Entra ID
+    participant A as APIs
 
-![CI/CD diagram](images/ci-cd.png)
+    U->>W: Open application
+    W->>E: Sign in with OpenID Connect
+    E-->>W: Access token (JWT)
+    W->>A: Request + bearer token
+    A->>A: Validate issuer, audience and signature
+    A-->>W: Response
+```
 
-Every image gets a mutable tag for its environment and an immutable tag with the build number, which supports traceability and rollback.
+The application never handles passwords. Business endpoints require a valid token, while health and metrics endpoints are public.
 
-The diagram shows the **target design**. In the delivered version:
+**Known gap:** the Farm API filters data by owner, but Alerts and Sensor Ingestion only check that the caller is signed in.
 
-- the `develop` branch deployed automatically to the development environment;
-- staging and production stages were written but disabled;
-- the Users service is deployed with `kubectl`, not Helm.
+## Cloud resources
 
-The YAML files at the repository root are the original Azure DevOps pipelines, kept for reference. They do not run on GitHub.
+![The 13 Azure resources used by the project](images/azure-resources.png)
+
+| Resource | Count | Region |
+|---|---|---|
+| Container Apps: 3 APIs, RabbitMQ, Prometheus, Grafana | 6 | Spain Central |
+| Container Apps environment | 1 | Spain Central |
+| Log Analytics workspace | 1 | Spain Central |
+| Azure SQL server and databases | 1 + 3 | West US 2 |
+| Static Web App | 1 | West Europe |
+
+The APIs and their databases were in different continents, which adds latency to every query. That is acceptable for a demo, but in production they belong in the same region.
+
+## Hybrid connectivity
+
+```mermaid
+flowchart LR
+    web["Web app<br/>Azure"] -- "1. GET /api/config" --> fn["Azure Function"]
+    fn -- "2. current address" --> web
+    web -- "3. HTTPS" --> ngrok["ngrok tunnel"]
+    ngrok --> svc["Kubernetes service"] --> pod["Users API pod"]
+```
+
+The tunnel address changes on every restart. It is stored as a setting and read at runtime, so the front end does not need a new build.
+
+## Original diagrams
+
+These are the diagrams from the original project wiki.
+
+![Original architecture diagram](images/architecture.png)
+
+![Original sequence diagram](images/alert-sequence.png)
