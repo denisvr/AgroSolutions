@@ -53,7 +53,7 @@ Each deployable part has its own Azure DevOps pipeline, triggered only when its 
 | Alerts | [`alerts-ci.yml`](../alerts-ci.yml) | Azure Container Apps |
 | Prometheus | [`prometheus-ci.yml`](../prometheus-ci.yml) | Azure Container Apps |
 | Front end | [`frontend-ci.yml`](../frontend-ci.yml) | Azure Static Web Apps |
-| Users | [`azure-pipelines.yml`](../azure-pipelines.yml) | Local Kubernetes |
+| Users | [`azure-pipelines.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/azure-pipelines.yml), removed with the service | Local Kubernetes |
 
 The API pipelines for Azure have four stages:
 
@@ -156,4 +156,4 @@ There was one environment because of cost, not design: enabling the rest needs t
 
 ![Original CI/CD diagram from the project wiki, showing the target process](images/ci-cd.png)
 
-The Azure DevOps YAML files are kept for reference. They do not run on GitHub.
+The remaining Azure DevOps YAML files are kept for reference. They do not run on GitHub.

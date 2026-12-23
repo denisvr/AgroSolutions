@@ -1,5 +1,7 @@
 # Azure infrastructure
 
+> This page describes **version 1**, the hackathon delivery. The environment is no longer online, and version 2.0 [removed the Users service](decisions.md#8-remove-the-users-service).
+
 The goal was to have the whole platform **online**, on a student budget. This page shows what was built, why, and how the pieces connect.
 
 ![The 13 Azure resources used by the project](images/azure-resources.png)

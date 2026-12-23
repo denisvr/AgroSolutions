@@ -9,8 +9,6 @@ import { msalInterceptorConfigFactory } from './core/auth/msal-interceptor-confi
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { providePrimeNG } from 'primeng/config';
 import Aura from '@primeuix/themes/aura';
-import { UsersApiService } from './features/users/api/users.service';
-import { RuntimeConfigService } from './core/config/runtime-config.service';
 
 export function msalInstanceFactory() {
   return new PublicClientApplication(msalConfig);
@@ -47,14 +45,8 @@ export const appConfig: ApplicationConfig = {
     ),
 
     provideAppInitializer(() => {
-      const cfg = inject(RuntimeConfigService);
-      return cfg.load();
-    }),
-
-    provideAppInitializer(() => {
       const msalService = inject(MsalService);
       const router = inject(Router);
-      const usersApi = inject(UsersApiService);
 
       return msalService.instance
         .initialize()
@@ -65,10 +57,6 @@ export const appConfig: ApplicationConfig = {
 
           if (account) {
             msalService.instance.setActiveAccount(account);
-
-            if (result?.account) {
-              usersApi.syncLogin$().subscribe();
-            }
 
             if (window.location.pathname === '/login') {
               router.navigateByUrl('/dashboard');

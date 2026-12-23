@@ -1,5 +1,7 @@
 # Making a local service part of the cloud
 
+> This page describes **version 1**, the hackathon delivery. Version 2.0 [removed the Users service](decisions.md#8-remove-the-users-service), so the code linked here is in the `hackathon-final` tag.
+
 We wanted **100% of the APIs online**. Three of the four were, on Azure Container Apps. The fourth, Users, had to run on Kubernetes to meet the course requirement, and there was no budget for a cluster in Azure. So it ran on Kubernetes on my own machine.
 
 The challenge: make a service at home behave like any other cloud API, for a front end hosted in Azure, without rebuilding that front end each time something changed.
@@ -84,11 +86,11 @@ The replica sets are the deployment history: each new image creates one, and Kub
 
 | Piece | File |
 |---|---|
-| Azure Function | [`api/config/index.js`](../Frontend/agro-frontend/api/config/index.js) |
-| Reading the address | [`runtime-config.service.ts`](../Frontend/agro-frontend/src/app/core/config/runtime-config.service.ts) |
-| Calling the Users API | [`users.service.ts`](../Frontend/agro-frontend/src/app/features/users/api/users.service.ts) |
-| Kubernetes manifests | [`Users/ks8/base`](../Users/ks8/base) |
-| Pipeline | [`azure-pipelines.yml`](../azure-pipelines.yml) |
+| Azure Function | [`api/config/index.js`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/api/config/index.js) |
+| Reading the address | [`runtime-config.service.ts`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/src/app/core/config/runtime-config.service.ts) |
+| Calling the Users API | [`users.service.ts`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/src/app/features/users/api/users.service.ts) |
+| Kubernetes manifests | [`Users/ks8/base`](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users/ks8/base) |
+| Pipeline | [`azure-pipelines.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/azure-pipelines.yml) |
 
 ## Limits of this approach
 

@@ -10,13 +10,12 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 
 | Path | Content |
 |---|---|
-| `Farm/`, `SensorIngestion/`, `Alerts/`, `Users/` | One solution per service, with `Api`, `Application`, `Domain` and `Infrastructure` projects |
-| `Frontend/agro-frontend/` | Angular app; `api/` holds an Azure Function |
+| `Farm/`, `SensorIngestion/`, `Alerts/` | One solution per service, with `Api`, `Application`, `Domain` and `Infrastructure` projects |
+| `Frontend/agro-frontend/` | Angular app |
 | `Observability/Prometheus/` | Prometheus image and configuration |
-| `Users/ks8/base/` | Kubernetes manifests (the folder name is a typo for `k8s`) |
 | `.github/workflows/ci.yml` | Current CI: builds and tests every service and the front end |
-| `*-ci.yml`, `azure-pipelines.yml` | Original Azure DevOps pipelines; they do not run on GitHub |
-| `docs/` | Architecture, Azure infrastructure, hybrid connection, decisions, alert engine, CI/CD, observability |
+| `*-ci.yml` | Original Azure DevOps pipelines; they do not run on GitHub |
+| `docs/` | Architecture, Azure infrastructure, hybrid connection of version 1, decisions, alert engine, CI/CD, observability |
 
 ## Key code
 
@@ -42,4 +41,5 @@ Tests need no external services. `dotnet test` does not compile the API projects
 
 - Code comments and UI text are in Portuguese; documentation is in English.
 - Services do not share databases. They communicate through the `sensor.readings` queue.
+- There is no user service. Identity comes from Entra ID tokens. The Users service, its Kubernetes manifests and its Azure Function exist only in the `hackathon-final` tag.
 - Known limitations are listed in the README.

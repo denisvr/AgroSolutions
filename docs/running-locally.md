@@ -26,7 +26,6 @@
    dotnet run --project Farm/src/FIAP.AgroSolutions.Farm.Api
    dotnet run --project SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api
    dotnet run --project Alerts/src/FIAP.AgroSolutions.Alerts.Api
-   dotnet run --project Users/src/FIAP.AgroSolutions.Users.Api
    ```
 
 5. Start the front end and open `http://localhost:4200`:
@@ -42,7 +41,6 @@
 | Farm | `http://localhost:5268` |
 | Sensor Ingestion | `http://localhost:5266` |
 | Alerts | `http://localhost:5036` |
-| Users | `http://localhost:5233` |
 
 ## Main endpoints
 
@@ -56,4 +54,3 @@
 | Alerts | `GET /api/alerts`, `POST /api/alerts/{alertId}/resolve` | List and resolve alerts |
 | Alerts | `GET /api/fields/{fieldId}/status` | Status of a field |
 | Alerts | `GET /api/rule-engine/rules`, `GET /api/rule-engine/state` | Inspect the rule engine |
-| Users | `POST /api/users/login`, `GET /api/users/me` | Record a login, read the profile |

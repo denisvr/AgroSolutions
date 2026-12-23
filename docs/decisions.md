@@ -7,6 +7,7 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** managing farms, receiving readings and evaluating rules change for different reasons and have different load.
 - **Decision:** Farm, Sensor Ingestion, Alerts and Users, each with its own database and pipeline.
 - **Consequence:** they deploy and fail independently, but there is more to operate, and data is duplicated between services.
+- **Update:** version 2.0 has three services. See [decision 8](#8-remove-the-users-service).
 - **Today:** the brief required microservices. For a real MVP with one team, I would consider a modular monolith first.
 
 ## 2. Communicate through events
@@ -33,6 +34,7 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** the goal was to have everything online. The brief required Kubernetes, but there was no budget for a cluster in Azure.
 - **Decision:** run most services on Azure Container Apps and Users on a local cluster.
 - **Consequence:** the project shows both a managed and a self-managed platform, joined by a self-hosted agent and a tunnel. The Users service depends on a local machine. See [Azure infrastructure](azure.md).
+- **Update:** this describes version 1. The service on Kubernetes was removed in [decision 8](#8-remove-the-users-service).
 
 ## 6. Delegate identity to Microsoft Entra ID
 
@@ -46,3 +48,10 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Decision:** one pipeline per service, triggered by path.
 - **Consequence:** builds are fast and isolated, but the YAML is largely repeated.
 - **Today:** I would extract shared pipeline templates.
+
+## 8. Remove the Users service
+
+- **Context:** the service stored a name, an e-mail and a login history with IP address and browser. Nothing read the history, and there were no roles or permissions. It required a database, a Kubernetes deployment, a tunnel, an Azure Function and two pipelines.
+- **Decision:** remove it in version 2.0. Entra ID handles identity, and Farm already identifies the owner of the data by the user ID in the token.
+- **Consequence:** three services, less personal data stored and less to run locally. Login history is no longer recorded. If the application needs roles or preferences, that will be a new decision.
+- **Version 1:** the code remains in the [`hackathon-final`](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users) tag, and [its story](hybrid.md) is still told.

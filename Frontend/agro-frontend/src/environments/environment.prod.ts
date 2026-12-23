@@ -9,14 +9,12 @@ export const environment = {
   api: {
     farm: 'https://agro-farm-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io',
     alerts: 'https://agro-alerts-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io',
-    sensor: 'https://agro-sensor-ingestion-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io',
-    users: ''
+    sensor: 'https://agro-sensor-ingestion-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io'
   },
 
   scopes: {
     farm: SCOPE,
     alerts: SCOPE,
-    sensor: SCOPE,
-    users: SCOPE,
+    sensor: SCOPE
   }
 };
