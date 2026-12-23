@@ -15,26 +15,6 @@ public class FarmServiceTests
     private FarmService CreateSut() => new(_farmRepo.Object, _fieldRepo.Object);
 
     [Fact]
-    public async Task CreateFarmAsync_NameBlank_ShouldThrow()
-    {
-        // Arrange
-        var sut = CreateSut();
-
-        // Act
-        var act = async () =>
-            await sut.CreateFarmAsync(Guid.NewGuid(),
-                new CreateFarmRequest("   ", null, null, null),
-                CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<ArgumentException>()
-            .WithMessage("*Name is required*");
-
-        _farmRepo.VerifyNoOtherCalls();
-        _fieldRepo.VerifyNoOtherCalls();
-    }
-
-    [Fact]
     public async Task CreateFarmAsync_ShouldTrim_AndPersist()
     {
         // Arrange
@@ -67,24 +47,7 @@ public class FarmServiceTests
     }
 
     [Fact]
-    public async Task CreateFieldAsync_CropBlank_ShouldThrow()
-    {
-        // Arrange
-        var sut = CreateSut();
-
-        // Act
-        var act = async () =>
-            await sut.CreateFieldAsync(Guid.NewGuid(), Guid.NewGuid(),
-                new CreateFieldRequest("Talhão 1", "   ", null, null, null),
-                CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<ArgumentException>()
-            .WithMessage("*Crop is required*");
-    }
-
-    [Fact]
-    public async Task CreateFieldAsync_FarmNotFound_ShouldThrowKeyNotFound()
+    public async Task CreateFieldAsync_FarmNotFound_ShouldReturnNull()
     {
         // Arrange
         var sut = CreateSut();
@@ -95,14 +58,12 @@ public class FarmServiceTests
             .ReturnsAsync((Domain.Entities.Farm?)null);
 
         // Act
-        var act = async () =>
-            await sut.CreateFieldAsync(owner, farmId,
-                new CreateFieldRequest("Talhão 1", "Soja", null, null, null),
-                CancellationToken.None);
+        var created = await sut.CreateFieldAsync(owner, farmId,
+            new CreateFieldRequest("Talhão 1", "Soja", null, null, null),
+            CancellationToken.None);
 
         // Assert
-        await act.Should().ThrowAsync<KeyNotFoundException>()
-            .WithMessage("*Farm not found*");
+        created.Should().BeNull();
 
         _fieldRepo.VerifyNoOtherCalls();
     }
@@ -138,7 +99,7 @@ public class FarmServiceTests
         captured.Latitude.Should().Be(-10m);
         captured.Longitude.Should().Be(-20m);
 
-        res.Id.Should().Be(captured.Id);
+        res!.Id.Should().Be(captured.Id);
 
         _fieldRepo.Verify(r => r.AddAsync(It.IsAny<Field>(), It.IsAny<CancellationToken>()), Times.Once);
     }

@@ -140,7 +140,7 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Clean Architecture, SOLID | `Api`, `Application`, `Domain` and `Infrastructure` projects in every service |
 | Microservices, messaging | Four services in version 1, three today; RabbitMQ, transactional outbox |
 | ASP.NET Core, EF Core | REST APIs, migrations, SQL Server |
-| Software quality | 27 xUnit tests, with in-memory SQLite for persistence |
+| Software quality | xUnit tests for the rules, the persistence and the HTTP API of each service, with in-memory SQLite |
 | Docker, Kubernetes | One Dockerfile per API, [manifests](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users/ks8/base) and pipeline rollout in version 1 |
 | Azure DevOps | Multi-stage YAML, environments and a self-hosted agent in version 1 |
 | Serverless | [Azure Function](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/api/config/index.js) for runtime configuration, in version 1 |

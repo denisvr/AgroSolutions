@@ -17,55 +17,6 @@ public class ReadingServiceTests
     private ReadingService CreateSut() => new(_repo.Object, _outbox.Object, _uow.Object);
 
     [Fact]
-    public async Task CreateAsync_FieldIdEmpty_ShouldThrow_AndNotPersist()
-    {
-        // Arrange
-        var sut = CreateSut();
-        var req = new CreateReadingRequest(Guid.Empty, 50m, 25m, 0m, DateTime.UtcNow);
-
-        // Act
-        var act = async () => await sut.CreateAsync(req, CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<ArgumentException>()
-            .WithMessage("*FieldId is required*");
-
-        _repo.VerifyNoOtherCalls();
-        _outbox.VerifyNoOtherCalls();
-        _uow.VerifyNoOtherCalls();
-    }
-
-    [Fact]
-    public async Task CreateAsync_InvalidSoil_ShouldThrow()
-    {
-        // Arrange
-        var sut = CreateSut();
-        var req = new CreateReadingRequest(Guid.NewGuid(), 120m, 25m, 0m, DateTime.UtcNow);
-
-        // Act
-        var act = async () => await sut.CreateAsync(req, CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<ArgumentException>()
-            .WithMessage("*SoilMoisturePercent must be between 0 and 100*");
-    }
-
-    [Fact]
-    public async Task CreateAsync_NegativeRain_ShouldThrow()
-    {
-        // Arrange
-        var sut = CreateSut();
-        var req = new CreateReadingRequest(Guid.NewGuid(), 50m, 25m, -1m, DateTime.UtcNow);
-
-        // Act
-        var act = async () => await sut.CreateAsync(req, CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<ArgumentException>()
-            .WithMessage("*RainMm must be >= 0*");
-    }
-
-    [Fact]
     public async Task CreateAsync_ShouldNormalizeUtc_PublishOutbox_AndCommitOnce()
     {
         // Arrange
@@ -106,6 +57,7 @@ public class ReadingServiceTests
         // Assert
         capturedReading.Should().NotBeNull();
         capturedReading!.MeasuredAtUtc.Kind.Should().Be(DateTimeKind.Utc);
+        capturedReading.MeasuredAtUtc.Should().Be(local.ToUniversalTime());
 
         capturedType.Should().Be("SensorReadingReceived");
         capturedPayload.Should().NotBeNull();

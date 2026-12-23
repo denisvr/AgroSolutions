@@ -35,14 +35,13 @@ public class FieldsController : ControllerBase
     {
         var userId = UserContext.GetUserId(HttpContext);
         var updated = await _service.UpdateFieldAsync(userId, fieldId, req, ct);
-        return Ok(updated);
+        return updated is null ? NotFound() : Ok(updated);
     }
 
     [HttpDelete("{fieldId:guid}")]
     public async Task<IActionResult> Delete(Guid fieldId, CancellationToken ct)
     {
         var userId = UserContext.GetUserId(HttpContext);
-        await _service.DeleteFieldAsync(userId, fieldId, ct);
-        return NoContent();
+        return await _service.DeleteFieldAsync(userId, fieldId, ct) ? NoContent() : NotFound();
     }
 }

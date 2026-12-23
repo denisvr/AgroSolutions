@@ -1,7 +1,9 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace FIAP.AgroSolutions.Alerts.Api.Controllers;
 
@@ -16,22 +18,18 @@ public class ReadingsController : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<PagedResult<ReadingResponse>>> Get(
-     [FromQuery] Guid fieldId,
+     [FromQuery, NotEmpty] Guid fieldId,
      [FromQuery] DateTime? fromUtc,
      [FromQuery] DateTime? toUtc,
-     [FromQuery] int page = 1,
-     [FromQuery] int pageSize = 50,
+     [FromQuery, Range(1, 1_000_000)] int page = 1,
+     [FromQuery, Range(1, 2000)] int pageSize = 50,
      [FromQuery] ReadingsSort sort = ReadingsSort.MeasuredAtDesc,
      CancellationToken ct = default)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest("fieldId is required");
-        }
-
         if (fromUtc is not null && toUtc is not null && toUtc <= fromUtc)
         {
-            return BadRequest("toUtc must be > fromUtc");
+            ModelState.AddModelError(nameof(toUtc), "toUtc must be after fromUtc.");
+            return ValidationProblem();
         }
 
         var req = new ReadingsQueryRequest(fieldId, fromUtc, toUtc, page, pageSize, sort);

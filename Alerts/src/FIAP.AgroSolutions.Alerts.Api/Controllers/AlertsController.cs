@@ -1,5 +1,6 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Application.Services;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,13 +21,8 @@ public class AlertsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<AlertResponse>>> GetByField([FromQuery] Guid fieldId, CancellationToken ct)
+    public async Task<ActionResult<List<AlertResponse>>> GetByField([FromQuery, NotEmpty] Guid fieldId, CancellationToken ct)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest("fieldId is required");
-        }
-
         return Ok(await _service.GetAlertsByFieldAsync(fieldId, ct));
     }
 }

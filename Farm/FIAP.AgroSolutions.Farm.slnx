@@ -6,4 +6,8 @@
     <Project Path="src/FIAP.AgroSolutions.Farm.Domain/FIAP.AgroSolutions.Farm.Domain.csproj" />
     <Project Path="src/FIAP.AgroSolutions.Farm.Infrastructure/FIAP.AgroSolutions.Farm.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/shared/">
+    <Project Path="../Shared/FIAP.AgroSolutions.ServiceDefaults/FIAP.AgroSolutions.ServiceDefaults.csproj" />
+    <Project Path="../Shared/FIAP.AgroSolutions.Testing/FIAP.AgroSolutions.Testing.csproj" />
+  </Folder>
 </Solution>

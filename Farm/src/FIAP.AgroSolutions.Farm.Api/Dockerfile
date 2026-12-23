@@ -1,17 +1,20 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+# Contexto: raiz do repositório (docker build -f Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile .)
 # Copia APENAS os csproj primeiro
-COPY src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj src/FIAP.AgroSolutions.Farm.Api/
-COPY src/FIAP.AgroSolutions.Farm.Application/*.csproj src/FIAP.AgroSolutions.Farm.Application/
-COPY src/FIAP.AgroSolutions.Farm.Infrastructure/*.csproj src/FIAP.AgroSolutions.Farm.Infrastructure/
-COPY src/FIAP.AgroSolutions.Farm.Domain/*.csproj src/FIAP.AgroSolutions.Farm.Domain/
+COPY Shared/FIAP.AgroSolutions.ServiceDefaults/*.csproj Shared/FIAP.AgroSolutions.ServiceDefaults/
+COPY Farm/src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj Farm/src/FIAP.AgroSolutions.Farm.Api/
+COPY Farm/src/FIAP.AgroSolutions.Farm.Application/*.csproj Farm/src/FIAP.AgroSolutions.Farm.Application/
+COPY Farm/src/FIAP.AgroSolutions.Farm.Infrastructure/*.csproj Farm/src/FIAP.AgroSolutions.Farm.Infrastructure/
+COPY Farm/src/FIAP.AgroSolutions.Farm.Domain/*.csproj Farm/src/FIAP.AgroSolutions.Farm.Domain/
 
-RUN dotnet restore "src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj"
+RUN dotnet restore "Farm/src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj"
 
 # Copia o resto
-COPY . .
-RUN dotnet publish "src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj" -c Release -o /app/publish
+COPY Shared/ Shared/
+COPY Farm/ Farm/
+RUN dotnet publish "Farm/src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj" -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

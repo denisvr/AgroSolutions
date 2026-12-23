@@ -1,5 +1,6 @@
 ﻿using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
 using FIAP.AgroSolutions.SensorIngestion.Application.Services;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -48,13 +49,8 @@ public class ReadingsController : ControllerBase
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(List<ReadingResponse>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<ReadingResponse>>> GetByField([FromQuery] Guid fieldId, [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] int take = 200, CancellationToken ct = default)
+    public async Task<ActionResult<List<ReadingResponse>>> GetByField([FromQuery, NotEmpty] Guid fieldId, [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] int take = 200, CancellationToken ct = default)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest(new { message = "fieldId is required" });
-        }
-
         var list = await _service.GetByFieldAsync(fieldId, fromUtc, toUtc, take, ct);
         return Ok(list);
     }
