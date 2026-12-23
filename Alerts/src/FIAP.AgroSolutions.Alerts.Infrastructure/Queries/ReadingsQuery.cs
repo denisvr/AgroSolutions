@@ -21,23 +21,11 @@ public class ReadingsQuery : IReadingsQuery
         _db = db;
     }
 
-    /// <summary>
-    /// Salva uma leitura recebida, de forma idempotente.
-    ///
-    /// Importante: o consumer pode reprocessar mensagens (ou receber duplicadas),
-    /// então garantimos que o mesmo ReadingId não seja salvo duas vezes.
-    /// </summary>
-    public async Task AddAsync(SensorReading reading, CancellationToken ct)
-    {
-        // Idempotência por ReadingId (evita duplicar histórico e distorcer somas/contagens)
-        var exists = await _db.SensorReadings.AnyAsync(x => x.Id == reading.Id, ct);
-        if (exists)
-        {
-            return;
-        }
+    public Task<bool> ExistsAsync(Guid readingId, CancellationToken ct) =>
+        _db.SensorReadings.AnyAsync(x => x.Id == readingId, ct);
 
-        _db.SensorReadings.Add(reading);
-    }
+    public async Task AddAsync(SensorReading reading, CancellationToken ct) =>
+        await _db.SensorReadings.AddAsync(reading, ct);
 
     /// <summary>
     /// Soma a chuva (RainMm) dentro de uma janela [fromUtc..toUtc] para um FieldId.

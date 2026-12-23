@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\FIAP.AgroSolutions.Messaging\FIAP.AgroSolutions.Messaging.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.Alerts.Application\FIAP.AgroSolutions.Alerts.Application.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.Alerts.Domain\FIAP.AgroSolutions.Alerts.Domain.csproj" />
   </ItemGroup>
@@ -22,7 +23,6 @@
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
-		<PackageReference Include="RabbitMQ.Client" Version="6.8.1" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

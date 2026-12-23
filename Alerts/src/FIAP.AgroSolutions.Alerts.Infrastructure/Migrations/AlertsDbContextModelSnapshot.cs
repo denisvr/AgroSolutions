@@ -17,7 +17,7 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.2")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -218,6 +218,22 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
                     b.HasIndex("FieldId", "MeasuredAtUtc");
 
                     b.ToTable("SensorReadings", (string)null);
+                });
+
+            modelBuilder.Entity("FIAP.AgroSolutions.Messaging.Fields.KnownField", b =>
+                {
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("FieldId");
+
+                    b.ToTable("KnownFields", (string)null);
                 });
 
             modelBuilder.Entity("FIAP.AgroSolutions.Alerts.Domain.Entities.RuleState", b =>

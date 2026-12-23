@@ -20,8 +20,8 @@ The main technical decisions, written in English from the original wiki, the cod
 
 - **Context:** saving a reading and publishing an event are two operations; a crash between them would lose the event.
 - **Decision:** save both in one commit and publish from a background worker.
-- **Consequence:** events are delivered at least once, so the consumer must tolerate duplicates. An idle worker adds up to 5 seconds.
-- **Today:** I would add broker confirms, because an event is currently marked as processed as soon as it is sent.
+- **Consequence:** events are delivered at least once, so the consumer must tolerate duplicates. An idle worker adds a short delay.
+- **Update:** version 1 marked an event as processed as soon as it was sent. Version 2.0 waits for the broker to confirm it. See [decision 10](#10-tell-the-other-services-which-fields-exist).
 
 ## 4. Keep rule parameters in the database and behaviour in code
 
@@ -61,3 +61,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** the startup code of the three services was almost the same 240 lines, and the copies had started to differ.
 - **Decision:** one small library, `ServiceDefaults`, with what every API uses. Each service keeps its own domain, database and message contracts.
 - **Consequence:** a change to sign-in or error handling is made once. The services now share a build dependency, so Docker images are built from the repository root.
+
+## 10. Tell the other services which fields exist
+
+- **Context:** Sensor Ingestion and Alerts received a field ID but could not tell whether the field existed or whose it was. Messages that failed were discarded.
+- **Decision:** Farm publishes an event when a field is created or deleted, and the other two services keep a small copy: field, owner and whether it was deleted. The alternative, asking Farm on every request, would stop readings whenever Farm is offline. With a second publisher, the outbox and the consumer moved to a small shared library, with broker confirms, retries and a dead-letter queue.
+- **Consequence:** readings for unknown fields are refused. A new field takes a moment to be known by the other services, and until then its readings are refused too. Messages in a dead-letter queue wait for someone to look at them; nothing sends them back automatically.

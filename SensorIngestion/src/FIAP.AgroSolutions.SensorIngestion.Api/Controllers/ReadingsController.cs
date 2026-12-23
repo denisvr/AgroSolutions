@@ -1,4 +1,5 @@
-﻿using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
+﻿using FIAP.AgroSolutions.Messaging.Fields;
+using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
 using FIAP.AgroSolutions.SensorIngestion.Application.Services;
 using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
@@ -19,8 +20,13 @@ namespace FIAP.AgroSolutions.SensorIngestion.Api.Controllers;
 public class ReadingsController : ControllerBase
 {
     private readonly ReadingService _service;
+    private readonly IKnownFields _fields;
 
-    public ReadingsController(ReadingService service) => _service = service;
+    public ReadingsController(ReadingService service, IKnownFields fields)
+    {
+        _service = service;
+        _fields = fields;
+    }
 
     /// <summary>
     /// Recebe uma nova leitura de sensor e a registra no sistema.
@@ -30,8 +36,14 @@ public class ReadingsController : ControllerBase
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(ReadingResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadingResponse>> Create([FromBody] CreateReadingRequest req, CancellationToken ct)
     {
+        if (!await _fields.ExistsAsync(req.FieldId, ct))
+        {
+            return NotFound();
+        }
+
         var created = await _service.CreateAsync(req, ct);
 
         // Retorna 201 Created com referência ao campo associado

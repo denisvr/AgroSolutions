@@ -4,6 +4,7 @@ using FIAP.AgroSolutions.Farm.Infrastructure.Persistence;
 using FIAP.AgroSolutions.Farm.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Farm.Infrastructure.Repositories;
 using FIAP.AgroSolutions.Farm.Infrastructure.Services;
+using FIAP.AgroSolutions.Messaging;
 using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +18,9 @@ builder.Services.AddDbContext<FarmDbContext>(o =>
 builder.Services.AddScoped<IFarmService, FarmService>();
 builder.Services.AddScoped<IFarmRepository, FarmRepository>();
 builder.Services.AddScoped<IFieldRepository, FieldRepository>();
+
+builder.Services.AddMessaging(builder.Configuration);
+builder.Services.AddOutboxPublisher<FarmDbContext>(Topology.Fields, routingKey: "");
 
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient("openmeteo", c => c.BaseAddress = new Uri("https://api.open-meteo.com/"));

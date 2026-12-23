@@ -48,10 +48,12 @@ flowchart LR
     web --> ingest
     web --> alerts
 
-    farm["Farm API"] --> farmdb[("Farm DB")]
+    farm["Farm API"] --> farmdb[("Farm DB<br/>+ outbox")]
+    farmdb -- "fields" --> mq
     ingest["Sensor Ingestion API"] --> ingestdb[("Ingestion DB<br/>+ outbox")]
-    ingestdb -- "outbox publisher" --> mq[["RabbitMQ"]]
-    mq --> alerts["Alerts API<br/>+ rule engine"]
+    ingestdb -- "readings" --> mq[["RabbitMQ"]]
+    mq -- "fields" --> ingest
+    mq -- "readings, fields" --> alerts["Alerts API<br/>+ rule engine"]
     alerts --> alertsdb[("Alerts DB")]
 ```
 
@@ -79,8 +81,8 @@ Version 2.0 removes the Users service. It only recorded a login history that not
 
 ## What I would point out in a code review
 
-**1. No reading is saved without its event.** The reading and its outbox message share one database commit; a background worker publishes them afterwards. The history is deduplicated by `ReadingId`, since delivery is at least once.
-[`ReadingService`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/Services/ReadingService.cs) · [`OutboxPublisher`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/Outbox/OutboxPublisher.cs) · [`ReadingsQuery`](Alerts/src/FIAP.AgroSolutions.Alerts.Infrastructure/Queries/ReadingsQuery.cs)
+**1. No reading is saved without its event.** The reading and its outbox message share one database commit; a background worker publishes them afterwards and waits for the broker to confirm. Delivery is at least once, so Alerts ignores a reading it has already processed, and a message that keeps failing goes to a dead-letter queue.
+[`ReadingService`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/Services/ReadingService.cs) · [`OutboxPublisher`](Shared/FIAP.AgroSolutions.Messaging/Outbox/OutboxPublisher.cs) · [`QueueConsumer`](Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs) · [`Tests with a real RabbitMQ`](Shared/FIAP.AgroSolutions.Messaging.Tests)
 
 **2. The rule engine understands time.** "Below 30% for 24 hours" needs memory, not just a comparison. The engine keeps a state per field and rule, tracks when a condition started and avoids repeating active alerts.
 [`AlertEngineService`](Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs) · [How it works](docs/alert-engine.md)
@@ -126,7 +128,7 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Decision | Gained | Paid |
 |---|---|---|
 | Microservices, one database each | Independent deployment and evolution | More infrastructure than an MVP strictly needs |
-| Transactional outbox | A saved reading always has its event recorded | Up to 5 seconds of extra latency when idle |
+| Transactional outbox | A saved reading always has its event recorded | About a second of extra latency when idle |
 | Rule parameters in the database, behaviour in code | Thresholds change without a deployment | New rule types still need code |
 | Version 1: Container Apps for most services, Kubernetes for one | Low cost and effort, plus hands-on Kubernetes | Two deployment models to maintain |
 | Entra ID instead of custom login | No passwords stored | Running it requires an Entra tenant |
@@ -140,7 +142,7 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Clean Architecture, SOLID | `Api`, `Application`, `Domain` and `Infrastructure` projects in every service |
 | Microservices, messaging | Four services in version 1, three today; RabbitMQ, transactional outbox |
 | ASP.NET Core, EF Core | REST APIs, migrations, SQL Server |
-| Software quality | xUnit tests for the rules, the persistence and the HTTP API of each service, with in-memory SQLite |
+| Software quality | xUnit tests for the rules, the persistence and the HTTP API of each service, with in-memory SQLite; messaging tests with a real RabbitMQ |
 | Docker, Kubernetes | One Dockerfile per API, [manifests](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users/ks8/base) and pipeline rollout in version 1 |
 | Azure DevOps | Multi-stage YAML, environments and a self-hosted agent in version 1 |
 | Serverless | [Azure Function](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/api/config/index.js) for runtime configuration, in version 1 |
@@ -148,9 +150,10 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 
 ## Run the tests
 
-You need the .NET 10 SDK and, for the front end, Node.js 24:
+You need the .NET 10 SDK and, for the front end, Node.js 24. The first command starts RabbitMQ in a container, so it needs Docker:
 
 ```bash
+dotnet test Shared/FIAP.AgroSolutions.Shared.slnx
 dotnet test Farm/FIAP.AgroSolutions.Farm.slnx
 dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx
 dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
@@ -168,7 +171,7 @@ The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as deli
 Looking at it now, these are the gaps I would close first:
 
 - **Authorization:** Alerts and SensorIngestion check that a user is signed in, but not that they own the field.
-- **Failed messages** are discarded. They need a dead-letter queue, and publishing needs broker confirms.
+- **Dead-letter queues** have no alert and no tool to send the messages back.
 - **The extreme rain rule** was seeded without its 50 mm threshold.
 - **Tests:** the front end only covers application startup and access tokens.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.

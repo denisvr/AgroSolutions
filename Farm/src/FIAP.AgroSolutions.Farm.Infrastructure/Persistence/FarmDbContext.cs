@@ -1,5 +1,8 @@
 ﻿using FIAP.AgroSolutions.Farm.Domain.Entities;
+using FIAP.AgroSolutions.Messaging.Fields;
+using FIAP.AgroSolutions.Messaging.Outbox;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Farm.Infrastructure.Persistence;
 
@@ -12,8 +15,32 @@ public class FarmDbContext : DbContext
     public DbSet<Domain.Entities.Farm> Farms => Set<Domain.Entities.Farm>();
     public DbSet<Field> Fields => Set<Field>();
 
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+
+    /// <summary>
+    /// Todo talhão criado ou excluído gera um evento na mesma gravação,
+    /// para que os outros serviços saibam quais talhões existem e de quem são.
+    /// </summary>
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        var changes = ChangeTracker.Entries<Field>()
+            .Where(e => e.State is EntityState.Added or EntityState.Deleted)
+            .Select(e => new FieldChanged(e.Entity.Id, e.Entity.OwnerUserId, Deleted: e.State == EntityState.Deleted))
+            .ToList();
+
+        OutboxMessages.AddRange(changes.Select(change => new OutboxMessage
+        {
+            Type = nameof(FieldChanged),
+            Payload = JsonSerializer.Serialize(change, JsonSerializerOptions.Web)
+        }));
+
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        OutboxMessage.Configure(modelBuilder);
+
         modelBuilder.Entity<Domain.Entities.Farm>(b =>
         {
             b.ToTable("Farms");

@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [Farm, SensorIngestion, Alerts]
+        service: [Shared, Farm, SensorIngestion, Alerts]
     env:
       SOLUTION: ${{ matrix.service }}/FIAP.AgroSolutions.${{ matrix.service }}.slnx
     steps:

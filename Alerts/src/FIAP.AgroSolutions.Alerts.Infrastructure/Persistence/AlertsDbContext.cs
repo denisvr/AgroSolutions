@@ -1,4 +1,5 @@
 ﻿using FIAP.AgroSolutions.Alerts.Domain.Entities;
+using FIAP.AgroSolutions.Messaging.Fields;
 using Microsoft.EntityFrameworkCore;
 
 namespace FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
@@ -14,6 +15,7 @@ public class AlertsDbContext : DbContext, IUnitOfWork
     public DbSet<RuleState> RuleStates => Set<RuleState>();
     public DbSet<AlertRule> AlertRules => Set<AlertRule>();
     public DbSet<SensorReading> SensorReadings => Set<SensorReading>();
+    public DbSet<KnownField> KnownFields => Set<KnownField>();
 
     public Task<int> SaveChangesAsync(CancellationToken ct)
     {
@@ -22,6 +24,8 @@ public class AlertsDbContext : DbContext, IUnitOfWork
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        KnownField.Configure(modelBuilder);
+
         modelBuilder.Entity<Alert>(b =>
         {
             b.ToTable("Alerts");

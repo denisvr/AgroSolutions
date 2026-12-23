@@ -5,6 +5,8 @@ namespace FIAP.AgroSolutions.Alerts.Application.Abstractions;
 
 public interface IReadingsQuery
 {
+    Task<bool> ExistsAsync(Guid readingId, CancellationToken ct);
+
     Task AddAsync(SensorReading reading, CancellationToken ct);
 
     Task<decimal> SumRainAsync(Guid fieldId, DateTime fromUtc, DateTime toUtc, CancellationToken ct);
