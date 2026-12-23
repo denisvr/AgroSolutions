@@ -1,3 +1,5 @@
+using FIAP.AgroSolutions.Messaging;
+using FIAP.AgroSolutions.Messaging.Fields;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -61,6 +63,14 @@ public class ApiFactory<TProgram, TDbContext> : WebApplicationFactory<TProgram>
         var client = CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, userId.ToString());
         return client;
+    }
+
+    /// <summary>Tells the API about a field, the way the queue does.</summary>
+    public async Task AnnounceFieldAsync(Guid fieldId, Guid ownerUserId, bool deleted = false)
+    {
+        using var scope = Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IMessageHandler<FieldChanged>>()
+            .HandleAsync(new FieldChanged(fieldId, ownerUserId, deleted), default);
     }
 
     protected override void Dispose(bool disposing)

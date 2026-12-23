@@ -43,12 +43,13 @@ public sealed class FieldChangedHandler<TDbContext>(TDbContext db) : IMessageHan
 
 public interface IKnownFields
 {
-    Task<bool> ExistsAsync(Guid fieldId, CancellationToken ct);
+    /// <returns>False also when the field does not exist or was deleted.</returns>
+    Task<bool> IsOwnedByAsync(Guid fieldId, Guid userId, CancellationToken ct);
 }
 
 public sealed class KnownFields<TDbContext>(TDbContext db) : IKnownFields
     where TDbContext : DbContext
 {
-    public Task<bool> ExistsAsync(Guid fieldId, CancellationToken ct) =>
-        db.Set<KnownField>().AnyAsync(x => x.FieldId == fieldId && !x.Deleted, ct);
+    public Task<bool> IsOwnedByAsync(Guid fieldId, Guid userId, CancellationToken ct) =>
+        db.Set<KnownField>().AnyAsync(x => x.FieldId == fieldId && x.OwnerUserId == userId && !x.Deleted, ct);
 }

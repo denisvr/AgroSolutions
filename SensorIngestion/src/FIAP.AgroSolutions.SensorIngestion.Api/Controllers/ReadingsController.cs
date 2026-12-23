@@ -39,7 +39,7 @@ public class ReadingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadingResponse>> Create([FromBody] CreateReadingRequest req, CancellationToken ct)
     {
-        if (!await _fields.ExistsAsync(req.FieldId, ct))
+        if (!await _fields.IsOwnedByAsync(req.FieldId, User.GetUserId(), ct))
         {
             return NotFound();
         }
@@ -60,7 +60,9 @@ public class ReadingsController : ControllerBase
     /// por quantidade para evitar retornos muito grandes.
     /// </summary>
     [HttpGet]
+    [OwnedField]
     [ProducesResponseType(typeof(List<ReadingResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<List<ReadingResponse>>> GetByField([FromQuery, NotEmpty] Guid fieldId, [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, [FromQuery] int take = 200, CancellationToken ct = default)
     {
         var list = await _service.GetByFieldAsync(fieldId, fromUtc, toUtc, take, ct);

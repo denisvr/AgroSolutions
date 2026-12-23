@@ -170,7 +170,7 @@ The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as deli
 
 Looking at it now, these are the gaps I would close first:
 
-- **Authorization:** Alerts and SensorIngestion check that a user is signed in, but not that they own the field.
+- **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
 - **Dead-letter queues** have no alert and no tool to send the messages back.
 - **The extreme rain rule** was seeded without its 50 mm threshold.
 - **Tests:** the front end only covers application startup and access tokens.

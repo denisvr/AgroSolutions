@@ -1,6 +1,8 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
+using FIAP.AgroSolutions.Messaging.Fields;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,16 +15,24 @@ public class AlertsResolutionController : ControllerBase
 {
     private readonly IAlertRepository _alerts;
     private readonly IUnitOfWork _uow;
+    private readonly IKnownFields _fields;
 
-    public AlertsResolutionController(IAlertRepository alerts, IUnitOfWork uow)
+    public AlertsResolutionController(IAlertRepository alerts, IUnitOfWork uow, IKnownFields fields)
     {
         _alerts = alerts;
         _uow = uow;
+        _fields = fields;
     }
 
     [HttpPost("{alertId:guid}/resolve")]
     public async Task<IActionResult> ResolveById([FromRoute] Guid alertId, CancellationToken ct)
     {
+        var alert = await _alerts.GetByIdAsync(alertId, ct);
+        if (alert is null || !await _fields.IsOwnedByAsync(alert.FieldId, User.GetUserId(), ct))
+        {
+            return NotFound();
+        }
+
         var now = DateTime.UtcNow;
         var count = await _alerts.ResolveAsync(alertId, now, ct);
         await _uow.SaveChangesAsync(ct);
@@ -31,7 +41,8 @@ public class AlertsResolutionController : ControllerBase
     }
 
     [HttpPost("resolve/by-type")]
-    public async Task<IActionResult> ResolveByType([FromQuery] Guid fieldId, [FromQuery] AlertType type, CancellationToken ct)
+    [OwnedField]
+    public async Task<IActionResult> ResolveByType([FromQuery, NotEmpty] Guid fieldId, [FromQuery] AlertType type, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var count = await _alerts.ResolveActiveByTypeAsync(fieldId, type, now, ct);
@@ -41,7 +52,8 @@ public class AlertsResolutionController : ControllerBase
     }
 
     [HttpPost("resolve/all")]
-    public async Task<IActionResult> ResolveAll([FromQuery] Guid fieldId, CancellationToken ct)
+    [OwnedField]
+    public async Task<IActionResult> ResolveAll([FromQuery, NotEmpty] Guid fieldId, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
         var count = await _alerts.ResolveAllActiveAsync(fieldId, now, ct);

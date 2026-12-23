@@ -27,7 +27,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Rule engine | `Alerts/src/*.Application/Services/AlertEngineService.cs` |
 | Message consumer, retries and dead letters | `Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs`, `Alerts/src/*.Infrastructure/Consumers/SensorReadingHandler.cs` |
 | Copy of the fields in other services | `Shared/FIAP.AgroSolutions.Messaging/Fields/KnownField.cs` |
-| Ownership checks | `Farm/src/*.Api/Security/UserContext.cs` |
+| Ownership checks | `Shared/FIAP.AgroSolutions.ServiceDefaults/OwnedFieldAttribute.cs`, `UserIdentity.cs`; proved by `IsolationTests.cs` in each API |
 
 ## Commands
 
@@ -49,6 +49,7 @@ Docker images build from the repository root: `docker build -f Farm/src/FIAP.Agr
 - Invalid input is rejected with validation attributes on request DTOs and action parameters. Errors use the `application/problem+json` format.
 - `Shared/` holds technical code and the one event that several services receive (`FieldChanged`). Business rules are not shared.
 - Services do not share databases. They communicate through RabbitMQ; `Topology.cs` lists every queue and exchange.
+- An action with a `fieldId` parameter needs `[OwnedField]` in Alerts and Sensor Ingestion. Add every new endpoint to `IsolationTests`.
 - Messages can arrive more than once, so every message handler must be safe to repeat.
 - There is no user service. Identity comes from Entra ID tokens. The Users service, its Kubernetes manifests and its Azure Function exist only in the `hackathon-final` tag.
 - Nothing is deployed today. The original Azure DevOps pipelines are also only in that tag.

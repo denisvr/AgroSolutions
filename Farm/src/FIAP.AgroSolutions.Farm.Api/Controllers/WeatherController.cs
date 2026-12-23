@@ -1,6 +1,6 @@
-﻿using FIAP.AgroSolutions.Farm.Api.Security;
-using FIAP.AgroSolutions.Farm.Application.Abstractions;
+﻿using FIAP.AgroSolutions.Farm.Application.Abstractions;
 using FIAP.AgroSolutions.Farm.Application.DTOs;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,7 +18,7 @@ public sealed class WeatherController : ControllerBase
     [HttpGet("field/{fieldId:guid}")]
     public async Task<ActionResult<WeatherForecastResponse>> GetByField(Guid fieldId, CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
 
         var data = await _service.GetForecastByFieldAsync(userId, fieldId, ct);
 

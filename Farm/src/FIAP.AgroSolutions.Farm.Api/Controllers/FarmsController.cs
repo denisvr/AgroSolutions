@@ -1,6 +1,6 @@
-﻿using FIAP.AgroSolutions.Farm.Api.Security;
-using FIAP.AgroSolutions.Farm.Application.Abstractions;
+﻿using FIAP.AgroSolutions.Farm.Application.Abstractions;
 using FIAP.AgroSolutions.Farm.Application.DTOs;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,14 +21,14 @@ public class FarmsController : ControllerBase
     [HttpGet("all-with-fields")]
     public async Task<ActionResult<List<FarmWithFieldsResponse>>> GetAllWithFields(CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
         return Ok(await _service.GetAllFarmsWithFieldsAsync(userId, ct));
     }
 
     [HttpPost]
     public async Task<ActionResult<FarmResponse>> Create([FromBody] CreateFarmRequest req, CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
         var created = await _service.CreateFarmAsync(userId, req, ct);
         return CreatedAtAction(nameof(GetById), new { farmId = created.Id }, created);
     }
@@ -36,14 +36,14 @@ public class FarmsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<List<FarmResponse>>> GetAll(CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
         return Ok(await _service.GetFarmsAsync(userId, ct));
     }
 
     [HttpGet("{farmId:guid}")]
     public async Task<ActionResult<FarmResponse>> GetById(Guid farmId, CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
         var farm = await _service.GetFarmByIdAsync(userId, farmId, ct);
         return farm is null ? NotFound() : Ok(farm);
     }
@@ -51,7 +51,7 @@ public class FarmsController : ControllerBase
     [HttpPost("{farmId:guid}/fields")]
     public async Task<ActionResult<FieldResponse>> CreateField(Guid farmId, [FromBody] CreateFieldRequest req, CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
         var created = await _service.CreateFieldAsync(userId, farmId, req, ct);
         return created is null ? NotFound() : Created($"/api/fields/{created.Id}", created);
     }
@@ -59,7 +59,7 @@ public class FarmsController : ControllerBase
     [HttpPut("{farmId:guid}")]
     public async Task<ActionResult<FarmResponse>> Update(Guid farmId, [FromBody] CreateFarmRequest req, CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
         var updated = await _service.UpdateFarmAsync(userId, farmId, req, ct);
         return updated is null ? NotFound() : Ok(updated);
     }
@@ -67,7 +67,7 @@ public class FarmsController : ControllerBase
     [HttpDelete("{farmId:guid}")]
     public async Task<IActionResult> Delete(Guid farmId, CancellationToken ct)
     {
-        var userId = UserContext.GetUserId(HttpContext);
+        var userId = User.GetUserId();
         return await _service.DeleteFarmAsync(userId, farmId, ct) ? NoContent() : NotFound();
     }
 }

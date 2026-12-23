@@ -69,7 +69,7 @@ public sealed class DeliveryTests(DeliveryTests.RunningBroker broker)
         Take(Topology.AlertsFields).Should().ContainSingle();
         await Start(s => s.AddKnownFields<TestDb>(Topology.SensorIngestionFields));
 
-        await Eventually(async () => await With(db => new KnownFields<TestDb>(db).ExistsAsync(change.FieldId, default)));
+        await Eventually(async () => await With(db => new KnownFields<TestDb>(db).IsOwnedByAsync(change.FieldId, change.OwnerUserId, default)));
     }
 
     [Theory]
@@ -89,7 +89,7 @@ public sealed class DeliveryTests(DeliveryTests.RunningBroker broker)
             });
         }
 
-        (await With(db => new KnownFields<TestDb>(db).ExistsAsync(fieldId, default))).Should().BeFalse();
+        (await With(db => new KnownFields<TestDb>(db).IsOwnedByAsync(fieldId, owner, default))).Should().BeFalse();
     }
 
     public override async Task InitializeAsync()

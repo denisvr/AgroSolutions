@@ -9,16 +9,12 @@ namespace FIAP.AgroSolutions.Alerts.Api.Controllers;
 [ApiController]
 [Route("api/alerts")]
 [Authorize]
+[OwnedField]
 public class AlertsController : ControllerBase
 {
     private readonly AlertsQueryService _service;
-    private readonly AlertsCommandService _commands;
 
-    public AlertsController(AlertsQueryService service, AlertsCommandService commands)
-    {
-        _service = service;
-        _commands = commands;
-    }
+    public AlertsController(AlertsQueryService service) => _service = service;
 
     [HttpGet]
     public async Task<ActionResult<List<AlertResponse>>> GetByField([FromQuery, NotEmpty] Guid fieldId, CancellationToken ct)

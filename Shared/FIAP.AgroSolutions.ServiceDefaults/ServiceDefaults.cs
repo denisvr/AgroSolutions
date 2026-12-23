@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
@@ -104,7 +105,10 @@ public static class ServiceDefaults
             o.TokenValidationParameters.ValidAudience = audience;
         });
 
-        services.AddAuthorization();
+        services.AddAuthorizationBuilder().SetDefaultPolicy(new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .RequireAssertion(c => c.User.FindUserId() is not null)
+            .Build());
     }
 
     private static void AddSwagger(IServiceCollection services, IConfiguration config, string title)

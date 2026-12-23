@@ -5,10 +5,15 @@ using System.Net;
 
 namespace FIAP.AgroSolutions.Alerts.Tests.Http;
 
-public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFixture<ApiFactory<Program, AlertsDbContext>>
+public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFixture<ApiFactory<Program, AlertsDbContext>>, IAsyncLifetime
 {
+    private static readonly Guid UserId = Guid.NewGuid();
     private static readonly Guid FieldId = Guid.NewGuid();
-    private readonly HttpClient _client = api.CreateClientFor(Guid.NewGuid());
+    private readonly HttpClient _client = api.CreateClientFor(UserId);
+
+    public Task InitializeAsync() => api.AnnounceFieldAsync(FieldId, UserId);
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
     public async Task Business_endpoints_require_sign_in()
@@ -47,6 +52,7 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
     [Theory]
     [InlineData("/api/alerts")]
     [InlineData("/api/readings")]
+    [InlineData("/api/rule-engine/state")]
     public async Task Requires_a_field(string path)
     {
         await ShouldBeInvalid(path, "fieldId");

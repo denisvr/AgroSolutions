@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using FIAP.AgroSolutions.ServiceDefaults;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
@@ -19,6 +20,7 @@ public class RuleEngineController : ControllerBase
         => Ok(_svc.GetMetadata());
 
     [HttpGet("state")]
-    public async Task<IActionResult> GetState([FromQuery] Guid fieldId, CancellationToken ct)
+    [OwnedField]
+    public async Task<IActionResult> GetState([FromQuery, NotEmpty] Guid fieldId, CancellationToken ct)
         => Ok(await _svc.GetFieldStateAsync(fieldId, ct));
 }

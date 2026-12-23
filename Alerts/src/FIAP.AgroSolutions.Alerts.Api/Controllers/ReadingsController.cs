@@ -10,6 +10,7 @@ namespace FIAP.AgroSolutions.Alerts.Api.Controllers;
 [ApiController]
 [Route("api/readings")]
 [Authorize]
+[OwnedField]
 public class ReadingsController : ControllerBase
 {
     private readonly IReadingsQuery _readings;

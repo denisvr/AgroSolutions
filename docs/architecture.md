@@ -57,7 +57,8 @@ Every error uses the standard `application/problem+json` format.
 |---|---|
 | 400 | The input is invalid. The response names each field and the reason |
 | 401 | There is no valid token |
-| 404 | The resource does not exist, or belongs to another user. The Farm API does not tell the two apart |
+| 403 | The token does not identify a user |
+| 404 | The resource does not exist, or belongs to another user. The APIs do not tell the two apart |
 | 500 | An unexpected failure. The details go to the log, not to the response |
 
 Sensor readings that are physically impossible, such as 900 °C, or dated in the future are refused before they are stored. A reading or simulation for a field that does not exist gets a 404.
@@ -154,7 +155,9 @@ sequenceDiagram
 
 The application never handles passwords. Business endpoints require a valid token, while health and metrics endpoints are public.
 
-**Known gap:** the Farm API filters data by owner, but Alerts and Sensor Ingestion only check that the caller is signed in.
+A user reaches only their own farms, fields, readings and alerts. Farm filters by the user ID in the token. Alerts and Sensor Ingestion compare it with their copy of the field's owner, through the `[OwnedField]` attribute. Anything that belongs to another user gets a 404, as if it did not exist. Only the alert rules are common to everyone.
+
+Each API has an `IsolationTests` class that calls every endpoint as the owner, as another user and without signing in. It compares its list with the endpoints the API declares, so the test fails when a new endpoint is not covered.
 
 ## Infrastructure
 
