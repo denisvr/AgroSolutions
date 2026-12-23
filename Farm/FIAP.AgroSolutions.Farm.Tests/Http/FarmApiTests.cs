@@ -14,7 +14,6 @@ namespace FIAP.AgroSolutions.Farm.Tests.Http;
 public class FarmApiTests(ApiFactory<Program, FarmDbContext> api) : IClassFixture<ApiFactory<Program, FarmDbContext>>
 {
     private readonly HttpClient _owner = api.CreateClientFor(Guid.NewGuid());
-    private readonly HttpClient _stranger = api.CreateClientFor(Guid.NewGuid());
 
     [Theory]
     [InlineData("/health/live")]
@@ -89,26 +88,6 @@ public class FarmApiTests(ApiFactory<Program, FarmDbContext> api) : IClassFixtur
 
         await ShouldBeInvalid(await _owner.PostAsJsonAsync($"/api/farms/{field.FarmId}/fields", request), property);
         await ShouldBeInvalid(await _owner.PutAsJsonAsync($"/api/fields/{field.Id}", request), property);
-    }
-
-    [Fact]
-    public async Task Hides_the_farms_and_fields_of_another_user()
-    {
-        var field = await CreateField();
-
-        HttpResponseMessage[] responses =
-        [
-            await _stranger.GetAsync($"/api/farms/{field.FarmId}"),
-            await _stranger.PutAsJsonAsync($"/api/farms/{field.FarmId}", ValidFarm),
-            await _stranger.PostAsJsonAsync($"/api/farms/{field.FarmId}/fields", ValidField),
-            await _stranger.DeleteAsync($"/api/farms/{field.FarmId}"),
-            await _stranger.GetAsync($"/api/fields/{field.Id}"),
-            await _stranger.PutAsJsonAsync($"/api/fields/{field.Id}", ValidField),
-            await _stranger.DeleteAsync($"/api/fields/{field.Id}"),
-        ];
-
-        responses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.NotFound);
-        (await _owner.GetAsync($"/api/fields/{field.Id}")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Application.Services;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
@@ -9,6 +10,7 @@ namespace FIAP.AgroSolutions.Alerts.Api.Controllers;
 [ApiController]
 [Route("api/fields/{fieldId:guid}/sensor")]
 [Authorize]
+[OwnedField]
 public class SensorsController : ControllerBase
 {
     private readonly SensorsQueryService _svc;
@@ -18,11 +20,6 @@ public class SensorsController : ControllerBase
     [HttpGet("summary")]
     public async Task<ActionResult<SensorSummaryResponse>> GetSummary([FromRoute] Guid fieldId, CancellationToken ct)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest("fieldId is required");
-        }
-
         return Ok(await _svc.GetSummaryAsync(fieldId, ct));
     }
 
@@ -35,11 +32,6 @@ public class SensorsController : ControllerBase
         [FromQuery, Range(1, 200)] int pageSize = 25,
         CancellationToken ct = default)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest("fieldId is required");
-        }
-
         return Ok(await _svc.GetReadingsAsync(fieldId, fromUtc, toUtc, page, pageSize, ct));
     }
 
@@ -51,11 +43,6 @@ public class SensorsController : ControllerBase
         [FromQuery] int bucketMinutes = 15,
         CancellationToken ct = default)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest("fieldId is required");
-        }
-
         if (fromUtc == default || toUtc == default)
         {
             return BadRequest("fromUtc and toUtc are required");

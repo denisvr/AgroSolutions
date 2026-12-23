@@ -1,5 +1,4 @@
-﻿using FIAP.AgroSolutions.Messaging.Fields;
-using FIAP.AgroSolutions.SensorIngestion.Application.Services;
+﻿using FIAP.AgroSolutions.SensorIngestion.Application.Services;
 using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,16 +15,12 @@ namespace FIAP.AgroSolutions.SensorIngestion.Api.Controllers;
 [ApiController]
 [Route("api/simulate")]
 [Authorize]
+[OwnedField]
 public class SimulationController : ControllerBase
 {
     private readonly SensorSimulatorService _sim;
-    private readonly IKnownFields _fields;
 
-    public SimulationController(SensorSimulatorService sim, IKnownFields fields)
-    {
-        _sim = sim;
-        _fields = fields;
-    }
+    public SimulationController(SensorSimulatorService sim) => _sim = sim;
 
     /// <summary>
     /// Gera um conjunto de leituras simuladas para um campo agrícola.
@@ -66,11 +61,6 @@ public class SimulationController : ControllerBase
         [FromQuery] string scenario = "normal",
         CancellationToken ct = default)
     {
-        if (!await _fields.ExistsAsync(fieldId, ct))
-        {
-            return NotFound();
-        }
-
         // Gera leituras simuladas e publica como se fossem reais
         await _sim.GenerateBurstAsync(fieldId, count, TimeSpan.FromSeconds(stepSeconds), scenario, ct);
 
@@ -92,11 +82,6 @@ public class SimulationController : ControllerBase
         [FromQuery, Range(10, 180)] int stepMinutes = 60,
         CancellationToken ct = default)
     {
-        if (!await _fields.ExistsAsync(fieldId, ct))
-        {
-            return NotFound();
-        }
-
         await _sim.GenerateWeatherHistoryAsync(fieldId, latitude, longitude, days, TimeSpan.FromMinutes(stepMinutes), ct);
 
         return Accepted(new { fieldId, latitude, longitude, days, stepMinutes });

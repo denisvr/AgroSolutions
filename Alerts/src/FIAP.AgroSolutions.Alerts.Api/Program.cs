@@ -26,7 +26,6 @@ builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AlertsDbCont
 
 builder.Services.AddScoped<AlertEngineService>();
 builder.Services.AddScoped<AlertsQueryService>();
-builder.Services.AddScoped<AlertsCommandService>();
 builder.Services.AddScoped<SensorsQueryService>();
 builder.Services.AddScoped<RuleEngineQueryService>();
 

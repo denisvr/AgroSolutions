@@ -13,4 +13,8 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\FIAP.AgroSolutions.Messaging\FIAP.AgroSolutions.Messaging.csproj" />
+  </ItemGroup>
+
 </Project>
