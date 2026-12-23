@@ -79,7 +79,7 @@ flowchart TB
 4. **Database schema.** Each API applies its own EF Core migrations at startup in development.
 5. **Availability.** API replicas are set to a minimum of 1 and a maximum of 2. With zero replicas allowed, idle apps stopped, so I raised the minimum.
 
-The core of a deployment, simplified from [`farm-ci.yml`](../farm-ci.yml):
+The core of a deployment, simplified from [`farm-ci.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/farm-ci.yml):
 
 ```bash
 az containerapp secret set  -g "$RG" -n "$APP" --secrets "$DB_SECRET_NAME=$DB_CONN_VALUE"

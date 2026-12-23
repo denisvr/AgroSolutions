@@ -86,7 +86,7 @@ Version 2.0 removes the Users service. It only recorded a login history that not
 [`AlertEngineService`](Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs) · [How it works](docs/alert-engine.md)
 
 **3. Every deployment could be traced to a build.** In version 1, images carried an environment tag and an immutable build tag, Azure revisions included the build number, and the API pipelines ended by reporting what was actually running.
-[`farm-ci.yml`](farm-ci.yml) · [How it works](docs/ci-cd.md)
+[`farm-ci.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/farm-ci.yml) · [How it works](docs/ci-cd.md)
 
 ## Version 1: from commit to cloud
 
@@ -142,7 +142,7 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | ASP.NET Core, EF Core | REST APIs, migrations, SQL Server |
 | Software quality | 27 xUnit tests, with in-memory SQLite for persistence |
 | Docker, Kubernetes | One Dockerfile per API, [manifests](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users/ks8/base) and pipeline rollout in version 1 |
-| Azure DevOps | Multi-stage YAML, environments, self-hosted agent |
+| Azure DevOps | Multi-stage YAML, environments and a self-hosted agent in version 1 |
 | Serverless | [Azure Function](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/api/config/index.js) for runtime configuration, in version 1 |
 | Monitoring | OpenTelemetry, Prometheus, Grafana, health checks |
 

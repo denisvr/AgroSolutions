@@ -2,7 +2,7 @@
 
 From a branch to a running container: how code was versioned, built, tagged and deployed during the hackathon.
 
-Today, [`ci.yml`](../.github/workflows/ci.yml) builds and tests every service and the front end on each pull request, using GitHub Actions. It does not deploy. The rest of this page describes the original Azure DevOps setup.
+Today, [`ci.yml`](../.github/workflows/ci.yml) builds and tests every service and the front end on each pull request, using GitHub Actions. It does not deploy. The rest of this page describes **version 1**, on Azure DevOps. Those pipelines deployed to an environment that is no longer online, so version 2.0 removed them. The links below open them in the `hackathon-final` tag.
 
 - [Branching: GitFlow with release candidates](#branching-gitflow-with-release-candidates)
 - [Pipelines](#pipelines)
@@ -48,12 +48,12 @@ Each deployable part has its own Azure DevOps pipeline, triggered only when its 
 
 | Pipeline | File | Target |
 |---|---|---|
-| Farm | [`farm-ci.yml`](../farm-ci.yml) | Azure Container Apps |
-| Sensor Ingestion | [`sensor-ingestion-ci.yml`](../sensor-ingestion-ci.yml) | Azure Container Apps |
-| Alerts | [`alerts-ci.yml`](../alerts-ci.yml) | Azure Container Apps |
-| Prometheus | [`prometheus-ci.yml`](../prometheus-ci.yml) | Azure Container Apps |
-| Front end | [`frontend-ci.yml`](../frontend-ci.yml) | Azure Static Web Apps |
-| Users | [`azure-pipelines.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/azure-pipelines.yml), removed with the service | Local Kubernetes |
+| Farm | [`farm-ci.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/farm-ci.yml) | Azure Container Apps |
+| Sensor Ingestion | [`sensor-ingestion-ci.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/sensor-ingestion-ci.yml) | Azure Container Apps |
+| Alerts | [`alerts-ci.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/alerts-ci.yml) | Azure Container Apps |
+| Prometheus | [`prometheus-ci.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/prometheus-ci.yml) | Azure Container Apps |
+| Front end | [`frontend-ci.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/frontend-ci.yml) | Azure Static Web Apps |
+| Users | [`azure-pipelines.yml`](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/azure-pipelines.yml) | Local Kubernetes |
 
 The API pipelines for Azure have four stages:
 
@@ -155,5 +155,3 @@ Connection strings and tokens are secret pipeline variables. In Azure, connectio
 There was one environment because of cost, not design: enabling the rest needs the Azure resources, their secrets, the approvals and that switch.
 
 ![Original CI/CD diagram from the project wiki, showing the target process](images/ci-cd.png)
-
-The remaining Azure DevOps YAML files are kept for reference. They do not run on GitHub.

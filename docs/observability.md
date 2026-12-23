@@ -32,7 +32,7 @@ The last panel matters most here. In an event-driven system the APIs can look he
 
 - **Metrics:** OpenTelemetry instruments ASP.NET Core and the .NET runtime in every API, plus outgoing HTTP calls. Each API exposes `/metrics`.
 - **Labels:** Prometheus relabels long Azure host names into short service names such as `agro-farm`. See [`prometheus.yml`](../Observability/Prometheus/prometheus.yml).
-- **Packaging:** the configuration is built into a Prometheus image with its own [pipeline](../prometheus-ci.yml).
+- **Packaging:** the configuration is built into a Prometheus image. In version 1, it had its own [pipeline](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/prometheus-ci.yml).
 
 ## Health checks
 
