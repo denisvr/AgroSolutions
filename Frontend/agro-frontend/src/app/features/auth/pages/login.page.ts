@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AuthService } from '../../../core/auth/auth.service';
+import { AuthService, SignInOption } from '../../../core/auth/auth.service';
 
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
@@ -31,7 +31,7 @@ export class LoginPage implements OnInit {
     }
   }
 
-  login(): void {
-    this.auth.login(this.returnUrl);
+  signIn(option: SignInOption): void {
+    option.signIn(this.returnUrl);
   }
 }

@@ -12,10 +12,13 @@ COPY Alerts/src/FIAP.AgroSolutions.Alerts.Domain/*.csproj Alerts/src/FIAP.AgroSo
 
 RUN dotnet restore "Alerts/src/FIAP.AgroSolutions.Alerts.Api/FIAP.AgroSolutions.Alerts.Api.csproj"
 
+# Release por padrão; o compose.yaml usa Debug por causa do login de desenvolvimento.
+ARG CONFIGURATION=Release
+
 # Copia o resto
 COPY Shared/ Shared/
 COPY Alerts/ Alerts/
-RUN dotnet publish "Alerts/src/FIAP.AgroSolutions.Alerts.Api/FIAP.AgroSolutions.Alerts.Api.csproj" -c Release -o /app/publish
+RUN dotnet publish "Alerts/src/FIAP.AgroSolutions.Alerts.Api/FIAP.AgroSolutions.Alerts.Api.csproj" -c $CONFIGURATION -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

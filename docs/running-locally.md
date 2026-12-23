@@ -1,25 +1,103 @@
 # Running locally
 
-> These steps are derived from the project configuration and have not been tested end to end since the original environment was shut down. A one-command setup is planned.
+One command starts SQL Server, RabbitMQ, the three APIs and the front end. No Azure account is needed.
+
+```bash
+docker compose up --build
+```
+
+Then open `http://localhost:4200` and choose a user.
 
 ## Requirements
 
-- .NET 10 SDK
-- Node.js and npm
-- SQL Server LocalDB, or another SQL Server set through `ConnectionStrings`
-- Docker, for RabbitMQ
-- A Microsoft Entra ID tenant with your own app registrations, because every business endpoint requires a token
+- Docker with Docker Compose. Tested with Docker Desktop on Windows (x86-64). Not tested on Apple Silicon.
+- Ports 4200, 5266, 5268, 5036 and 15672 free.
+- Internet access, to download images and packages on the first build, and for the weather data from Open-Meteo.
 
-## Steps
+## The two users
+
+The sign-in of this setup has no password. It exists to try the system, and to see that one user cannot reach the other's data.
+
+| User | ID | Sample data |
+|---|---|---|
+| Ana | `11111111-1111-4111-8111-111111111111` | Fazenda Santa Clara and Sítio Boa Esperança |
+| Bruno | `22222222-2222-4222-8222-222222222222` | Fazenda Horizonte and Estância Bela Vista |
+
+It cannot be turned on in production:
+
+- The code exists only in Debug builds of the APIs. The Docker images are Release by default, and `compose.yaml` asks for Debug.
+- It also requires the `Development` environment.
+- If the `DevelopmentSignIn` setting is on and either condition is not met, the API refuses to start.
+- The front end includes it only in the `local` build configuration.
+
+Every port is published on `127.0.0.1` only. Do not change that: anyone who can reach an API can sign in as either user.
+
+## Addresses
+
+| What | Address |
+|---|---|
+| Web app | `http://localhost:4200` (use `localhost`: the APIs do not accept requests from `127.0.0.1:4200`) |
+| Farm API | `http://localhost:5268` |
+| Sensor Ingestion API | `http://localhost:5266` |
+| Alerts API | `http://localhost:5036` |
+| RabbitMQ management | `http://localhost:15672`, user `guest`, password `guest` |
+
+SQL Server is not published to the host.
+
+## Calling an API
+
+Send the header `Authorization: Development <user ID>`:
+
+```bash
+ANA='Authorization: Development 11111111-1111-4111-8111-111111111111'
+FIELD=e1a2b3c4-1111-4a6b-8c9d-01a2b3c4d101
+
+curl -H "$ANA" http://localhost:5268/api/farms
+curl -H "$ANA" -X POST "http://localhost:5266/api/simulate/burst?fieldId=$FIELD&count=50&scenario=drought"
+curl -H "$ANA" http://localhost:5036/api/fields/$FIELD/status
+```
+
+These lines are for a Bash shell. A new field, including the sample ones on the first start, takes a moment to be known by Sensor Ingestion and Alerts; until then they answer 404.
+
+Each API also serves Swagger at `/swagger`, but its **Authorize** button signs in with Entra ID, so it cannot be used with these two users.
+
+## Stopping and resetting
+
+```bash
+docker compose down --volumes
+```
+
+This removes the containers and the data. The next start creates the databases and the sample data again. To keep the data, stop with `docker compose stop` instead.
+
+After changing code, run `docker compose up --build` again.
+
+## Main endpoints
+
+| Service | Endpoint | Purpose |
+|---|---|---|
+| Farm | `GET/POST /api/farms`, `GET/PUT/DELETE /api/farms/{farmId}` | Manage farms |
+| Farm | `POST /api/farms/{farmId}/fields`, `GET/PUT/DELETE /api/fields/{fieldId}` | Manage fields |
+| Farm | `GET /api/weather/field/{fieldId}` | Forecast for a field |
+| Sensor Ingestion | `GET/POST /api/readings` | Read and send readings |
+| Sensor Ingestion | `POST /api/simulate/burst`, `POST /api/simulate/weather-history` | Simulate sensors |
+| Alerts | `GET /api/alerts`, `POST /api/alerts/{alertId}/resolve` | List and resolve alerts |
+| Alerts | `GET /api/fields/{fieldId}/status` | Status of a field |
+| Alerts | `GET /api/rule-engine/rules`, `GET /api/rule-engine/state` | Inspect the rule engine |
+
+## Alternative: your own Entra ID
+
+> These steps are derived from the project configuration and have not been tested end to end since the original environment was shut down.
+
+This runs the services directly, with real sign-in. You need the .NET 10 SDK, Node.js 24, SQL Server (the default connection strings use LocalDB), Docker for RabbitMQ, and a Microsoft Entra ID tenant with your own app registrations.
 
 1. Start RabbitMQ:
 
    ```bash
-   docker run -d -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+   docker run -d -p 127.0.0.1:5672:5672 -p 127.0.0.1:15672:15672 rabbitmq:3-management
    ```
 
 2. In each API, set `ConnectionStrings`, `AzureAd` and `SwaggerOAuth`.
-3. In the front end, set your client and tenant in `src/app/core/auth/msal-config.ts` and your scopes in the environment file.
+3. In the front end, set your client and tenant in `src/app/core/auth/msal-config.ts`, and your API scope in `auth.providers.ts` and `msal-interceptor-config.ts` (same folder) and in `src/environments/environment.ts`.
 4. Start each API. Database migrations run on startup.
 
    ```bash
@@ -36,21 +114,4 @@
    npm start
    ```
 
-| API | Address |
-|---|---|
-| Farm | `http://localhost:5268` |
-| Sensor Ingestion | `http://localhost:5266` |
-| Alerts | `http://localhost:5036` |
-
-## Main endpoints
-
-| Service | Endpoint | Purpose |
-|---|---|---|
-| Farm | `GET/POST /api/farms`, `GET/PUT/DELETE /api/farms/{farmId}` | Manage farms |
-| Farm | `POST /api/farms/{farmId}/fields`, `GET/PUT/DELETE /api/fields/{fieldId}` | Manage fields |
-| Farm | `GET /api/weather/field/{fieldId}` | Forecast for a field |
-| Sensor Ingestion | `GET/POST /api/readings` | Read and send readings |
-| Sensor Ingestion | `POST /api/simulate/burst`, `POST /api/simulate/weather-history` | Simulate sensors |
-| Alerts | `GET /api/alerts`, `POST /api/alerts/{alertId}/resolve` | List and resolve alerts |
-| Alerts | `GET /api/fields/{fieldId}/status` | Status of a field |
-| Alerts | `GET /api/rule-engine/rules`, `GET /api/rule-engine/state` | Inspect the rule engine |
+The sample farms belong to the two development users, so an account from your tenant starts empty.

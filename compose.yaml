@@ -1,0 +1,82 @@
+# The whole system on a developer machine, without Azure. See docs/running-locally.md.
+# The sign-in has no password, so every published port is bound to 127.0.0.1.
+name: agrosolutions
+
+x-api: &api
+  depends_on:
+    sqlserver:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_started
+
+x-api-environment: &api-environment
+  ASPNETCORE_ENVIRONMENT: Development
+  DevelopmentSignIn: "true"
+  RabbitMQ__HostName: rabbitmq
+
+# The development sign-in only exists in Debug builds.
+x-api-build-args: &api-build-args
+  CONFIGURATION: Debug
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      # Local only: the server is not published to the host.
+      MSSQL_SA_PASSWORD: Local-only-Passw0rd
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "127.0.0.1:15672:15672"
+
+  farm:
+    <<: *api
+    build:
+      context: .
+      dockerfile: Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile
+      args: *api-build-args
+    environment:
+      <<: *api-environment
+      ConnectionStrings__FarmDb: Server=sqlserver;Database=AgroSolutions.Farm;User Id=sa;Password=Local-only-Passw0rd;TrustServerCertificate=True
+    ports:
+      - "127.0.0.1:5268:8080"
+
+  sensor-ingestion:
+    <<: *api
+    build:
+      context: .
+      dockerfile: SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/Dockerfile
+      args: *api-build-args
+    environment:
+      <<: *api-environment
+      ConnectionStrings__SensorIngestionDb: Server=sqlserver;Database=AgroSolutions.SensorIngestion;User Id=sa;Password=Local-only-Passw0rd;TrustServerCertificate=True
+    ports:
+      - "127.0.0.1:5266:8080"
+
+  alerts:
+    <<: *api
+    build:
+      context: .
+      dockerfile: Alerts/src/FIAP.AgroSolutions.Alerts.Api/Dockerfile
+      args: *api-build-args
+    environment:
+      <<: *api-environment
+      ConnectionStrings__AlertsDb: Server=sqlserver;Database=AgroSolutions.Alerts;User Id=sa;Password=Local-only-Passw0rd;TrustServerCertificate=True
+    ports:
+      - "127.0.0.1:5036:8080"
+
+  frontend:
+    build:
+      context: Frontend/agro-frontend
+      args:
+        CONFIGURATION: local
+    ports:
+      - "127.0.0.1:4200:80"

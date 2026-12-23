@@ -4,19 +4,21 @@
       <div class="logo">🌿</div>
       <div class="titles">
         <div class="app">AgroSolutions</div>
-        <div class="sub">Entre com sua conta Microsoft para continuar.</div>
+        <div class="sub">{{ auth.signInHint }}</div>
       </div>
     </div>
   </ng-template>
 
   <div class="login-body">
-    <button
-      pButton
-      type="button"
-      label="Entrar com Microsoft"
-      icon="pi pi-microsoft"
-      class="p-button-rounded p-button-lg login-btn"
-      (click)="login()"
-    ></button>
+    @for (option of auth.signInOptions; track option.label) {
+      <button
+        pButton
+        type="button"
+        [label]="option.label"
+        [icon]="option.icon"
+        class="p-button-rounded p-button-lg login-btn"
+        (click)="signIn(option)"
+      ></button>
+    }
   </div>
 </p-card>

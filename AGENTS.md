@@ -15,8 +15,9 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | `Shared/FIAP.AgroSolutions.Messaging/` | Outbox publisher, queue consumer, queue names and the field event, used by the services that publish or consume |
 | `Shared/FIAP.AgroSolutions.Testing/` | Runs an API in memory for HTTP tests |
 | `Frontend/agro-frontend/` | Angular app |
+| `compose.yaml` | Runs the whole system locally, without Azure |
 | `Observability/Prometheus/` | Prometheus image and configuration |
-| `.github/workflows/ci.yml` | Current CI: builds and tests every service and the front end |
+| `.github/workflows/ci.yml` | Current CI: builds and tests every service and the front end, and smoke-checks `docker compose up` |
 | `docs/` | Architecture, Azure infrastructure, hybrid connection of version 1, decisions, alert engine, CI/CD, observability |
 
 ## Key code
@@ -27,11 +28,14 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Rule engine | `Alerts/src/*.Application/Services/AlertEngineService.cs` |
 | Message consumer, retries and dead letters | `Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs`, `Alerts/src/*.Infrastructure/Consumers/SensorReadingHandler.cs` |
 | Copy of the fields in other services | `Shared/FIAP.AgroSolutions.Messaging/Fields/KnownField.cs` |
+| Development sign-in | `Shared/FIAP.AgroSolutions.ServiceDefaults/DevelopmentSignIn.cs`, `Frontend/agro-frontend/src/app/core/auth/auth.providers.local.ts` |
 | Ownership checks | `Shared/FIAP.AgroSolutions.ServiceDefaults/OwnedFieldAttribute.cs`, `UserIdentity.cs`; proved by `IsolationTests.cs` in each API |
 
 ## Commands
 
 ```bash
+docker compose up --build        # the whole system on http://localhost:4200
+docker compose down --volumes    # stop and delete the data
 dotnet test Shared/FIAP.AgroSolutions.Shared.slnx
 dotnet test Farm/FIAP.AgroSolutions.Farm.slnx
 dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx
@@ -41,7 +45,9 @@ cd Frontend/agro-frontend && npm ci && npm run build && npm test -- --watch=fals
 
 The `Shared` tests start RabbitMQ in a container, so they need Docker. The others need no external services. Run the solutions one after the other: they share the `Shared/` build output.
 
-Docker images build from the repository root: `docker build -f Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile .`
+API Docker images build from the repository root: `docker build -f Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile .` The front-end image builds from `Frontend/agro-frontend`.
+
+The development sign-in is compiled only in Debug. To also check the Release behaviour: `dotnet test Farm/FIAP.AgroSolutions.Farm.slnx -c Release`.
 
 ## Conventions
 
@@ -51,6 +57,7 @@ Docker images build from the repository root: `docker build -f Farm/src/FIAP.Agr
 - Services do not share databases. They communicate through RabbitMQ; `Topology.cs` lists every queue and exchange.
 - An action with a `fieldId` parameter needs `[OwnedField]` in Alerts and Sensor Ingestion. Add every new endpoint to `IsolationTests`.
 - Messages can arrive more than once, so every message handler must be safe to repeat.
-- There is no user service. Identity comes from Entra ID tokens. The Users service, its Kubernetes manifests and its Azure Function exist only in the `hackathon-final` tag.
+- The development sign-in (two users, no password) must never work outside development: keep its API code inside `#if DEBUG` and its front-end code out of every build except `local`.
+- There is no user service. Identity comes from Entra ID tokens, or from the development sign-in when running locally. The Users service, its Kubernetes manifests and its Azure Function exist only in the `hackathon-final` tag.
 - Nothing is deployed today. The original Azure DevOps pipelines are also only in that tag.
 - Known limitations are listed in the README.

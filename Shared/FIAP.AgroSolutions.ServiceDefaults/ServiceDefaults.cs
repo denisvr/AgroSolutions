@@ -32,7 +32,16 @@ public static class ServiceDefaults
         builder.Services.AddControllers();
         builder.Services.AddProblemDetails();
 
-        AddSignIn(builder.Services, config);
+        if (config.GetValue<bool>(DevelopmentSignIn.Setting))
+        {
+            DevelopmentSignIn.Add(builder);
+        }
+        else
+        {
+            AddEntraSignIn(builder.Services, config);
+        }
+
+        AddDefaultPolicy(builder.Services);
         AddSwagger(builder.Services, config, title);
 
         var origins = config.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -91,7 +100,7 @@ public static class ServiceDefaults
         return app;
     }
 
-    private static void AddSignIn(IServiceCollection services, IConfiguration config)
+    private static void AddEntraSignIn(IServiceCollection services, IConfiguration config)
     {
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -104,7 +113,10 @@ public static class ServiceDefaults
             o.TokenValidationParameters.ValidateAudience = true;
             o.TokenValidationParameters.ValidAudience = audience;
         });
+    }
 
+    private static void AddDefaultPolicy(IServiceCollection services)
+    {
         services.AddAuthorizationBuilder().SetDefaultPolicy(new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
             .RequireAssertion(c => c.User.FindUserId() is not null)
