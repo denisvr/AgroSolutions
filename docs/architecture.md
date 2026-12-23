@@ -155,6 +155,12 @@ sequenceDiagram
 
 The application never handles passwords. Business endpoints require a valid token, while health and metrics endpoints are public.
 
+### Development sign-in
+
+For running locally without a tenant, the APIs can accept `Authorization: Development <user ID>` instead of an Entra ID token. There is no password, so it is fenced off: the code exists only in Debug builds, it requires the `Development` environment, and the API refuses to start if the setting is on anywhere else. The front end includes it only in its `local` build. Ownership rules are the same in both modes. See [decision 11](decisions.md#11-add-a-development-only-sign-in).
+
+### Data isolation
+
 A user reaches only their own farms, fields, readings and alerts. Farm filters by the user ID in the token. Alerts and Sensor Ingestion compare it with their copy of the field's owner, through the `[OwnedField]` attribute. Anything that belongs to another user gets a 404, as if it did not exist. Only the alert rules are common to everyone.
 
 Each API has an `IsolationTests` class that calls every endpoint as the owner, as another user and without signing in. It compares its list with the endpoints the API declares, so the test fails when a new endpoint is not covered.

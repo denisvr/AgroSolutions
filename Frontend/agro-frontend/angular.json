@@ -60,6 +60,15 @@
               ],
               "outputHashing": "all"
             },
+            "local": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/auth/auth.providers.ts",
+                  "with": "src/app/core/auth/auth.providers.local.ts"
+                }
+              ],
+              "outputHashing": "all"
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -73,6 +82,9 @@
           "configurations": {
             "production": {
               "buildTarget": "agro-frontend:build:production"
+            },
+            "local": {
+              "buildTarget": "agro-frontend:build:local"
             },
             "development": {
               "buildTarget": "agro-frontend:build:development"

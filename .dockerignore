@@ -5,3 +5,6 @@
 **/*.suo
 .git/
 .vscode/
+**/node_modules/
+**/dist/
+**/.angular/

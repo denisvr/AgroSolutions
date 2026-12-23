@@ -12,10 +12,13 @@ COPY Farm/src/FIAP.AgroSolutions.Farm.Domain/*.csproj Farm/src/FIAP.AgroSolution
 
 RUN dotnet restore "Farm/src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj"
 
+# Release por padrão; o compose.yaml usa Debug por causa do login de desenvolvimento.
+ARG CONFIGURATION=Release
+
 # Copia o resto
 COPY Shared/ Shared/
 COPY Farm/ Farm/
-RUN dotnet publish "Farm/src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj" -c Release -o /app/publish
+RUN dotnet publish "Farm/src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj" -c $CONFIGURATION -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

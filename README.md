@@ -131,7 +131,7 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Transactional outbox | A saved reading always has its event recorded | About a second of extra latency when idle |
 | Rule parameters in the database, behaviour in code | Thresholds change without a deployment | New rule types still need code |
 | Version 1: Container Apps for most services, Kubernetes for one | Low cost and effort, plus hands-on Kubernetes | Two deployment models to maintain |
-| Entra ID instead of custom login | No passwords stored | Running it requires an Entra tenant |
+| Entra ID instead of custom login | No passwords stored | Real sign-in requires an Entra tenant; running locally uses a development-only sign-in |
 
 **[Read the decision records →](docs/decisions.md)**
 
@@ -148,6 +148,16 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Serverless | [Azure Function](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/api/config/index.js) for runtime configuration, in version 1 |
 | Monitoring | OpenTelemetry, Prometheus, Grafana, health checks |
 
+## Run
+
+With Docker, one command starts the whole system: SQL Server, RabbitMQ, the three APIs and the web app. No Azure account is needed.
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:4200` and sign in as Ana or Bruno. This sign-in has no password and works only in development builds. Addresses, API calls, reset and how to use your own Entra ID are in [Running locally](docs/running-locally.md).
+
 ## Run the tests
 
 You need the .NET 10 SDK and, for the front end, Node.js 24. The first command starts RabbitMQ in a container, so it needs Docker:
@@ -160,9 +170,7 @@ dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
 cd Frontend/agro-frontend && npm ci && npm test -- --watch=false
 ```
 
-[GitHub Actions](.github/workflows/ci.yml) builds and tests every service and the front end on each pull request.
-
-Running the whole platform also needs SQL Server, RabbitMQ and your own Entra ID app registrations. See [Running locally](docs/running-locally.md).
+[GitHub Actions](.github/workflows/ci.yml) is set up to build and test every service and the front end on each pull request, and to start the whole system with Docker Compose for a short smoke check.
 
 ## Status and what comes next
 
@@ -173,10 +181,8 @@ Looking at it now, these are the gaps I would close first:
 - **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
 - **Dead-letter queues** have no alert and no tool to send the messages back.
 - **The extreme rain rule** was seeded without its 50 mm threshold.
-- **Tests:** the front end only covers application startup and access tokens.
+- **Tests:** the front end only covers application startup, access tokens and the development sign-in.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
-
-After that: a one-command local environment.
 
 ## About me
 

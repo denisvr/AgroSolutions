@@ -41,6 +41,7 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** the brief asked for sign-in with e-mail and password.
 - **Decision:** use Entra ID with OpenID Connect instead of storing credentials.
 - **Consequence:** no passwords to protect, and token validation is standard. Running the project requires an Entra tenant.
+- **Update:** version 2.0 can run locally without one. See [decision 11](#11-add-a-development-only-sign-in).
 
 ## 7. Give each service its own pipeline
 
@@ -67,3 +68,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** Sensor Ingestion and Alerts received a field ID but could not tell whether the field existed or whose it was. Messages that failed were discarded.
 - **Decision:** Farm publishes an event when a field is created or deleted, and the other two services keep a small copy: field, owner and whether it was deleted. The alternative, asking Farm on every request, would stop readings whenever Farm is offline. With a second publisher, the outbox and the consumer moved to a small shared library, with broker confirms, retries and a dead-letter queue.
 - **Consequence:** readings for unknown fields are refused. A new field takes a moment to be known by the other services, and until then its readings are refused too. Messages in a dead-letter queue wait for someone to look at them; nothing sends them back automatically.
+
+## 11. Add a development-only sign-in
+
+- **Context:** trying the project required an Entra tenant and app registrations, so few people could run it.
+- **Decision:** `docker compose up` starts everything with a sign-in that has no password and two fixed users, Ana and Bruno. In the APIs it is compiled only in Debug builds and also requires the `Development` environment; turning it on anywhere else stops the API from starting. The front end includes it only in the `local` build. A local identity server was the alternative; it would add a container and its configuration just to try the project.
+- **Consequence:** anyone with Docker can run it and check that users do not see each other's data. It does not exercise the Entra ID flow, and the containers run Debug builds of the APIs. Its ports are published on `127.0.0.1` only.

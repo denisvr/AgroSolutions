@@ -9,9 +9,21 @@ export type AuthUser = {
   initials: string;
 };
 
+export type SignInOption = {
+  label: string;
+  icon: string;
+  signIn: (returnUrl: string) => void;
+};
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly returnUrlKey = 'agro.returnUrl';
+
+  readonly providerName: string = 'Azure AD (MSAL)';
+  readonly signInHint: string = 'Entre com sua conta Microsoft para continuar.';
+  readonly signInOptions: SignInOption[] = [
+    { label: 'Entrar com Microsoft', icon: 'pi pi-microsoft', signIn: (returnUrl) => this.login(returnUrl) },
+  ];
 
   constructor(private msal: MsalService) { }
 

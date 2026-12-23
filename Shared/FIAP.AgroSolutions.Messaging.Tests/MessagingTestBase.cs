@@ -1,6 +1,5 @@
 using FIAP.AgroSolutions.Messaging.Fields;
 using FIAP.AgroSolutions.Messaging.Outbox;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -12,7 +11,10 @@ namespace FIAP.AgroSolutions.Messaging.Tests;
 
 public abstract class MessagingTestBase(Broker broker) : IAsyncLifetime
 {
-    private readonly SqliteConnection _sqlite = new("Data Source=:memory:");
+    // A file, because the workers and the test use it at the same time and each needs its own connection.
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"messaging-{Guid.NewGuid():N}.db");
+    private string Database => $"Data Source={_file};Pooling=False";
+
     private readonly List<IHost> _hosts = [];
 
     protected readonly RecordingHandler _handler = new();
@@ -33,7 +35,7 @@ public abstract class MessagingTestBase(Broker broker) : IAsyncLifetime
             RetryDelays = [TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(50)],
             ReconnectDelay = TimeSpan.FromMilliseconds(200)
         });
-        builder.Services.AddDbContext<TestDb>(o => o.UseSqlite(_sqlite));
+        builder.Services.AddDbContext<TestDb>(o => o.UseSqlite(Database));
         configure(builder.Services);
         builder.Services.AddSingleton<IMessageHandler<Message>>(_handler);
 
@@ -60,7 +62,7 @@ public abstract class MessagingTestBase(Broker broker) : IAsyncLifetime
 
     protected async Task<T> With<T>(Func<TestDb, Task<T>> action)
     {
-        await using var db = new TestDb(new DbContextOptionsBuilder<TestDb>().UseSqlite(_sqlite).Options);
+        await using var db = new TestDb(new DbContextOptionsBuilder<TestDb>().UseSqlite(Database).Options);
         return await action(db);
     }
 
@@ -97,11 +99,7 @@ public abstract class MessagingTestBase(Broker broker) : IAsyncLifetime
         }
     }
 
-    public virtual async Task InitializeAsync()
-    {
-        await _sqlite.OpenAsync();
-        await With(db => db.Database.EnsureCreatedAsync());
-    }
+    public virtual Task InitializeAsync() => With(db => db.Database.EnsureCreatedAsync());
 
     public virtual async Task DisposeAsync()
     {
@@ -111,7 +109,7 @@ public abstract class MessagingTestBase(Broker broker) : IAsyncLifetime
             host.Dispose();
         }
 
-        await _sqlite.DisposeAsync();
+        await With(db => db.Database.EnsureDeletedAsync());
     }
 
     public sealed record Message(string Name);
