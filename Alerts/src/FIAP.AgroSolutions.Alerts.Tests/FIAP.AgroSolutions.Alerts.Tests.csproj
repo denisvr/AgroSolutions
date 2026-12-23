@@ -24,6 +24,8 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\FIAP.AgroSolutions.Alerts.Api\FIAP.AgroSolutions.Alerts.Api.csproj" />
+    <ProjectReference Include="..\..\..\Shared\FIAP.AgroSolutions.Testing\FIAP.AgroSolutions.Testing.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.Alerts.Application\FIAP.AgroSolutions.Alerts.Application.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.Alerts.Domain\FIAP.AgroSolutions.Alerts.Domain.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.Alerts.Infrastructure\FIAP.AgroSolutions.Alerts.Infrastructure.csproj" />

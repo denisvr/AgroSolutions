@@ -10,7 +10,8 @@ public interface IFarmService
 
     Task<List<FarmResponse>> GetFarmsAsync(Guid userId, CancellationToken ct);
 
-    Task<FieldResponse> CreateFieldAsync(Guid userId, Guid farmId, CreateFieldRequest req, CancellationToken ct);
+    /// <returns>The new field, or null when the user has no such farm.</returns>
+    Task<FieldResponse?> CreateFieldAsync(Guid userId, Guid farmId, CreateFieldRequest req, CancellationToken ct);
 
     Task<List<FieldResponse>> GetFieldsAsync(Guid userId, Guid? farmId, CancellationToken ct);
 
@@ -18,11 +19,11 @@ public interface IFarmService
 
     Task<FarmResponse?> GetFarmByIdAsync(Guid userId, Guid farmId, CancellationToken ct);
 
-    Task<FarmResponse> UpdateFarmAsync(Guid userId, Guid farmId, CreateFarmRequest req, CancellationToken ct);
+    Task<FarmResponse?> UpdateFarmAsync(Guid userId, Guid farmId, CreateFarmRequest req, CancellationToken ct);
 
-    Task DeleteFarmAsync(Guid userId, Guid farmId, CancellationToken ct);
+    Task<bool> DeleteFarmAsync(Guid userId, Guid farmId, CancellationToken ct);
 
-    Task<FieldResponse> UpdateFieldAsync(Guid userId, Guid fieldId, CreateFieldRequest req, CancellationToken ct);
+    Task<FieldResponse?> UpdateFieldAsync(Guid userId, Guid fieldId, CreateFieldRequest req, CancellationToken ct);
 
-    Task DeleteFieldAsync(Guid userId, Guid fieldId, CancellationToken ct);
+    Task<bool> DeleteFieldAsync(Guid userId, Guid fieldId, CancellationToken ct);
 }

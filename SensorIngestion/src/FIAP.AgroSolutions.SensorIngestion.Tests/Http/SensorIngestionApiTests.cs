@@ -1,0 +1,101 @@
+using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
+using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
+using FIAP.AgroSolutions.Testing;
+using FluentAssertions;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+
+namespace FIAP.AgroSolutions.SensorIngestion.Tests.Http;
+
+public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api)
+    : IClassFixture<ApiFactory<Program, IngestionDbContext>>
+{
+    private readonly HttpClient _client = api.CreateClientFor(Guid.NewGuid());
+
+    [Fact]
+    public async Task Business_endpoints_require_sign_in()
+    {
+        var response = await api.CreateClient().PostAsJsonAsync("/api/readings", Valid);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Stores_a_valid_reading()
+    {
+        var reading = Valid;
+
+        (await _client.PostAsJsonAsync("/api/readings", reading)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var stored = await _client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}");
+        stored.Should().ContainSingle().Which.TemperatureC.Should().Be(reading.TemperatureC);
+    }
+
+    public static TheoryData<CreateReadingRequest, string> ImpossibleReadings => new()
+    {
+        { Valid with { FieldId = Guid.Empty }, "FieldId" },
+        { Valid with { SoilMoisturePercent = 100.4m }, "SoilMoisturePercent" },
+        { Valid with { SoilMoisturePercent = -0.1m }, "SoilMoisturePercent" },
+        { Valid with { TemperatureC = 900m }, "TemperatureC" },
+        { Valid with { TemperatureC = -91m }, "TemperatureC" },
+        { Valid with { RainMm = -1m }, "RainMm" },
+        { Valid with { RainMm = 2001m }, "RainMm" },
+        { Valid with { MeasuredAtUtc = default }, "MeasuredAtUtc" },
+        { Valid with { MeasuredAtUtc = new DateTime(2090, 1, 1, 0, 0, 0, DateTimeKind.Utc) }, "MeasuredAtUtc" },
+    };
+
+    [Theory]
+    [MemberData(nameof(ImpossibleReadings))]
+    public async Task Rejects_an_impossible_reading_and_names_the_property(CreateReadingRequest reading, string property)
+    {
+        await ShouldBeInvalid(await _client.PostAsJsonAsync("/api/readings", reading), property);
+    }
+
+    [Fact]
+    public async Task Rejects_a_reading_without_a_measurement_instead_of_assuming_zero()
+    {
+        var json = $$"""{"fieldId":"{{Guid.NewGuid()}}","temperatureC":25,"rainMm":0,"measuredAtUtc":"2026-01-01T00:00:00Z"}""";
+
+        var response = await _client.PostAsync("/api/readings", new StringContent(json, Encoding.UTF8, "application/json"));
+
+        await ShouldBeInvalid(response, "soilMoisturePercent");
+    }
+
+    [Theory]
+    [InlineData("burst?count=0", "count")]
+    [InlineData("burst?count=2001", "count")]
+    [InlineData("burst?stepSeconds=-60", "stepSeconds")]
+    [InlineData("burst?stepSeconds=2147483647&count=2000", "stepSeconds")]
+    [InlineData("weather-history?latitude=90.4&longitude=0", "latitude")]
+    [InlineData("weather-history?latitude=0&longitude=-180.4", "longitude")]
+    [InlineData("weather-history?latitude=0&longitude=0&days=61", "days")]
+    [InlineData("weather-history?latitude=0&longitude=0&stepMinutes=5", "stepMinutes")]
+    public async Task Rejects_an_invalid_simulation_and_names_the_parameter(string query, string parameter)
+    {
+        var response = await _client.PostAsync($"/api/simulate/{query}&fieldId={Guid.NewGuid()}", null);
+
+        await ShouldBeInvalid(response, parameter);
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/readings")]
+    [InlineData("POST", "/api/simulate/burst")]
+    [InlineData("POST", "/api/simulate/burst?fieldId=00000000-0000-0000-0000-000000000000")]
+    [InlineData("POST", "/api/simulate/weather-history?latitude=0&longitude=0")]
+    public async Task Requires_a_field(string method, string path)
+    {
+        var response = await _client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+
+        await ShouldBeInvalid(response, "fieldId");
+    }
+
+    private static CreateReadingRequest Valid => new(Guid.NewGuid(), 55m, 26.5m, 1.2m, DateTime.UtcNow);
+
+    private static async Task ShouldBeInvalid(HttpResponseMessage response, string property)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        (await response.Content.ReadAsStringAsync()).Should().Contain(property);
+    }
+}

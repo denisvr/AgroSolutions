@@ -7,7 +7,7 @@ namespace FIAP.AgroSolutions.SensorIngestion.Application.Services;
 
 /// <summary>
 /// Serviço de aplicação responsável por:
-/// 1) Validar e salvar uma leitura de sensor (SensorReading).
+/// 1) Salvar uma leitura de sensor (SensorReading).
 /// 2) Registrar um evento "SensorReadingReceived" na Outbox.
 ///
 /// A Outbox garante que o evento só será publicado se a gravação no banco também der certo
@@ -34,8 +34,6 @@ public class ReadingService
     /// </summary>
     public async Task<ReadingResponse> CreateAsync(CreateReadingRequest req, CancellationToken ct)
     {
-        Validate(req);
-
         // MeasuredAtUtc = quando o sensor mediu.
         // ReceivedAtUtc = quando nosso sistema recebeu (agora).
         var reading = new SensorReading
@@ -44,9 +42,7 @@ public class ReadingService
             SoilMoisturePercent = req.SoilMoisturePercent,
             TemperatureC = req.TemperatureC,
             RainMm = req.RainMm,
-            MeasuredAtUtc = req.MeasuredAtUtc.Kind == DateTimeKind.Utc
-                ? req.MeasuredAtUtc
-                : DateTime.SpecifyKind(req.MeasuredAtUtc, DateTimeKind.Utc),
+            MeasuredAtUtc = req.MeasuredAtUtc.ToUtc(),
             ReceivedAtUtc = DateTime.UtcNow
         };
 
@@ -134,30 +130,5 @@ public class ReadingService
 
         var last = await _readings.GetLastByFieldAsync(fieldId, ct);
         return last?.SoilMoisturePercent;
-    }
-
-    // Regras mínimas para impedir dados "impossíveis" de entrar no sistema.
-    // Importante para demo/hackathon: isso dá credibilidade e evita alertas sem sentido.
-    private static void Validate(CreateReadingRequest req)
-    {
-        if (req.FieldId == Guid.Empty)
-        {
-            throw new ArgumentException("FieldId is required");
-        }
-
-        if (req.SoilMoisturePercent < 0 || req.SoilMoisturePercent > 100)
-        {
-            throw new ArgumentException("SoilMoisturePercent must be between 0 and 100");
-        }
-
-        if (req.RainMm < 0)
-        {
-            throw new ArgumentException("RainMm must be >= 0");
-        }
-
-        if (req.MeasuredAtUtc == default)
-        {
-            throw new ArgumentException("MeasuredAtUtc is required");
-        }
     }
 }

@@ -40,11 +40,6 @@ public class FarmService : IFarmService
 
     public async Task<FarmResponse> CreateFarmAsync(Guid userId, CreateFarmRequest req, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(req.Name))
-        {
-            throw new ArgumentException("Name is required");
-        }
-
         var farm = new Domain.Entities.Farm
         {
             OwnerUserId = userId,
@@ -68,22 +63,12 @@ public class FarmService : IFarmService
             .ToList();
     }
 
-    public async Task<FieldResponse> CreateFieldAsync(Guid userId, Guid farmId, CreateFieldRequest req, CancellationToken ct)
+    public async Task<FieldResponse?> CreateFieldAsync(Guid userId, Guid farmId, CreateFieldRequest req, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(req.Name))
-        {
-            throw new ArgumentException("Name is required");
-        }
-
-        if (string.IsNullOrWhiteSpace(req.Crop))
-        {
-            throw new ArgumentException("Crop is required");
-        }
-
         var farm = await _farms.GetByIdAsync(farmId, userId, ct);
         if (farm is null)
         {
-            throw new KeyNotFoundException("Farm not found");
+            return null;
         }
 
         var field = new Field
@@ -127,14 +112,13 @@ public class FarmService : IFarmService
             : new FarmResponse(farm.Id, farm.Name, farm.LocationDescription, farm.Latitude, farm.Longitude, farm.CreatedAtUtc);
     }
 
-    public async Task<FarmResponse> UpdateFarmAsync(Guid userId, Guid farmId, CreateFarmRequest req, CancellationToken ct)
+    public async Task<FarmResponse?> UpdateFarmAsync(Guid userId, Guid farmId, CreateFarmRequest req, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(req.Name))
-            throw new ArgumentException("Name is required");
-
         var farm = await _farms.GetByIdAsync(farmId, userId, ct);
         if (farm is null)
-            throw new KeyNotFoundException("Farm not found");
+        {
+            return null;
+        }
 
         farm.Name = req.Name.Trim();
         farm.LocationDescription = req.LocationDescription?.Trim();
@@ -146,26 +130,26 @@ public class FarmService : IFarmService
         return new FarmResponse(farm.Id, farm.Name, farm.LocationDescription, farm.Latitude, farm.Longitude, farm.CreatedAtUtc);
     }
 
-    public async Task DeleteFarmAsync(Guid userId, Guid farmId, CancellationToken ct)
+    public async Task<bool> DeleteFarmAsync(Guid userId, Guid farmId, CancellationToken ct)
     {
         var farm = await _farms.GetByIdAsync(farmId, userId, ct);
         if (farm is null)
-            throw new KeyNotFoundException("Farm not found");
+        {
+            return false;
+        }
 
         await _farms.DeleteAsync(farm, ct);
+
+        return true;
     }
 
-    public async Task<FieldResponse> UpdateFieldAsync(Guid userId, Guid fieldId, CreateFieldRequest req, CancellationToken ct)
+    public async Task<FieldResponse?> UpdateFieldAsync(Guid userId, Guid fieldId, CreateFieldRequest req, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(req.Name))
-            throw new ArgumentException("Name is required");
-
-        if (string.IsNullOrWhiteSpace(req.Crop))
-            throw new ArgumentException("Crop is required");
-
         var field = await _fields.GetByIdAsync(fieldId, userId, ct);
         if (field is null)
-            throw new KeyNotFoundException("Field not found");
+        {
+            return null;
+        }
 
         field.Name = req.Name.Trim();
         field.Crop = req.Crop.Trim();
@@ -178,12 +162,16 @@ public class FarmService : IFarmService
         return new FieldResponse(field.Id, field.FarmId, field.Name, field.Crop, field.BoundaryDescription, field.Latitude, field.Longitude, field.CreatedAtUtc);
     }
 
-    public async Task DeleteFieldAsync(Guid userId, Guid fieldId, CancellationToken ct)
+    public async Task<bool> DeleteFieldAsync(Guid userId, Guid fieldId, CancellationToken ct)
     {
         var field = await _fields.GetByIdAsync(fieldId, userId, ct);
         if (field is null)
-            throw new KeyNotFoundException("Field not found");
+        {
+            return false;
+        }
 
         await _fields.DeleteAsync(field, ct);
+
+        return true;
     }
 }

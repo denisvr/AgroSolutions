@@ -1,6 +1,8 @@
 ﻿using FIAP.AgroSolutions.SensorIngestion.Application.Services;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace FIAP.AgroSolutions.SensorIngestion.Api.Controllers;
 
@@ -51,18 +53,13 @@ public class SimulationController : ControllerBase
     /// Retorna HTTP 202 (Accepted) indicando que a simulação foi iniciada.
     /// </returns>
     [HttpPost("burst")]
-    public async Task<IActionResult> Burst([FromQuery] Guid fieldId, [FromQuery] int count = 50, [FromQuery] int stepSeconds = 60, [FromQuery] string scenario = "normal", CancellationToken ct = default)
+    public async Task<IActionResult> Burst(
+        [FromQuery, NotEmpty] Guid fieldId,
+        [FromQuery, Range(1, 2000)] int count = 50,
+        [FromQuery, Range(1, 86400)] int stepSeconds = 60,
+        [FromQuery] string scenario = "normal",
+        CancellationToken ct = default)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest("fieldId is required");
-        }
-
-        if (count <= 0 || count > 2000)
-        {
-            return BadRequest("count must be 1..2000");
-        }
-
         // Gera leituras simuladas e publica como se fossem reais
         await _sim.GenerateBurstAsync(fieldId, count, TimeSpan.FromSeconds(stepSeconds), scenario, ct);
 
@@ -76,34 +73,14 @@ public class SimulationController : ControllerBase
     }
 
     [HttpPost("weather-history")]
-    public async Task<IActionResult> WeatherHistory([FromQuery] Guid fieldId, [FromQuery] decimal latitude, [FromQuery] decimal longitude, [FromQuery] int days = 30, [FromQuery] int stepMinutes = 60, CancellationToken ct = default)
+    public async Task<IActionResult> WeatherHistory(
+        [FromQuery, NotEmpty] Guid fieldId,
+        [FromQuery, Range(-90d, 90d)] decimal latitude,
+        [FromQuery, Range(-180d, 180d)] decimal longitude,
+        [FromQuery, Range(1, 60)] int days = 30,
+        [FromQuery, Range(10, 180)] int stepMinutes = 60,
+        CancellationToken ct = default)
     {
-        if (fieldId == Guid.Empty)
-        {
-            return BadRequest("fieldId is required");
-        }
-
-        if (days is < 1 or > 60)
-        {
-            return BadRequest("days must be 1..60");
-        }
-
-        if (stepMinutes is < 10 or > 180)
-        {
-            return BadRequest("stepMinutes must be 10..180");
-        }
-
-        // valida coords (evita lixo)
-        if (latitude is < -90 or > 90)
-        {
-            return BadRequest("latitude must be -90..90");
-        }
-
-        if (longitude is < -180 or > 180)
-        {
-            return BadRequest("longitude must be -180..180");
-        }
-
         await _sim.GenerateWeatherHistoryAsync(fieldId, latitude, longitude, days, TimeSpan.FromMinutes(stepMinutes), ct);
 
         return Accepted(new { fieldId, latitude, longitude, days, stepMinutes });

@@ -11,6 +11,8 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Path | Content |
 |---|---|
 | `Farm/`, `SensorIngestion/`, `Alerts/` | One solution per service, with `Api`, `Application`, `Domain` and `Infrastructure` projects |
+| `Shared/FIAP.AgroSolutions.ServiceDefaults/` | Sign-in, error responses, CORS, Swagger, metrics and health checks, used by every API |
+| `Shared/FIAP.AgroSolutions.Testing/` | Runs an API in memory for HTTP tests |
 | `Frontend/agro-frontend/` | Angular app |
 | `Observability/Prometheus/` | Prometheus image and configuration |
 | `.github/workflows/ci.yml` | Current CI: builds and tests every service and the front end |
@@ -34,11 +36,15 @@ dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
 cd Frontend/agro-frontend && npm ci && npm run build && npm test -- --watch=false
 ```
 
-Tests need no external services. `dotnet test` does not compile the API projects; run `dotnet build` on the same solution to check them.
+Tests need no external services. Run the solutions one after the other: they share the `Shared/` build output.
+
+Docker images build from the repository root: `docker build -f Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile .`
 
 ## Conventions
 
 - Code comments and UI text are in Portuguese; documentation is in English.
+- Invalid input is rejected with validation attributes on request DTOs and action parameters. Errors use the `application/problem+json` format.
+- `Shared/` holds only what every service uses. Business code is not shared.
 - Services do not share databases. They communicate through the `sensor.readings` queue.
 - There is no user service. Identity comes from Entra ID tokens. The Users service, its Kubernetes manifests and its Azure Function exist only in the `hackathon-final` tag.
 - Nothing is deployed today. The original Azure DevOps pipelines are also only in that tag.

@@ -47,6 +47,21 @@ flowchart TB
 
 Business logic depends on interfaces, and `Infrastructure` implements them. That is why the rule engine can be unit tested without a database or a broker.
 
+The code that every API repeats, such as sign-in, error responses, metrics and health checks, lives in [`ServiceDefaults`](../Shared/FIAP.AgroSolutions.ServiceDefaults). Business code is never shared.
+
+## Errors
+
+Every error uses the standard `application/problem+json` format.
+
+| Status | When |
+|---|---|
+| 400 | The input is invalid. The response names each field and the reason |
+| 401 | There is no valid token |
+| 404 | The resource does not exist, or belongs to another user. The Farm API does not tell the two apart |
+| 500 | An unexpected failure. The details go to the log, not to the response |
+
+Sensor readings that are physically impossible, such as 900 °C, or dated in the future are refused before they are stored. A reading for a field that does not exist is still accepted.
+
 ## Data ownership
 
 Each service owns its database, and no service reads another's tables.

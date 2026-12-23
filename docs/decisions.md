@@ -55,3 +55,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Decision:** remove it in version 2.0. Entra ID handles identity, and Farm already identifies the owner of the data by the user ID in the token.
 - **Consequence:** three services, less personal data stored and less to run locally. Login history is no longer recorded. If the application needs roles or preferences, that will be a new decision.
 - **Version 1:** the code remains in the [`hackathon-final`](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users) tag, and [its story](hybrid.md) is still told.
+
+## 9. Share technical code, not business code
+
+- **Context:** the startup code of the three services was almost the same 240 lines, and the copies had started to differ.
+- **Decision:** one small library, `ServiceDefaults`, with what every API uses. Each service keeps its own domain, database and message contracts.
+- **Consequence:** a change to sign-in or error handling is made once. The services now share a build dependency, so Docker images are built from the repository root.

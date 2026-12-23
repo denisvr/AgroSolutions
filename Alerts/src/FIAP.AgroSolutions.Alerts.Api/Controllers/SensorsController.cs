@@ -2,6 +2,7 @@
 using FIAP.AgroSolutions.Alerts.Application.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace FIAP.AgroSolutions.Alerts.Api.Controllers;
 
@@ -30,8 +31,8 @@ public class SensorsController : ControllerBase
         [FromRoute] Guid fieldId,
         [FromQuery] DateTime? fromUtc,
         [FromQuery] DateTime? toUtc,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 25,
+        [FromQuery, Range(1, 1_000_000)] int page = 1,
+        [FromQuery, Range(1, 200)] int pageSize = 25,
         CancellationToken ct = default)
     {
         if (fieldId == Guid.Empty)

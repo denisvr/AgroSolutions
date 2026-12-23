@@ -1,17 +1,20 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
+# Contexto: raiz do repositório (docker build -f SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/Dockerfile .)
 # Copia APENAS os csproj primeiro
-COPY src/FIAP.AgroSolutions.SensorIngestion.Api/FIAP.AgroSolutions.SensorIngestion.Api.csproj src/FIAP.AgroSolutions.SensorIngestion.Api/
-COPY src/FIAP.AgroSolutions.SensorIngestion.Application/*.csproj src/FIAP.AgroSolutions.SensorIngestion.Application/
-COPY src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/*.csproj src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/
-COPY src/FIAP.AgroSolutions.SensorIngestion.Domain/*.csproj src/FIAP.AgroSolutions.SensorIngestion.Domain/
+COPY Shared/FIAP.AgroSolutions.ServiceDefaults/*.csproj Shared/FIAP.AgroSolutions.ServiceDefaults/
+COPY SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/FIAP.AgroSolutions.SensorIngestion.Api.csproj SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/
+COPY SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/*.csproj SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/
+COPY SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/*.csproj SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Infrastructure/
+COPY SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Domain/*.csproj SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Domain/
 
-RUN dotnet restore "src/FIAP.AgroSolutions.SensorIngestion.Api/FIAP.AgroSolutions.SensorIngestion.Api.csproj"
+RUN dotnet restore "SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/FIAP.AgroSolutions.SensorIngestion.Api.csproj"
 
 # Copia o resto
-COPY . .
-RUN dotnet publish "src/FIAP.AgroSolutions.SensorIngestion.Api/FIAP.AgroSolutions.SensorIngestion.Api.csproj" -c Release -o /app/publish
+COPY Shared/ Shared/
+COPY SensorIngestion/ SensorIngestion/
+RUN dotnet publish "SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/FIAP.AgroSolutions.SensorIngestion.Api.csproj" -c Release -o /app/publish
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

@@ -23,6 +23,8 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\FIAP.AgroSolutions.SensorIngestion.Api\FIAP.AgroSolutions.SensorIngestion.Api.csproj" />
+    <ProjectReference Include="..\..\..\Shared\FIAP.AgroSolutions.Testing\FIAP.AgroSolutions.Testing.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.SensorIngestion.Application\FIAP.AgroSolutions.SensorIngestion.Application.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.SensorIngestion.Domain\FIAP.AgroSolutions.SensorIngestion.Domain.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.SensorIngestion.Infrastructure\FIAP.AgroSolutions.SensorIngestion.Infrastructure.csproj" />

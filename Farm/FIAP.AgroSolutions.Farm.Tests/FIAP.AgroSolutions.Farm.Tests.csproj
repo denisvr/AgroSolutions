@@ -24,6 +24,8 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\src\FIAP.AgroSolutions.Farm.Api\FIAP.AgroSolutions.Farm.Api.csproj" />
+    <ProjectReference Include="..\..\Shared\FIAP.AgroSolutions.Testing\FIAP.AgroSolutions.Testing.csproj" />
     <ProjectReference Include="..\src\FIAP.AgroSolutions.Farm.Application\FIAP.AgroSolutions.Farm.Application.csproj" />
     <ProjectReference Include="..\src\FIAP.AgroSolutions.Farm.Domain\FIAP.AgroSolutions.Farm.Domain.csproj" />
     <ProjectReference Include="..\src\FIAP.AgroSolutions.Farm.Infrastructure\FIAP.AgroSolutions.Farm.Infrastructure.csproj" />
