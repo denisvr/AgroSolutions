@@ -1,6 +1,8 @@
 # CI/CD
 
-From a branch to a running container: how code was versioned, built, tagged and deployed.
+From a branch to a running container: how code was versioned, built, tagged and deployed during the hackathon.
+
+Today, [`ci.yml`](../.github/workflows/ci.yml) builds and tests every service and the front end on each pull request, using GitHub Actions. It does not deploy. The rest of this page describes the original Azure DevOps setup.
 
 - [Branching: GitFlow with release candidates](#branching-gitflow-with-release-candidates)
 - [Pipelines](#pipelines)
@@ -154,4 +156,4 @@ There was one environment because of cost, not design: enabling the rest needs t
 
 ![Original CI/CD diagram from the project wiki, showing the target process](images/ci-cd.png)
 
-The YAML files are kept for reference. They do not run on GitHub.
+The Azure DevOps YAML files are kept for reference. They do not run on GitHub.

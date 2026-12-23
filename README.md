@@ -156,19 +156,22 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 
 ## Run the tests
 
-You only need the .NET 10 SDK:
+You need the .NET 10 SDK and, for the front end, Node.js 24:
 
 ```bash
 dotnet test Farm/FIAP.AgroSolutions.Farm.slnx
 dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx
 dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
+cd Frontend/agro-frontend && npm ci && npm test -- --watch=false
 ```
+
+[GitHub Actions](.github/workflows/ci.yml) builds and tests every service and the front end on each pull request.
 
 Running the whole platform also needs SQL Server, RabbitMQ and your own Entra ID app registrations. See [Running locally](docs/running-locally.md).
 
 ## Status and what comes next
 
-The code is published **as delivered**; the [`hackathon-final`](../../tree/hackathon-final) tag marks that state. The Azure environment is no longer online, so the screenshots come from the recorded demo. The UI and code comments are in Portuguese.
+The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**. Version 2.0 is in progress on `main`. The Azure environment is no longer online, so the screenshots come from the recorded demo. The UI and code comments are in Portuguese.
 
 Looking at it now, these are the gaps I would close first:
 
@@ -176,10 +179,10 @@ Looking at it now, these are the gaps I would close first:
 - **Failed messages** are discarded. They need a dead-letter queue, and publishing needs broker confirms.
 - **The extreme rain rule** was seeded without its 50 mm threshold.
 - **The Kubernetes liveness probe** depends on the database, so a database outage restarts a healthy container.
-- **Tests:** Users has none, and the default Angular spec fails.
+- **Tests:** Users has none, and the front end only covers application startup.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
 
-After that: a one-command local environment, GitHub Actions and dependency updates.
+After that: a one-command local environment and dependency updates.
 
 ## About me
 
