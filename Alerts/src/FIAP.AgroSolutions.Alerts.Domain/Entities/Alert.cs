@@ -14,6 +14,9 @@ public class Alert
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid FieldId { get; set; }
 
+    /// <summary>Regra que abriu o alerta. Nulo em alertas criados antes deste campo.</summary>
+    public string? RuleKey { get; set; }
+
     public AlertType Type { get; set; }
     public AlertSeverity Severity { get; set; }
 

@@ -40,18 +40,10 @@ public class AlertRepository : IAlertRepository
         return _db.Alerts.FirstOrDefaultAsync(a => a.Id == alertId, ct);
     }
 
-    public Task<bool> HasActiveAsync(Guid fieldId, AlertType type, CancellationToken ct)
-    {
-        return _db.Alerts.AsNoTracking()
-            .AnyAsync(a => a.FieldId == fieldId && a.Type == type && a.ResolvedAtUtc == null, ct);
-    }
-
-    public Task<Alert?> GetActiveByFieldAndTypeAsync(Guid fieldId, AlertType type, CancellationToken ct)
+    public Task<Alert?> GetActiveByRuleAsync(Guid fieldId, string ruleKey, CancellationToken ct)
     {
         return _db.Alerts
-            .FirstOrDefaultAsync(a => a.FieldId == fieldId
-                                   && a.Type == type
-                                   && a.ResolvedAtUtc == null, ct);
+            .FirstOrDefaultAsync(a => a.FieldId == fieldId && a.RuleKey == ruleKey && a.ResolvedAtUtc == null, ct);
     }
 
     public async Task<int> ResolveAsync(Guid alertId, DateTime resolvedAtUtc, CancellationToken ct)

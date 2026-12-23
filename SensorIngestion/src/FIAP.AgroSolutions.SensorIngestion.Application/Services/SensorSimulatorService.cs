@@ -10,6 +10,7 @@ namespace FIAP.AgroSolutions.SensorIngestion.Application.Services;
 /// Responsabilidade:
 /// - Gerar leituras falsas (fake) de sensores para um Field.
 /// - Criar histórico no tempo (leituras no passado).
+/// - Cada simulação recomeça o talhão, para os cenários não se misturarem.
 /// - Permitir testar alertas sem sensores reais.
 ///
 /// Exemplo mental:
@@ -45,9 +46,11 @@ public class SensorSimulatorService
         // Normaliza o cenário para evitar erro por maiúscula/espaço
         scenario = (scenario ?? "normal").Trim().ToLowerInvariant();
 
-        // 👉 Criamos leituras NO PASSADO
-        // Ex: 50 leituras * 1 minuto = começamos 50 minutos atrás
-        var start = DateTime.UtcNow - TimeSpan.FromTicks(step.Ticks * count);
+        await _readings.ClearFieldAsync(fieldId, ct);
+
+        // 👉 Criamos leituras NO PASSADO, com a última medida agora
+        // Ex: 50 leituras * 1 minuto = começamos 49 minutos atrás
+        var start = DateTime.UtcNow - TimeSpan.FromTicks(step.Ticks * (count - 1));
 
         // Valores base usados como "ponto médio" para gerar variação
         decimal baseMoisture = scenario switch
@@ -74,11 +77,11 @@ public class SensorSimulatorService
             {
                 // SECA:
                 // - Umidade sempre baixa (< 30)
-                // - Pouquíssima chuva
+                // - Sem chuva
                 "drought" => (
                     Clamp(baseMoisture + Noise(-2, 2), 5, 29.5m),
                     Clamp(baseTemp + Noise(-1, 1), 20, 40),
-                    Clamp(Noise(0m, 0.2m), 0m, 0.2m)
+                    0m
                 ),
 
                 // ENCHARCAMENTO:
@@ -117,11 +120,11 @@ public class SensorSimulatorService
                 ),
 
                 // SEM CHUVA:
-                // - Quase nenhuma chuva ao longo do tempo
+                // - Nenhuma chuva ao longo do tempo
                 "norain" => (
                    Clamp(55m + Noise(-3m, 3m), 40m, 70m),
                    Clamp(26m + Noise(-2m, 2m), 20m, 35m),
-                   Clamp(Noise(0m, 0.2m), 0m, 0.2m)
+                   0m
                 ),
 
                 // 🌱 NORMAL:
@@ -170,8 +173,11 @@ public class SensorSimulatorService
 
         var startUtc = DateTime.SpecifyKind(start.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
 
-        var seed = await _readings.GetSoilSeedAsync(fieldId, startUtc, ct);
-        decimal soil = Clamp(seed ?? 55m, 5m, 95m);
+        // Só apaga depois de ter os dados: se o Open-Meteo falhar, nada se perde.
+        await _readings.ClearFieldAsync(fieldId, ct);
+
+        var now = DateTime.UtcNow;
+        decimal soil = 55m;
 
         for (int i = 0; i < times.Length; i++)
         {
@@ -189,7 +195,8 @@ public class SensorSimulatorService
             var diff = measuredAt - startUtc;
             var diffMinutes = (int)(diff.Ticks / TimeSpan.TicksPerMinute);
 
-            if (diffMinutes < 0)
+            // O arquivo traz o dia de hoje inteiro, inclusive horas que ainda não chegaram.
+            if (diffMinutes < 0 || measuredAt > now)
             {
                 continue;
             }

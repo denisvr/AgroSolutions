@@ -20,6 +20,16 @@ public class FieldState
     public DateTime? LastReadingAtUtc { get; set; }
 
     /// <summary>
+    /// Medição mais recente avaliada pelas regras.
+    /// </summary>
+    public DateTime? LastMeasuredAtUtc { get; set; }
+
+    /// <summary>
+    /// Desde quando as medições chegam sem falhas longas.
+    /// </summary>
+    public DateTime? ContinuousSinceUtc { get; set; }
+
+    /// <summary>
     /// Último valor conhecido de umidade do solo (%).
     /// </summary>
     public decimal? LastSoilMoisturePercent { get; set; }

@@ -29,12 +29,17 @@ public class RuleState
     public string RuleKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// Momento em que a regra entrou pela última vez na condição válida.
+    /// Momento em que a condição atual começou de fato.
     ///
     /// Usado principalmente em regras que exigem permanência no tempo
     /// (ex: ThresholdDuration).
     /// </summary>
     public DateTime? WindowStartUtc { get; set; }
+
+    /// <summary>
+    /// Última medição em que a condição valeu. Conta o cooldown para fechar o alerta.
+    /// </summary>
+    public DateTime? LastMetAtUtc { get; set; }
 
     /// <summary>
     /// Momento do último disparo de alerta desta regra.
@@ -45,8 +50,8 @@ public class RuleState
     public DateTime? LastTriggeredAtUtc { get; set; }
 
     /// <summary>
-    /// Indica se existe atualmente um alerta ativo associado a esta regra
-    /// para o campo.
+    /// Indica que a regra disparou e a condição ainda não terminou. Continua verdadeiro
+    /// quando o usuário resolve o alerta à mão.
     /// </summary>
     public bool AlertActive { get; set; }
 

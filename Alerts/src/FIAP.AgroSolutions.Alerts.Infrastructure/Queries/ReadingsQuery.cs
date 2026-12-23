@@ -28,7 +28,7 @@ public class ReadingsQuery : IReadingsQuery
         await _db.SensorReadings.AddAsync(reading, ct);
 
     /// <summary>
-    /// Soma a chuva (RainMm) dentro de uma janela [fromUtc..toUtc] para um FieldId.
+    /// Soma a chuva (RainMm) dentro de uma janela (fromUtc..toUtc] para um FieldId.
     ///
     /// Exemplo de uso: NoRain dispara quando "soma de chuva na janela" ficar abaixo do limiar.
     /// </summary>
@@ -42,30 +42,12 @@ public class ReadingsQuery : IReadingsQuery
         var sum = await _db.SensorReadings
             .AsNoTracking()
             .Where(x => x.FieldId == fieldId &&
-                        x.MeasuredAtUtc >= fromUtc &&
+                        x.MeasuredAtUtc > fromUtc &&
                         x.MeasuredAtUtc <= toUtc)
             .Select(x => (decimal?)x.RainMm)
             .SumAsync(ct);
 
         return sum ?? 0m;
-    }
-
-    /// <summary>
-    /// Conta quantas leituras existem dentro de uma janela [fromUtc..toUtc] para um FieldId.
-    ///
-    /// Usado para garantir histórico mínimo antes de avaliar agregações
-    /// (ex.: evitar disparar NoRain com poucas leituras).
-    /// </summary>
-    public Task<int> CountReadingsAsync(Guid fieldId, DateTime fromUtc, DateTime toUtc, CancellationToken ct)
-    {
-        fromUtc = EnsureUtc(fromUtc);
-        toUtc = EnsureUtc(toUtc);
-
-        return _db.SensorReadings
-            .AsNoTracking()
-            .CountAsync(x => x.FieldId == fieldId &&
-                             x.MeasuredAtUtc >= fromUtc &&
-                             x.MeasuredAtUtc <= toUtc, ct);
     }
 
     public async Task<PagedResult<ReadingResponse>> GetByFieldPagedAsync(ReadingsQueryRequest req, CancellationToken ct)

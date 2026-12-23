@@ -1,0 +1,84 @@
+using FIAP.AgroSolutions.Alerts.Application.DTOs;
+using FIAP.AgroSolutions.Alerts.Application.Services;
+using FIAP.AgroSolutions.Alerts.Domain.Entities;
+using FIAP.AgroSolutions.Alerts.Domain.Enums;
+using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
+using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
+using FIAP.AgroSolutions.Alerts.Infrastructure.Queries;
+using FIAP.AgroSolutions.Alerts.Infrastructure.Repositories;
+using FIAP.AgroSolutions.Alerts.Tests.TestCommon.Db;
+
+namespace FIAP.AgroSolutions.Alerts.Tests.Scenarios;
+
+/// <summary>
+/// One field evaluated by the real engine, repositories and seeded rules on SQLite.
+/// Times are hours after an arbitrary start. Each reading uses a new context, as the consumer does.
+/// </summary>
+public sealed class AlertScenario : IAsyncDisposable
+{
+    private static readonly DateTime Start = new(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+    private readonly SqliteInMemoryDb _db = new();
+
+    public Guid FieldId { get; } = Guid.NewGuid();
+
+    public static DateTime At(double hours) => Start.AddHours(hours);
+
+    public static async Task<AlertScenario> CreateAsync()
+    {
+        var scenario = new AlertScenario();
+        await using var ctx = scenario.Context();
+        await RulesSeeder.SeedAsync(ctx);
+        return scenario;
+    }
+
+    public AlertsDbContext Context() => AlertsDbContextFactory.Create(_db.Connection);
+
+    public async Task Read(double hour, decimal soil = 55m, decimal temp = 26m, decimal rain = 0m, Guid? fieldId = null)
+    {
+        await using var ctx = Context();
+        var engine = new AlertEngineService(new FieldStateRepository(ctx), new AlertRepository(ctx),
+            new AlertRuleRepository(ctx), new ReadingsQuery(ctx), ctx);
+
+        await engine.ProcessAsync(new SensorReadingReceivedEvent
+        {
+            EventType = "SensorReadingReceived",
+            ReadingId = Guid.NewGuid(),
+            FieldId = fieldId ?? FieldId,
+            SoilMoisturePercent = soil,
+            TemperatureC = temp,
+            RainMm = rain,
+            MeasuredAtUtc = At(hour),
+            ReceivedAtUtc = At(hour).AddSeconds(1)
+        }, CancellationToken.None);
+    }
+
+    /// <summary>One reading per step, both ends included.</summary>
+    public async Task ReadEvery(double step, double from, double to, decimal soil = 55m, decimal temp = 26m, decimal rain = 0m)
+    {
+        for (var hour = from; hour <= to; hour += step)
+        {
+            await Read(hour, soil, temp, rain);
+        }
+    }
+
+    public async Task<List<Alert>> Alerts(AlertType type, AlertSeverity severity = AlertSeverity.Warning)
+    {
+        await using var ctx = Context();
+        var all = await new AlertRepository(ctx).GetByFieldAsync(FieldId, CancellationToken.None);
+        return all.Where(a => a.Type == type && a.Severity == severity).OrderBy(a => a.TriggeredAtUtc).ToList();
+    }
+
+    public async Task<List<Alert>> AllAlerts()
+    {
+        await using var ctx = Context();
+        return await new AlertRepository(ctx).GetByFieldAsync(FieldId, CancellationToken.None);
+    }
+
+    public async Task ResolveByHand(Guid alertId, double hour)
+    {
+        await using var ctx = Context();
+        await new AlertRepository(ctx).ResolveAsync(alertId, At(hour), CancellationToken.None);
+    }
+
+    public ValueTask DisposeAsync() => _db.DisposeAsync();
+}

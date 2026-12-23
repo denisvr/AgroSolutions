@@ -11,9 +11,8 @@ public interface IAlertRepository
 
     Task<Alert?> GetByIdAsync(Guid alertId, CancellationToken ct);
 
-    Task<Alert?> GetActiveByFieldAndTypeAsync(Guid fieldId, AlertType type, CancellationToken ct);
-
-    Task<bool> HasActiveAsync(Guid fieldId, AlertType type, CancellationToken ct);
+    /// <summary>O alerta aberto de uma regra no talhão, rastreado para poder ser fechado.</summary>
+    Task<Alert?> GetActiveByRuleAsync(Guid fieldId, string ruleKey, CancellationToken ct);
 
     Task AddAsync(Alert alert, CancellationToken ct);
 

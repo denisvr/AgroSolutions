@@ -29,7 +29,6 @@ builder.Services.AddScoped<AlertsQueryService>();
 builder.Services.AddScoped<SensorsQueryService>();
 builder.Services.AddScoped<RuleEngineQueryService>();
 
-// SensorStaleWorker fica desativado: sem resolução automática, os alertas dele virariam falsos positivos.
 builder.Services.AddMessaging(builder.Configuration);
 builder.Services.AddQueueConsumer<SensorReadingReceivedEvent, SensorReadingHandler>(Topology.SensorReadings);
 builder.Services.AddKnownFields<AlertsDbContext>(Topology.AlertsFields);

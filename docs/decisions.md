@@ -74,3 +74,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** trying the project required an Entra tenant and app registrations, so few people could run it.
 - **Decision:** `docker compose up` starts everything with a sign-in that has no password and two fixed users, Ana and Bruno. In the APIs it is compiled only in Debug builds and also requires the `Development` environment; turning it on anywhere else stops the API from starting. The front end includes it only in the `local` build. A local identity server was the alternative; it would add a container and its configuration just to try the project.
 - **Consequence:** anyone with Docker can run it and check that users do not see each other's data. It does not exercise the Entra ID flow, and the containers run Debug builds of the APIs. Its ports are published on `127.0.0.1` only.
+
+## 12. Evaluate alerts on measured time and let each simulation start over
+
+- **Context:** rules ignored gaps in the data, alerts never closed, one alert per type hid the extreme rain alert behind the heavy rain warning, and simulations mixed with the readings already in the field.
+- **Decision:** rules use only measured time. A gap over 6 hours breaks continuity, late readings are only stored, and each rule opens and closes its own alert. A simulation first deletes the readings of the field and sends `SensorReadingsCleared` through the readings queue, so Alerts deletes its readings, state and alerts in the same order.
+- **Consequence:** the seeded rules use real durations, so a demonstration needs a simulation that spans them. A simulation erases the alert history of the field. Nothing closes or opens while a sensor is silent. See [Alert engine](alert-engine.md).

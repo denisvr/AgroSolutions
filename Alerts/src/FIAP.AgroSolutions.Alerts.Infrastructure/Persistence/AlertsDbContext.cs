@@ -37,6 +37,11 @@ public class AlertsDbContext : DbContext, IUnitOfWork
             b.Property(x => x.TriggeredAtUtc).IsRequired();
             b.Property(x => x.CreatedAtUtc).IsRequired();
             b.HasIndex(x => new { x.FieldId, x.Type, x.TriggeredAtUtc });
+            b.Property(x => x.RuleKey).HasMaxLength(80);
+            // Impede dois alertas abertos da mesma regra, mesmo com consumidores em paralelo.
+            b.HasIndex(x => new { x.FieldId, x.RuleKey })
+                .IsUnique()
+                .HasFilter("[ResolvedAtUtc] IS NULL AND [RuleKey] IS NOT NULL");
         });
 
         modelBuilder.Entity<FieldState>(b =>
@@ -55,6 +60,8 @@ public class AlertsDbContext : DbContext, IUnitOfWork
         {
             b.ToTable("RuleStates");
             b.HasKey(x => x.Id);
+            // A chave vem pronta da aplicação: sem isto, um estado novo em um talhão existente viraria UPDATE.
+            b.Property(x => x.Id).ValueGeneratedNever();
             b.Property(x => x.RuleKey).IsRequired().HasMaxLength(80);
             b.Property(x => x.UpdatedAtUtc).IsRequired();
 

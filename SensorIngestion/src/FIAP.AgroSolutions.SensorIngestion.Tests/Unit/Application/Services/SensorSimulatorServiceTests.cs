@@ -11,8 +11,6 @@ public class SensorSimulatorServiceTests
     private sealed class CapturingRepo : IReadingRepository
     {
         public List<SensorReading> Added { get; } = new();
-        public SensorReading? LastBefore { get; set; }
-        public SensorReading? Last { get; set; }
 
         public Task AddAsync(SensorReading reading, CancellationToken ct)
         {
@@ -23,11 +21,7 @@ public class SensorSimulatorServiceTests
         public Task<List<SensorReading>> GetByFieldAsync(Guid fieldId, DateTime? fromUtc, DateTime? toUtc, int take, CancellationToken ct)
             => Task.FromResult(new List<SensorReading>());
 
-        public Task<SensorReading?> GetLastByFieldAsync(Guid fieldId, CancellationToken ct)
-            => Task.FromResult(Last);
-
-        public Task<SensorReading?> GetLastBeforeAsync(Guid fieldId, DateTime utc, CancellationToken ct)
-            => Task.FromResult(LastBefore);
+        public Task DeleteByFieldAsync(Guid fieldId, CancellationToken ct) => Task.CompletedTask;
     }
 
     private sealed class NoopOutbox : IOutboxWriter
@@ -110,17 +104,7 @@ public class SensorSimulatorServiceTests
             }
         };
 
-        var repo = new CapturingRepo
-        {
-            // seed: qualquer leitura anterior já serve; não precisa casar com o startUtc exato do simulador
-            Last = new SensorReading
-            {
-                FieldId = fieldId,
-                SoilMoisturePercent = 60m,
-                MeasuredAtUtc = baseUtc.AddMinutes(-10),
-                ReceivedAtUtc = baseUtc.AddMinutes(-10)
-            }
-        };
+        var repo = new CapturingRepo();
 
         var readings = new ReadingService(repo, new NoopOutbox(), new NoopUow());
         var sim = new SensorSimulatorService(readings, new StubWeather(archive));

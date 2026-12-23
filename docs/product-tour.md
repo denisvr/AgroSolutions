@@ -27,13 +27,13 @@ The **risk score** combines sensor health, active alerts, soil moisture and the 
 
 ![Alert history with active and resolved alerts](images/app-alerts.png)
 
-A complete history of active and resolved alerts, with filters. Alerts can be resolved individually or all at once. If the condition continues, a new alert is raised later.
+A complete history of active and resolved alerts, with filters. An alert closes by itself when the condition ends, and can also be resolved individually or all at once. If the condition continues, a new alert is raised later.
 
 ## Rule engine
 
 ![Configured rules with kind, metric, condition, duration and state](images/app-rule-engine.png)
 
-This page makes the engine transparent. It lists the configured rules and, for a selected field, the current state of each one. See [Alert engine](alert-engine.md).
+This page makes the engine transparent. It lists the configured rules and, for a selected field, the current state of each one. The screenshot shows the rules of version 1; see [Alert engine](alert-engine.md) for the current ones.
 
 ## Other pages
 
@@ -51,7 +51,7 @@ This page makes the engine transparent. It lists the configured rules and, for a
 | `disease` | Warm and moist conditions that favour disease |
 | `normal` | Healthy baseline |
 
-Simulated readings follow the same path as real ones: validation, storage, outbox, RabbitMQ and rule engine.
+Each simulation replaces the readings and alerts of the field, so scenarios do not mix. Simulated readings then follow the same path as real ones: storage, outbox, RabbitMQ and rule engine. An alert only appears if the simulated period is long enough for its rule.
 
 ## Video guide
 
