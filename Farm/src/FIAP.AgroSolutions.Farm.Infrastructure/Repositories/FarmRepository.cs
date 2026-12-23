@@ -40,6 +40,8 @@ public class FarmRepository : IFarmRepository
 
     public async Task DeleteAsync(FarmEntity farm, CancellationToken ct)
     {
+        // Os talhões precisam estar carregados para que a exclusão de cada um gere o seu evento.
+        await _db.Entry(farm).Collection(x => x.Fields).LoadAsync(ct);
         _db.Farms.Remove(farm);
         await _db.SaveChangesAsync(ct);
     }

@@ -17,43 +17,28 @@ namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.2")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("FIAP.AgroSolutions.SensorIngestion.Domain.Entities.SensorReading", b =>
+            modelBuilder.Entity("FIAP.AgroSolutions.Messaging.Fields.KnownField", b =>
                 {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
                     b.Property<Guid>("FieldId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("MeasuredAtUtc")
-                        .HasColumnType("datetime2");
+                    b.Property<bool>("Deleted")
+                        .HasColumnType("bit");
 
-                    b.Property<decimal>("RainMm")
-                        .HasColumnType("decimal(8,2)");
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime>("ReceivedAtUtc")
-                        .HasColumnType("datetime2");
+                    b.HasKey("FieldId");
 
-                    b.Property<decimal>("SoilMoisturePercent")
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<decimal>("TemperatureC")
-                        .HasColumnType("decimal(6,2)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FieldId", "MeasuredAtUtc");
-
-                    b.ToTable("SensorReadings", (string)null);
+                    b.ToTable("KnownFields", (string)null);
                 });
 
-            modelBuilder.Entity("FIAP.AgroSolutions.SensorIngestion.Infrastructure.Outbox.OutboxMessage", b =>
+            modelBuilder.Entity("FIAP.AgroSolutions.Messaging.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -90,6 +75,37 @@ namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Migrations
                     b.HasIndex("ProcessedAtUtc");
 
                     b.ToTable("OutboxMessages", (string)null);
+                });
+
+            modelBuilder.Entity("FIAP.AgroSolutions.SensorIngestion.Domain.Entities.SensorReading", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("MeasuredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("RainMm")
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("SoilMoisturePercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("TemperatureC")
+                        .HasColumnType("decimal(6,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldId", "MeasuredAtUtc");
+
+                    b.ToTable("SensorReadings", (string)null);
                 });
 #pragma warning restore 612, 618
         }

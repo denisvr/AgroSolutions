@@ -1,7 +1,10 @@
+using FIAP.AgroSolutions.Messaging;
+using FIAP.AgroSolutions.Messaging.Fields;
 using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
 using FIAP.AgroSolutions.Testing;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -25,11 +28,48 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
     public async Task Stores_a_valid_reading()
     {
         var reading = Valid;
+        await Announce(new FieldChanged(reading.FieldId, Guid.NewGuid(), Deleted: false));
 
         (await _client.PostAsJsonAsync("/api/readings", reading)).StatusCode.Should().Be(HttpStatusCode.Created);
 
         var stored = await _client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}");
         stored.Should().ContainSingle().Which.TemperatureC.Should().Be(reading.TemperatureC);
+    }
+
+    [Fact]
+    public async Task Refuses_data_for_a_field_that_does_not_exist()
+    {
+        await ShouldRefuseDataFor(Guid.NewGuid());
+    }
+
+    [Fact]
+    public async Task Refuses_data_for_a_deleted_field()
+    {
+        var fieldId = Guid.NewGuid();
+        await Announce(new FieldChanged(fieldId, Guid.NewGuid(), Deleted: false));
+        await Announce(new FieldChanged(fieldId, Guid.NewGuid(), Deleted: true));
+
+        await ShouldRefuseDataFor(fieldId);
+    }
+
+    private async Task ShouldRefuseDataFor(Guid fieldId)
+    {
+        HttpResponseMessage[] responses =
+        [
+            await _client.PostAsJsonAsync("/api/readings", Valid with { FieldId = fieldId }),
+            await _client.PostAsync($"/api/simulate/burst?fieldId={fieldId}&count=1", null),
+            await _client.PostAsync($"/api/simulate/weather-history?fieldId={fieldId}&latitude=0&longitude=0", null),
+        ];
+
+        responses.Should().OnlyContain(r => r.StatusCode == HttpStatusCode.NotFound);
+        (await _client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={fieldId}")).Should().BeEmpty();
+    }
+
+    /// <summary>Delivers an event the way the queue does.</summary>
+    private async Task Announce(FieldChanged change)
+    {
+        using var scope = api.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IMessageHandler<FieldChanged>>().HandleAsync(change, default);
     }
 
     public static TheoryData<CreateReadingRequest, string> ImpossibleReadings => new()

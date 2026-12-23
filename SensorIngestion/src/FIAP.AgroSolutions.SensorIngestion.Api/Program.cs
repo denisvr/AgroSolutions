@@ -1,3 +1,4 @@
+using FIAP.AgroSolutions.Messaging;
 using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
 using FIAP.AgroSolutions.SensorIngestion.Application.Services;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.External;
@@ -19,7 +20,10 @@ builder.Services.AddScoped<IOutboxWriter, OutboxWriter>();
 builder.Services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<IngestionDbContext>());
 builder.Services.AddScoped<ReadingService>();
 builder.Services.AddScoped<SensorSimulatorService>();
-builder.Services.AddHostedService<OutboxPublisher>();
+
+builder.Services.AddMessaging(builder.Configuration);
+builder.Services.AddOutboxPublisher<IngestionDbContext>(exchange: "", Topology.SensorReadings);
+builder.Services.AddKnownFields<IngestionDbContext>(Topology.SensorIngestionFields);
 
 builder.Services.AddHttpClient<IWeatherHistoryClient, OpenMeteoWeatherHistoryClient>(c =>
 {

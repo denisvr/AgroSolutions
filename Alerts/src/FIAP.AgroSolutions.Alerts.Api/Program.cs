@@ -1,10 +1,12 @@
 using FIAP.AgroSolutions.Alerts.Application.Abstractions;
+using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Application.Services;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Consumers;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Queries;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Repositories;
+using FIAP.AgroSolutions.Messaging;
 using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 
@@ -29,7 +31,9 @@ builder.Services.AddScoped<SensorsQueryService>();
 builder.Services.AddScoped<RuleEngineQueryService>();
 
 // SensorStaleWorker fica desativado: sem resolução automática, os alertas dele virariam falsos positivos.
-builder.Services.AddHostedService<SensorReadingConsumer>();
+builder.Services.AddMessaging(builder.Configuration);
+builder.Services.AddQueueConsumer<SensorReadingReceivedEvent, SensorReadingHandler>(Topology.SensorReadings);
+builder.Services.AddKnownFields<AlertsDbContext>(Topology.AlertsFields);
 
 var app = builder.Build();
 

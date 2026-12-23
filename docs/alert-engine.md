@@ -35,9 +35,10 @@ sequenceDiagram
     S->>I: POST /api/readings
     I->>D: Reading + outbox message (one commit)
     I-->>S: 201 Created
-    loop Every 5 s when idle
+    loop Every second when idle
         P->>D: Read pending messages (up to 50)
         P->>Q: Publish to sensor.readings
+        Q-->>P: Confirm
         P->>D: Mark as processed
     end
     Q->>A: Deliver event
@@ -82,12 +83,11 @@ While an alert of the same type is active for a field, the engine does not creat
 
 - **Extreme rain** has no threshold in the seed data, so it defaults to 0 and is always met once the window has three readings. The screenshot shows it as `GreaterOrEqual 0`.
 - **Demo durations** are shorter than the rule names say.
-- **Failed messages** are rejected without being requeued. This avoids endless retries but loses the message; a dead-letter queue is the right fix.
 - **Offline sensor detection** exists in code but is disabled, because its alerts had no automatic resolution.
 
 ## Where to look
 
 - [`AlertEngineService`](../Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs): evaluation logic
-- [`SensorReadingConsumer`](../Alerts/src/FIAP.AgroSolutions.Alerts.Infrastructure/Consumers/SensorReadingConsumer.cs): RabbitMQ consumer
+- [`QueueConsumer`](../Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs): RabbitMQ consumer, with retries and dead letters
 - [`RulesSeeder`](../Alerts/src/FIAP.AgroSolutions.Alerts.Infrastructure/Persistence/Seed/RulesSeeder.cs): initial rules
 - [`AlertEngineServiceTests`](../Alerts/src/FIAP.AgroSolutions.Alerts.Tests/Unit/Application/Services/AlertEngineServiceTests.cs): unit tests

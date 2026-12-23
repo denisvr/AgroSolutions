@@ -1,4 +1,5 @@
-﻿using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
+﻿using FIAP.AgroSolutions.Messaging.Outbox;
+using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
 
 namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Outbox;

@@ -35,7 +35,8 @@ public class ApiFactory<TProgram, TDbContext> : WebApplicationFactory<TProgram>
 
             var workers = services
                 .Where(d => d.ServiceType == typeof(IHostedService)
-                    && d.ImplementationType?.Namespace?.StartsWith("FIAP.") == true)
+                    && (d.ImplementationType ?? d.ImplementationFactory!.GetType().GenericTypeArguments[1])
+                        .Namespace?.StartsWith("FIAP.") == true)
                 .ToList();
             workers.ForEach(w => services.Remove(w));
 

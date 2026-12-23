@@ -3,6 +3,7 @@ WORKDIR /src
 
 # Contexto: raiz do repositório (docker build -f SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/Dockerfile .)
 # Copia APENAS os csproj primeiro
+COPY Shared/FIAP.AgroSolutions.Messaging/*.csproj Shared/FIAP.AgroSolutions.Messaging/
 COPY Shared/FIAP.AgroSolutions.ServiceDefaults/*.csproj Shared/FIAP.AgroSolutions.ServiceDefaults/
 COPY SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/FIAP.AgroSolutions.SensorIngestion.Api.csproj SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Api/
 COPY SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/*.csproj SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/

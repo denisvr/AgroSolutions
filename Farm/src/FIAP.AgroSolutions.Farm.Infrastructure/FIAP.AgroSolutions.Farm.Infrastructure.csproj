@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\FIAP.AgroSolutions.Messaging\FIAP.AgroSolutions.Messaging.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.Farm.Domain\FIAP.AgroSolutions.Farm.Domain.csproj" />
     <ProjectReference Include="..\FIAP.AgroSolutions.Farm.Application\FIAP.AgroSolutions.Farm.Application.csproj" />
   </ItemGroup>

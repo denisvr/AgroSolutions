@@ -3,6 +3,7 @@ WORKDIR /src
 
 # Contexto: raiz do repositório (docker build -f Farm/src/FIAP.AgroSolutions.Farm.Api/Dockerfile .)
 # Copia APENAS os csproj primeiro
+COPY Shared/FIAP.AgroSolutions.Messaging/*.csproj Shared/FIAP.AgroSolutions.Messaging/
 COPY Shared/FIAP.AgroSolutions.ServiceDefaults/*.csproj Shared/FIAP.AgroSolutions.ServiceDefaults/
 COPY Farm/src/FIAP.AgroSolutions.Farm.Api/FIAP.AgroSolutions.Farm.Api.csproj Farm/src/FIAP.AgroSolutions.Farm.Api/
 COPY Farm/src/FIAP.AgroSolutions.Farm.Application/*.csproj Farm/src/FIAP.AgroSolutions.Farm.Application/

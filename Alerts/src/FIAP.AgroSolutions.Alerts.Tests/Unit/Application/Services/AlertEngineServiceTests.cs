@@ -43,6 +43,19 @@ public class AlertEngineServiceTests
     }
 
     [Fact]
+    public async Task ProcessAsync_ReadingDeliveredTwice_ShouldChangeNothing()
+    {
+        var evt = Evt(Guid.NewGuid(), soil: 10m, temp: 40m, rain: 60m, DateTime.UtcNow, DateTime.UtcNow);
+        _readings.Setup(r => r.ExistsAsync(evt.ReadingId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        await CreateSut().ProcessAsync(evt, CancellationToken.None);
+
+        _states.VerifyNoOtherCalls();
+        _alerts.VerifyNoOtherCalls();
+        _uow.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task ProcessAsync_ShouldPersistReading_UpsertState_AndCommit()
     {
         // Arrange

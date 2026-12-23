@@ -7,6 +7,7 @@
     <Project Path="src/FIAP.AgroSolutions.Alerts.Tests/FIAP.AgroSolutions.Alerts.Tests.csproj" Id="a4544c8f-454c-4c38-8215-a368329d600f" />
   </Folder>
   <Folder Name="/shared/">
+    <Project Path="../Shared/FIAP.AgroSolutions.Messaging/FIAP.AgroSolutions.Messaging.csproj" />
     <Project Path="../Shared/FIAP.AgroSolutions.ServiceDefaults/FIAP.AgroSolutions.ServiceDefaults.csproj" />
     <Project Path="../Shared/FIAP.AgroSolutions.Testing/FIAP.AgroSolutions.Testing.csproj" />
   </Folder>

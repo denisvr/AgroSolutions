@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FIAP.AgroSolutions.Messaging/FIAP.AgroSolutions.Messaging.csproj" />
+  <Project Path="FIAP.AgroSolutions.Messaging.Tests/FIAP.AgroSolutions.Messaging.Tests.csproj" />
+  <Project Path="FIAP.AgroSolutions.ServiceDefaults/FIAP.AgroSolutions.ServiceDefaults.csproj" />
+  <Project Path="FIAP.AgroSolutions.Testing/FIAP.AgroSolutions.Testing.csproj" />
+</Solution>

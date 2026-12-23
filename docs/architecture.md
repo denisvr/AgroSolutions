@@ -60,7 +60,7 @@ Every error uses the standard `application/problem+json` format.
 | 404 | The resource does not exist, or belongs to another user. The Farm API does not tell the two apart |
 | 500 | An unexpected failure. The details go to the log, not to the response |
 
-Sensor readings that are physically impossible, such as 900 °C, or dated in the future are refused before they are stored. A reading for a field that does not exist is still accepted.
+Sensor readings that are physically impossible, such as 900 °C, or dated in the future are refused before they are stored. A reading or simulation for a field that does not exist gets a 404.
 
 ## Data ownership
 
@@ -69,6 +69,7 @@ Each service owns its database, and no service reads another's tables.
 ```mermaid
 erDiagram
     FARM ||--o{ FIELD : contains
+    FIELD ||..o{ KNOWN_FIELD : "copied by events"
     SENSOR_READING ||..|| OUTBOX_MESSAGE : "saved together"
     FIELD_STATE ||--o{ RULE_STATE : tracks
     ALERT_RULE ||..o{ RULE_STATE : "by RuleKey"
@@ -84,6 +85,11 @@ erDiagram
         guid Id
         guid FarmId
         string Crop
+    }
+    KNOWN_FIELD {
+        guid FieldId
+        guid OwnerUserId
+        bool Deleted
     }
     SENSOR_READING {
         guid Id
@@ -114,6 +120,20 @@ erDiagram
 ```
 
 Alerts keeps its own copy of the readings, built from events. It can evaluate rules and draw charts even if Sensor Ingestion is offline. The cost is duplicated data that is eventually consistent.
+
+Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns them. Farm has its own outbox and announces every field created or deleted, including the fields of a deleted farm. Sensor Ingestion uses the copy to refuse readings for unknown fields.
+
+## Messaging
+
+| From | To | Through |
+|---|---|---|
+| Sensor Ingestion | Alerts | Queue `sensor.readings` |
+| Farm | Sensor Ingestion, Alerts | Exchange `farm.fields`, with one queue per service |
+
+- **Publishing:** an event is marked as processed only after RabbitMQ confirms it. While the broker is offline, events wait in the outbox.
+- **Consuming:** a message that fails is tried 4 times in about 20 seconds. Then it moves to the dead-letter queue, named after the original with `.dead`, with the error in the `x-error` header. A message that cannot be read goes there directly.
+- **Repeated messages:** delivery is at least once. Alerts ignores a reading it already has, and field events give the same result in any order.
+- **Broker offline:** the services start and keep answering, and reconnect by themselves. Their health checks do not include RabbitMQ.
 
 ## Security
 

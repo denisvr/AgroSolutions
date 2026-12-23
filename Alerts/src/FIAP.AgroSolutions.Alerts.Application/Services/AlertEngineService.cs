@@ -39,6 +39,13 @@ public class AlertEngineService
     /// </summary>
     public async Task ProcessAsync(SensorReadingReceivedEvent evt, CancellationToken ct)
     {
+        // A fila pode entregar a mesma leitura mais de uma vez. Como tudo é salvo em um único
+        // commit, uma leitura que já existe foi processada por completo.
+        if (await _readings.ExistsAsync(evt.ReadingId, ct))
+        {
+            return;
+        }
+
         // Normaliza datas pra UTC (evita bugs de fuso)
         var measuredAtUtc = EnsureUtc(evt.MeasuredAtUtc);
         var receivedAtUtc = EnsureUtc(evt.ReceivedAtUtc);
