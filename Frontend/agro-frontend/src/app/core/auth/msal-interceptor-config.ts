@@ -10,20 +10,22 @@ export function msalInterceptorConfigFactory(): MsalInterceptorConfiguration {
     'api://a58b98d5-4077-4d24-b63f-43f11118f68a/api_access'
   ];
 
-  // Cloud
-  protectedResourceMap.set(environment.api.farm, SCOPE);
-  protectedResourceMap.set(environment.api.alerts, SCOPE);
-  protectedResourceMap.set(environment.api.sensor, SCOPE);
+  const apis = [
+    // Configured environment
+    environment.api.farm,
+    environment.api.alerts,
+    environment.api.sensor,
 
-  // Local (HTTP)
-  protectedResourceMap.set('http://localhost:5268', SCOPE); // farm
-  protectedResourceMap.set('http://localhost:5036', SCOPE); // alerts
-  protectedResourceMap.set('http://localhost:5266', SCOPE); // sensor
+    // Local (HTTPS)
+    'https://localhost:7079', // farm
+    'https://localhost:7195', // alerts
+    'https://localhost:7000', // sensor
+  ];
 
-  // Local (HTTPS)
-  protectedResourceMap.set('https://localhost:7079', SCOPE); // farm
-  protectedResourceMap.set('https://localhost:7195', SCOPE); // alerts
-  protectedResourceMap.set('https://localhost:7000', SCOPE); // sensor
+  // MSAL matches the whole path, so the wildcard is what covers every endpoint.
+  for (const api of apis) {
+    protectedResourceMap.set(`${api}/*`, SCOPE);
+  }
 
   return {
     interactionType: InteractionType.Redirect,
