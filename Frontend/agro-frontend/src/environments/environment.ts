@@ -8,15 +8,13 @@ export const environment = {
   api: {
     farm: 'http://localhost:5268',
     alerts: 'http://localhost:5036',
-    sensor: 'http://localhost:5266',
-    users: 'http://localhost:5233'
+    sensor: 'http://localhost:5266'
   },
 
   scopes: {
     farm: SCOPE,
     alerts: SCOPE,
-    sensor: SCOPE,
-    users: SCOPE
+    sensor: SCOPE
   }
 };
 

@@ -30,7 +30,7 @@ The last panel matters most here. In an event-driven system the APIs can look he
 
 ## Implementation
 
-- **Metrics:** OpenTelemetry instruments ASP.NET Core and the .NET runtime in every API, plus outgoing HTTP calls in all but Users. Each API exposes `/metrics`.
+- **Metrics:** OpenTelemetry instruments ASP.NET Core and the .NET runtime in every API, plus outgoing HTTP calls. Each API exposes `/metrics`.
 - **Labels:** Prometheus relabels long Azure host names into short service names such as `agro-farm`. See [`prometheus.yml`](../Observability/Prometheus/prometheus.yml).
 - **Packaging:** the configuration is built into a Prometheus image with its own [pipeline](../prometheus-ci.yml).
 
@@ -43,6 +43,6 @@ The last panel matters most here. In an event-driven system the APIs can look he
 
 ## Lessons learned
 
-- **Liveness must not depend on the database.** The Kubernetes manifest for Users points both probes at `/health`, which checks the database. When the database is down, Kubernetes restarts a container that is perfectly healthy. The liveness probe should use `/health/live`.
+- **Liveness must not depend on the database.** In version 1, the Kubernetes manifest for Users pointed both probes at `/health`, which checks the database. When the database was down, Kubernetes restarted a container that was perfectly healthy. The liveness probe should have used `/health/live`.
 - **Dashboards are code.** The Grafana dashboard was built in the UI and was lost with the environment. Only the screenshots remain; next time it goes in the repository.
 - **Tracing is the next step.** Metrics show that something is slow. Distributed traces would follow one reading from the API, through RabbitMQ, to its alert.

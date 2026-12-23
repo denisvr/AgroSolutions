@@ -29,54 +29,49 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 
 | | |
 |---|---|
-| **Backend** | 4 independent .NET 10 microservices, each with its own database |
+| **Backend** | 3 independent .NET 10 microservices, each with its own database |
 | **Messaging** | RabbitMQ with a transactional outbox |
 | **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
 | **Front end** | Angular 21 dashboard with charts, alert management and a view into the rule engine |
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
-| **Cloud** | 13 Azure resources, plus one service on a local Kubernetes cluster |
-| **Delivery** | 6 Azure DevOps pipelines, from pull request to running container |
+| **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
+| **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
 | **Observability** | OpenTelemetry → Prometheus → Grafana |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    farmer(["👩‍🌾 Farmer"]) --> web["Angular app<br/>Static Web Apps"]
+    farmer(["👩‍🌾 Farmer"]) --> web["Angular app"]
 
-    web --> users
     web --> farm
     web --> ingest
     web --> alerts
 
-    subgraph local["Local Kubernetes"]
-        users["Users API"] --> usersdb[("Users DB")]
-    end
-
-    subgraph azure["Azure Container Apps + Azure SQL"]
-        farm["Farm API"] --> farmdb[("Farm DB")]
-        ingest["Sensor Ingestion API"] --> ingestdb[("Ingestion DB<br/>+ outbox")]
-        ingestdb -- "outbox publisher" --> mq[["RabbitMQ"]]
-        mq --> alerts["Alerts API<br/>+ rule engine"]
-        alerts --> alertsdb[("Alerts DB")]
-    end
+    farm["Farm API"] --> farmdb[("Farm DB")]
+    ingest["Sensor Ingestion API"] --> ingestdb[("Ingestion DB<br/>+ outbox")]
+    ingestdb -- "outbox publisher" --> mq[["RabbitMQ"]]
+    mq --> alerts["Alerts API<br/>+ rule engine"]
+    alerts --> alertsdb[("Alerts DB")]
 ```
 
-Around this core, **Microsoft Entra ID** signs users in, **Open-Meteo** supplies forecasts and historical weather, and **Prometheus and Grafana** monitor the services running in Azure.
+Around this core, **Microsoft Entra ID** signs users in, **Open-Meteo** supplies forecasts and historical weather, and **Prometheus and Grafana** monitored the services in Azure.
 
 Sensor ingestion never waits for rule evaluation. Readings are stored, published as events and evaluated independently, so a traffic burst or an outage in Alerts does not stop data coming in.
 
 **[Explore the architecture →](docs/architecture.md)**
 
-## Built within real limits
+## Version 1: built within real limits
 
-We wanted everything online, but had a student budget. That shaped the architecture:
+This is the story of the hackathon delivery. We wanted everything online, but had a student budget. That shaped the architecture:
 
-- **No budget for a Kubernetes cluster in Azure.** Most of the platform runs on Azure Container Apps. One service runs on a local Kubernetes cluster, which met the course requirement.
+- **No budget for a Kubernetes cluster in Azure.** Most of the platform ran on Azure Container Apps. A fourth service, Users, ran on a local Kubernetes cluster, which met the course requirement.
 - **No hosted build agents at first.** I ran the first pipelines on an agent installed on my own machine, and later kept it to deploy to the local cluster.
 - **One affordable environment.** Development was fully deployed. Staging and production are written in the pipelines, but were never enabled.
 
-We still wanted **100% of the APIs online**, so I exposed the local one through a tunnel. The front end discovers its address at runtime, and the user never notices that one service runs at home. **[See how it works →](docs/hybrid.md)**
+We still wanted **100% of the APIs online**, so I exposed the local one through a tunnel. The front end discovered its address at runtime, and the user never noticed that one service ran at home. **[See how it works →](docs/hybrid.md)**
+
+Version 2.0 removes the Users service. It only recorded a login history that nothing read, while Entra ID already handles identity. **[See the decision →](docs/decisions.md#8-remove-the-users-service)**
 
 ![The 13 Azure resources of the project in one resource group](docs/images/azure-resources.png)
 
@@ -90,13 +85,10 @@ We still wanted **100% of the APIs online**, so I exposed the local one through 
 **2. The rule engine understands time.** "Below 30% for 24 hours" needs memory, not just a comparison. The engine keeps a state per field and rule, tracks when a condition started and avoids repeating active alerts.
 [`AlertEngineService`](Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs) · [How it works](docs/alert-engine.md)
 
-**3. The cloud front end finds a service on my machine.** The Users API ran on local Kubernetes behind a tunnel whose address changes. The app asks a small Azure Function for that address at runtime, so no rebuild is needed.
-[`api/config`](Frontend/agro-frontend/api/config/index.js) · [`RuntimeConfigService`](Frontend/agro-frontend/src/app/core/config/runtime-config.service.ts) · [How it works](docs/hybrid.md)
-
-**4. Every deployment can be traced to a build.** Images carry an environment tag and an immutable build tag, Azure revisions include the build number, and the API pipelines end by reporting what is actually running.
+**3. Every deployment could be traced to a build.** In version 1, images carried an environment tag and an immutable build tag, Azure revisions included the build number, and the API pipelines ended by reporting what was actually running.
 [`farm-ci.yml`](farm-ci.yml) · [How it works](docs/ci-cd.md)
 
-## From commit to cloud
+## Version 1: from commit to cloud
 
 ```mermaid
 flowchart LR
@@ -136,7 +128,7 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Microservices, one database each | Independent deployment and evolution | More infrastructure than an MVP strictly needs |
 | Transactional outbox | A saved reading always has its event recorded | Up to 5 seconds of extra latency when idle |
 | Rule parameters in the database, behaviour in code | Thresholds change without a deployment | New rule types still need code |
-| Container Apps for most services, Kubernetes for one | Low cost and effort, plus hands-on Kubernetes | Two deployment models to maintain |
+| Version 1: Container Apps for most services, Kubernetes for one | Low cost and effort, plus hands-on Kubernetes | Two deployment models to maintain |
 | Entra ID instead of custom login | No passwords stored | Running it requires an Entra tenant |
 
 **[Read the decision records →](docs/decisions.md)**
@@ -146,12 +138,12 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Studied | Applied |
 |---|---|
 | Clean Architecture, SOLID | `Api`, `Application`, `Domain` and `Infrastructure` projects in every service |
-| Microservices, messaging | Four services, RabbitMQ, transactional outbox |
+| Microservices, messaging | Four services in version 1, three today; RabbitMQ, transactional outbox |
 | ASP.NET Core, EF Core | REST APIs, migrations, SQL Server |
 | Software quality | 27 xUnit tests, with in-memory SQLite for persistence |
-| Docker, Kubernetes | One Dockerfile per API, [manifests](Users/ks8/base), rollout from the pipeline |
+| Docker, Kubernetes | One Dockerfile per API, [manifests](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users/ks8/base) and pipeline rollout in version 1 |
 | Azure DevOps | Multi-stage YAML, environments, self-hosted agent |
-| Serverless | Azure Function for runtime configuration |
+| Serverless | [Azure Function](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/api/config/index.js) for runtime configuration, in version 1 |
 | Monitoring | OpenTelemetry, Prometheus, Grafana, health checks |
 
 ## Run the tests
@@ -178,11 +170,10 @@ Looking at it now, these are the gaps I would close first:
 - **Authorization:** Alerts and SensorIngestion check that a user is signed in, but not that they own the field.
 - **Failed messages** are discarded. They need a dead-letter queue, and publishing needs broker confirms.
 - **The extreme rain rule** was seeded without its 50 mm threshold.
-- **The Kubernetes liveness probe** depends on the database, so a database outage restarts a healthy container.
-- **Tests:** Users has none, and the front end only covers application startup.
+- **Tests:** the front end only covers application startup and access tokens.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
 
-After that: a one-command local environment and dependency updates.
+After that: a one-command local environment.
 
 ## About me
 

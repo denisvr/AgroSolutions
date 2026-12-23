@@ -1,22 +1,24 @@
 # Architecture
 
+The services described here are the current ones. Version 1, delivered for the hackathon, also had a Users service, which [version 2.0 removed](decisions.md#8-remove-the-users-service). The infrastructure is that of version 1 and is no longer online.
+
 ## Requirements and how they were met
 
 | Requirement | Solution |
 |---|---|
-| Farmer sign-in | Microsoft Entra ID, with login history in the Users service |
+| Farmer sign-in | Microsoft Entra ID |
 | Farms and fields with their crop | Farm API and management pages |
 | Ingest soil moisture, temperature and rainfall | Sensor Ingestion API, plus a simulator |
 | Historical charts and a status per field | Angular dashboard |
 | Alerts, such as moisture below 30% for 24 hours | [Rule engine](alert-engine.md) in the Alerts service |
-| Microservices | Four services, split by business capability |
+| Microservices | Three services, split by business capability (four in version 1) |
 | Messaging | RabbitMQ with a transactional outbox |
-| Kubernetes | Users service on a local cluster |
+| Kubernetes | Version 1 ran its Users service on a [local cluster](hybrid.md) |
 | Observability | [Prometheus and Grafana](observability.md) |
-| Automated CI/CD | [Six Azure DevOps pipelines](ci-cd.md) |
+| Automated CI/CD | [GitHub Actions; six Azure DevOps pipelines in version 1](ci-cd.md) |
 | *Optional:* weather API | Open-Meteo forecast and history |
 
-Of the other optional items, a NoSQL database and an API gateway were not implemented. Serverless was used for front-end configuration, not for ingestion.
+Of the other optional items, a NoSQL database and an API gateway were not implemented. Version 1 used serverless for front-end configuration, not for ingestion.
 
 ## Components
 
@@ -25,9 +27,7 @@ Of the other optional items, a NoSQL database and an API gateway were not implem
 | [Farm API](../Farm) | Farms, fields and weather forecast, cached for 10 minutes | Container Apps |
 | [Sensor Ingestion API](../SensorIngestion) | Validates and stores readings, publishes events, simulates sensors | Container Apps |
 | [Alerts API](../Alerts) | Consumes readings, evaluates rules, serves alerts, status and chart data | Container Apps |
-| [Users API](../Users) | User profile and login history | Kubernetes |
 | [Web app](../Frontend/agro-frontend) | User interface | Static Web Apps |
-| [Runtime config](../Frontend/agro-frontend/api/config) | Tells the web app where the Users API is | Azure Functions |
 | RabbitMQ | Durable `sensor.readings` queue | Container Apps |
 | [Prometheus](../Observability/Prometheus), Grafana | Metrics and dashboard | Container Apps |
 
@@ -57,7 +57,6 @@ erDiagram
     SENSOR_READING ||..|| OUTBOX_MESSAGE : "saved together"
     FIELD_STATE ||--o{ RULE_STATE : tracks
     ALERT_RULE ||..o{ RULE_STATE : "by RuleKey"
-    USER ||--o{ LOGIN_HISTORY : has
 
     FARM {
         guid Id
