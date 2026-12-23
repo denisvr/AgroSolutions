@@ -1028,14 +1028,19 @@ export class OverviewPage implements OnInit {
   }
 
   private simulationParamsForRange(range: RangeValue): { count: number; stepSeconds: number; label: string } {
-    if (range === '24h') return { count: 48, stepSeconds: 1800, label: '48 leituras (30min)' };
-    if (range === '7d') return { count: 7 * 24, stepSeconds: 3600, label: '168 leituras (1h)' };
-    return { count: 30 * 8, stepSeconds: 3 * 3600, label: '240 leituras (3h)' };
+    // Uma leitura a mais que o número de intervalos, para cobrir o período inteiro.
+    if (range === '24h') return { count: 24 * 2 + 1, stepSeconds: 1800, label: '49 leituras (30min)' };
+    if (range === '7d') return { count: 7 * 24 + 1, stepSeconds: 3600, label: '169 leituras (1h)' };
+    return { count: 30 * 8 + 1, stepSeconds: 3 * 3600, label: '241 leituras (3h)' };
+  }
+
+  private confirmSimulation(): boolean {
+    return window.confirm('A simulação substitui as leituras e os alertas deste talhão. Deseja continuar?');
   }
 
   simulate(scenario: 'drought' | 'heavyrain' | 'disease') {
     const fieldId = this.selectedFieldId();
-    if (!fieldId) return;
+    if (!fieldId || !this.confirmSimulation()) return;
 
     const range = this.selectedRange();
     const { count, stepSeconds, label } = this.simulationParamsForRange(range);
@@ -1060,12 +1065,12 @@ export class OverviewPage implements OnInit {
 
   simulateLongDrought() {
     const fieldId = this.selectedFieldId();
-    if (!fieldId) return;
+    if (!fieldId || !this.confirmSimulation()) return;
 
     this.simulating.set(true);
 
     this.sensorApi
-      .simulateBurst({ fieldId, count: 72 * 2, stepSeconds: 1800, scenario: 'drought' })
+      .simulateBurst({ fieldId, count: 72 * 2 + 1, stepSeconds: 1800, scenario: 'drought' })
       .pipe(finalize(() => this.simulating.set(false)))
       .subscribe({
         next: () => {
@@ -1106,6 +1111,8 @@ export class OverviewPage implements OnInit {
       });
       return;
     }
+
+    if (!this.confirmSimulation()) return;
 
     this.simulating.set(true);
 

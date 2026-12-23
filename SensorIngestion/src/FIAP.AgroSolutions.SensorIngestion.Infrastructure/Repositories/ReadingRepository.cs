@@ -36,19 +36,8 @@ public class ReadingRepository : IReadingRepository
             .ToListAsync(ct);
     }
 
-    public async Task<SensorReading?> GetLastByFieldAsync(Guid fieldId, CancellationToken ct)
+    public async Task DeleteByFieldAsync(Guid fieldId, CancellationToken ct)
     {
-        return await _db.SensorReadings
-            .Where(r => r.FieldId == fieldId)
-            .OrderByDescending(r => r.MeasuredAtUtc)
-            .FirstOrDefaultAsync(ct);
-    }
-
-    public async Task<SensorReading?> GetLastBeforeAsync(Guid fieldId, DateTime utc, CancellationToken ct)
-    {
-        return await _db.SensorReadings
-            .Where(r => r.FieldId == fieldId && r.MeasuredAtUtc < utc)
-            .OrderByDescending(r => r.MeasuredAtUtc)
-            .FirstOrDefaultAsync(ct);
+        _db.SensorReadings.RemoveRange(await _db.SensorReadings.Where(r => r.FieldId == fieldId).ToListAsync(ct));
     }
 }

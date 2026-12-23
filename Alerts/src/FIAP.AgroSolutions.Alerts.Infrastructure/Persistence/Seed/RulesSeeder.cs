@@ -39,8 +39,8 @@ public static class RulesSeeder
                 Metric = SensorMetric.SoilMoisturePercent,
                 Operator = ComparisonOp.LessThan,
                 ThresholdValue = 30m,
-                DurationMinutes = 2, // reduzido para demo
-                MessageTemplate = "Umidade do solo abaixo de {threshold}% por mais de 24h."
+                DurationMinutes = 24 * 60,
+                MessageTemplate = "Umidade do solo abaixo de {threshold}% por mais de {hours}h."
             },
 
             // --------------------------------------------------
@@ -59,8 +59,8 @@ public static class RulesSeeder
                 Metric = SensorMetric.SoilMoisturePercent,
                 Operator = ComparisonOp.GreaterThan,
                 ThresholdValue = 80m,
-                DurationMinutes = 2, // reduzido para demo
-                MessageTemplate = "Umidade do solo acima de {threshold}% por 12h: risco de encharcamento/doenças."
+                DurationMinutes = 12 * 60,
+                MessageTemplate = "Umidade do solo acima de {threshold}% por {hours}h: risco de encharcamento/doenças."
             },
 
             // --------------------------------------------------
@@ -78,8 +78,8 @@ public static class RulesSeeder
                 Metric = SensorMetric.TemperatureC,
                 Operator = ComparisonOp.GreaterOrEqual,
                 ThresholdValue = 35m,
-                DurationMinutes = 2, // reduzido para demo
-                MessageTemplate = "Temperatura >= {threshold}°C por 2h: estresse térmico."
+                DurationMinutes = 2 * 60,
+                MessageTemplate = "Temperatura >= {threshold}°C por {hours}h: estresse térmico."
             },
 
             // --------------------------------------------------
@@ -99,7 +99,7 @@ public static class RulesSeeder
                 Operator = ComparisonOp.LessOrEqual,
                 ThresholdValue = 5m,
                 DurationMinutes = 60,
-                MessageTemplate = "Temperatura <= {threshold}°C por 1h: estresse por frio."
+                MessageTemplate = "Temperatura <= {threshold}°C por {hours}h: estresse por frio."
             },
 
             // --------------------------------------------------
@@ -118,7 +118,7 @@ public static class RulesSeeder
                 Metric = SensorMetric.RainMm,
                 Operator = ComparisonOp.GreaterOrEqual,
                 ThresholdValue = 20m,
-                CooldownMinutes = 1,
+                CooldownMinutes = 24 * 60,
                 MessageTemplate = "Chuva forte detectada: {value}mm (limiar {threshold}mm)."
             },
 
@@ -133,8 +133,9 @@ public static class RulesSeeder
                 Kind = RuleKind.WindowSumThreshold,
                 Metric = SensorMetric.RainMm,
                 Operator = ComparisonOp.GreaterOrEqual,
+                ThresholdValue = 50m,
                 DurationMinutes = 60,
-                CooldownMinutes = 5,
+                CooldownMinutes = 24 * 60,
                 MessageTemplate = "CHUVA EXTREMA: soma últimos {minutes} min = {value}mm (limiar {threshold}mm)."
             },
 
@@ -146,7 +147,7 @@ public static class RulesSeeder
             new AlertRule
             {
                 RuleKey = "NoRain7dV1",
-                Name = "Sem chuva (DEMO: soma 10 min < 1mm)",
+                Name = "Sem chuva (soma < 1mm em 7 dias)",
                 IsEnabled = true,
                 Type = AlertType.NoRain,
                 Severity = AlertSeverity.Warning,
@@ -154,9 +155,8 @@ public static class RulesSeeder
                 Metric = SensorMetric.RainMm,
                 Operator = ComparisonOp.LessThan,
                 ThresholdValue = 1m,
-                DurationMinutes = 10,
-                CooldownMinutes = 1,
-                MessageTemplate = "Pouca chuva (demo): soma últimos {minutes} min < {threshold}mm (soma={value}mm)."
+                DurationMinutes = 7 * 24 * 60,
+                MessageTemplate = "Sem chuva: menos de {threshold}mm nos últimos 7 dias (soma={value}mm)."
             },
 
             // --------------------------------------------------
@@ -175,11 +175,11 @@ public static class RulesSeeder
                 Metric = SensorMetric.SoilMoisturePercent,
                 Operator = ComparisonOp.GreaterOrEqual,
                 ThresholdValue = 70m,
-                DurationMinutes = 2, // reduzido para demo
+                DurationMinutes = 12 * 60,
                 SecondaryMetric = SensorMetric.TemperatureC,
                 SecondaryMinValue = 20m,
                 SecondaryMaxValue = 32m,
-                MessageTemplate = "Risco de doença: umidade >= {threshold}% e temperatura 20-32°C por 12h."
+                MessageTemplate = "Risco de doença: umidade >= {threshold}% e temperatura 20-32°C por {hours}h."
             }
         };
 

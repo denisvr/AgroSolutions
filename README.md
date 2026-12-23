@@ -84,7 +84,7 @@ Version 2.0 removes the Users service. It only recorded a login history that not
 **1. No reading is saved without its event.** The reading and its outbox message share one database commit; a background worker publishes them afterwards and waits for the broker to confirm. Delivery is at least once, so Alerts ignores a reading it has already processed, and a message that keeps failing goes to a dead-letter queue.
 [`ReadingService`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/Services/ReadingService.cs) · [`OutboxPublisher`](Shared/FIAP.AgroSolutions.Messaging/Outbox/OutboxPublisher.cs) · [`QueueConsumer`](Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs) · [`Tests with a real RabbitMQ`](Shared/FIAP.AgroSolutions.Messaging.Tests)
 
-**2. The rule engine understands time.** "Below 30% for 24 hours" needs memory, not just a comparison. The engine keeps a state per field and rule, tracks when a condition started and avoids repeating active alerts.
+**2. The rule engine understands time.** "Below 30% for 24 hours" needs memory, not just a comparison. The engine keeps a state per field and rule, tracks when a condition started, avoids repeating active alerts and closes them when the condition ends.
 [`AlertEngineService`](Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs) · [How it works](docs/alert-engine.md)
 
 **3. Every deployment could be traced to a build.** In version 1, images carried an environment tag and an immutable build tag, Azure revisions included the build number, and the API pipelines ended by reporting what was actually running.
@@ -180,7 +180,6 @@ Looking at it now, these are the gaps I would close first:
 
 - **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
 - **Dead-letter queues** have no alert and no tool to send the messages back.
-- **The extreme rain rule** was seeded without its 50 mm threshold.
 - **Tests:** the front end only covers application startup, access tokens and the development sign-in.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
 

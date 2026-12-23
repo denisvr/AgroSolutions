@@ -8,66 +8,6 @@ namespace FIAP.AgroSolutions.SensorIngestion.Tests.Integration.Infrastructure.Re
 public class ReadingRepositoryTests
 {
     [Fact]
-    public async Task GetLastByFieldAsync_ShouldReturnMostRecentByMeasuredAtUtc()
-    {
-        // Arrange
-        await using var db = new SqliteInMemoryDb();
-        using var ctx = IngestionDbContextFactory.Create(db.Connection);
-
-        var repo = new ReadingRepository(ctx);
-
-        var fieldId = Guid.NewGuid();
-        var t1 = DateTime.UtcNow.AddHours(-3);
-        var t2 = DateTime.UtcNow.AddHours(-2);
-        var t3 = DateTime.UtcNow.AddHours(-1);
-
-        ctx.SensorReadings.AddRange(
-            new SensorReading { FieldId = fieldId, MeasuredAtUtc = t1, ReceivedAtUtc = t1, SoilMoisturePercent = 10, TemperatureC = 20, RainMm = 0 },
-            new SensorReading { FieldId = fieldId, MeasuredAtUtc = t2, ReceivedAtUtc = t2, SoilMoisturePercent = 20, TemperatureC = 20, RainMm = 0 },
-            new SensorReading { FieldId = fieldId, MeasuredAtUtc = t3, ReceivedAtUtc = t3, SoilMoisturePercent = 30, TemperatureC = 20, RainMm = 0 }
-        );
-
-        await ctx.SaveChangesAsync();
-
-        // Act
-        var last = await repo.GetLastByFieldAsync(fieldId, CancellationToken.None);
-
-        // Assert
-        last.Should().NotBeNull();
-        last!.MeasuredAtUtc.Should().Be(t3);
-    }
-
-    [Fact]
-    public async Task GetLastBeforeAsync_ShouldReturnNearestPrevious()
-    {
-        // Arrange
-        await using var db = new SqliteInMemoryDb();
-        using var ctx = IngestionDbContextFactory.Create(db.Connection);
-
-        var repo = new ReadingRepository(ctx);
-
-        var fieldId = Guid.NewGuid();
-        var t1 = DateTime.UtcNow.AddHours(-3);
-        var t2 = DateTime.UtcNow.AddHours(-2);
-        var t3 = DateTime.UtcNow.AddHours(-1);
-
-        ctx.SensorReadings.AddRange(
-            new SensorReading { FieldId = fieldId, MeasuredAtUtc = t1, ReceivedAtUtc = t1, SoilMoisturePercent = 10, TemperatureC = 20, RainMm = 0 },
-            new SensorReading { FieldId = fieldId, MeasuredAtUtc = t2, ReceivedAtUtc = t2, SoilMoisturePercent = 20, TemperatureC = 20, RainMm = 0 },
-            new SensorReading { FieldId = fieldId, MeasuredAtUtc = t3, ReceivedAtUtc = t3, SoilMoisturePercent = 30, TemperatureC = 20, RainMm = 0 }
-        );
-
-        await ctx.SaveChangesAsync();
-
-        // Act
-        var found = await repo.GetLastBeforeAsync(fieldId, t3, CancellationToken.None);
-
-        // Assert
-        found.Should().NotBeNull();
-        found!.MeasuredAtUtc.Should().Be(t2);
-    }
-
-    [Fact]
     public async Task GetByFieldAsync_ShouldApplyFilters_OrderDesc_AndTake()
     {
         // Arrange
@@ -106,5 +46,25 @@ public class ReadingRepositoryTests
         res.Should().HaveCount(3);
         res.Should().BeInDescendingOrder(x => x.MeasuredAtUtc);
         res.All(x => x.MeasuredAtUtc >= from && x.MeasuredAtUtc <= to).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task DeleteByFieldAsync_ShouldRemoveOnlyTheReadingsOfThatField_OnCommit()
+    {
+        await using var db = new SqliteInMemoryDb();
+        await using var ctx = IngestionDbContextFactory.Create(db.Connection);
+        var repo = new ReadingRepository(ctx);
+        var fieldId = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        ctx.SensorReadings.AddRange(
+            new SensorReading { FieldId = fieldId, MeasuredAtUtc = DateTime.UtcNow },
+            new SensorReading { FieldId = other, MeasuredAtUtc = DateTime.UtcNow });
+        await ctx.SaveChangesAsync();
+
+        await repo.DeleteByFieldAsync(fieldId, CancellationToken.None);
+        ctx.SensorReadings.Count().Should().Be(2);
+        await ctx.SaveChangesAsync();
+
+        ctx.SensorReadings.Select(x => x.FieldId).Should().Equal(other);
     }
 }

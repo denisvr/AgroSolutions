@@ -86,6 +86,24 @@ public class ReadingService
     }
 
     /// <summary>
+    /// Apaga as leituras do talhão e avisa o Alerts pela mesma fila das leituras, para manter a ordem.
+    /// Exclusão e evento vão no mesmo commit.
+    /// </summary>
+    public async Task ClearFieldAsync(Guid fieldId, CancellationToken ct)
+    {
+        await _readings.DeleteByFieldAsync(fieldId, ct);
+
+        await _outbox.EnqueueAsync(
+            type: "SensorReadingsCleared",
+            payload: JsonSerializer.Serialize(new { eventType = "SensorReadingsCleared", fieldId }),
+            occurredAtUtc: DateTime.UtcNow,
+            ct: ct
+        );
+
+        await _uow.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
     /// Consulta leituras de um Field.
     /// Útil para debug e demo: confirmar que o simulador realmente gerou histórico.
     /// </summary>
@@ -113,22 +131,5 @@ public class ReadingService
                 x.ReceivedAtUtc
             ))
             .ToList();
-    }
-
-    public async Task<decimal?> GetSoilSeedAsync(Guid fieldId, DateTime startUtc, CancellationToken ct)
-    {
-        if (startUtc.Kind != DateTimeKind.Utc)
-        {
-            startUtc = DateTime.SpecifyKind(startUtc, DateTimeKind.Utc);
-        }
-
-        var before = await _readings.GetLastBeforeAsync(fieldId, startUtc, ct);
-        if (before != null)
-        {
-            return before.SoilMoisturePercent;
-        }
-
-        var last = await _readings.GetLastByFieldAsync(fieldId, ct);
-        return last?.SoilMoisturePercent;
     }
 }

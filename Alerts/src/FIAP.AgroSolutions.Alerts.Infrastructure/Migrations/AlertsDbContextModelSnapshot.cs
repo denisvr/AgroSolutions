@@ -42,6 +42,10 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
                     b.Property<DateTime?>("ResolvedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("RuleKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<int>("Severity")
                         .HasColumnType("int");
 
@@ -52,6 +56,10 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FieldId", "RuleKey")
+                        .IsUnique()
+                        .HasFilter("[ResolvedAtUtc] IS NULL AND [RuleKey] IS NOT NULL");
 
                     b.HasIndex("FieldId", "Type", "TriggeredAtUtc");
 
@@ -135,6 +143,12 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("ContinuousSinceUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastMeasuredAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<decimal?>("LastRainMm")
                         .HasColumnType("decimal(18,2)");
 
@@ -158,7 +172,6 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
             modelBuilder.Entity("FIAP.AgroSolutions.Alerts.Domain.Entities.RuleState", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("AlertActive")
@@ -166,6 +179,9 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
 
                     b.Property<Guid>("FieldId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LastMetAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("LastTriggeredAtUtc")
                         .HasColumnType("datetime2");

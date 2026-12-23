@@ -39,19 +39,20 @@ public class RuleEngineQueryService
         }
 
         var rules = await _rules.GetEnabledAsync(ct);
-        var now = DateTime.UtcNow;
+        // Os tempos das regras são contados pela medição mais recente, não pelo relógio.
+        var now = state.LastMeasuredAtUtc;
 
         return state.Rules.Select(rs =>
         {
             var rule = rules.FirstOrDefault(r => r.RuleKey == rs.RuleKey);
 
-            double? minutesInCondition = rs.WindowStartUtc is null ? null : (now - rs.WindowStartUtc.Value).TotalMinutes;
+            double? minutesInCondition = (now - rs.WindowStartUtc)?.TotalMinutes;
             double? cooldownRemaining = null;
 
-            if (rule?.CooldownMinutes is not null && rs.LastTriggeredAtUtc is not null)
+            if (rule?.CooldownMinutes is not null && rs.LastTriggeredAtUtc is not null && now is not null)
             {
                 var cooldown = TimeSpan.FromMinutes(rule.CooldownMinutes.Value);
-                var elapsed = now - rs.LastTriggeredAtUtc.Value;
+                var elapsed = now.Value - rs.LastTriggeredAtUtc.Value;
 
                 if (elapsed < cooldown)
                 {

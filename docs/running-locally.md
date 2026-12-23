@@ -53,9 +53,11 @@ ANA='Authorization: Development 11111111-1111-4111-8111-111111111111'
 FIELD=e1a2b3c4-1111-4a6b-8c9d-01a2b3c4d101
 
 curl -H "$ANA" http://localhost:5268/api/farms
-curl -H "$ANA" -X POST "http://localhost:5266/api/simulate/burst?fieldId=$FIELD&count=50&scenario=drought"
+curl -H "$ANA" -X POST "http://localhost:5266/api/simulate/burst?fieldId=$FIELD&count=49&stepSeconds=1800&scenario=drought"
 curl -H "$ANA" http://localhost:5036/api/fields/$FIELD/status
 ```
+
+The simulation replaces the readings and alerts of the field. It sends 49 dry readings, 30 minutes apart, which span the 24 hours of the drought rule; after a few seconds the status shows the alert.
 
 These lines are for a Bash shell. A new field, including the sample ones on the first start, takes a moment to be known by Sensor Ingestion and Alerts; until then they answer 404.
 
@@ -67,7 +69,7 @@ Each API also serves Swagger at `/swagger`, but its **Authorize** button signs i
 docker compose down --volumes
 ```
 
-This removes the containers and the data. The next start creates the databases and the sample data again. To keep the data, stop with `docker compose stop` instead.
+This removes the containers and the data. The next start creates the databases and the sample data again. A database created by an earlier version keeps its old alert rules until it is reset this way. To keep the data, stop with `docker compose stop` instead.
 
 After changing code, run `docker compose up --build` again.
 

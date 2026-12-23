@@ -11,18 +11,6 @@ public class FieldStateRepository : IFieldStateRepository
 
     public FieldStateRepository(AlertsDbContext db) => _db = db;
 
-    public async Task<List<FieldState>> GetStaleAsync(DateTime olderThanUtc, CancellationToken ct)
-    {
-        olderThanUtc = olderThanUtc.Kind == DateTimeKind.Utc
-            ? olderThanUtc
-            : DateTime.SpecifyKind(olderThanUtc, DateTimeKind.Utc);
-
-        return await _db.FieldStates
-            .AsNoTracking()
-            .Where(x => x.LastReadingAtUtc != null && x.LastReadingAtUtc < olderThanUtc)
-            .ToListAsync(ct);
-    }
-
     public async Task<FieldState?> GetAsync(Guid fieldId, CancellationToken ct)
     {
         return await _db.FieldStates
@@ -56,5 +44,17 @@ public class FieldStateRepository : IFieldStateRepository
                 _db.Entry(current).CurrentValues.SetValues(rs);
             }
         }
+    }
+
+    public async Task ClearFieldAsync(Guid fieldId, CancellationToken ct)
+    {
+        await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+
+        await _db.Alerts.Where(x => x.FieldId == fieldId).ExecuteDeleteAsync(ct);
+        await _db.RuleStates.Where(x => x.FieldId == fieldId).ExecuteDeleteAsync(ct);
+        await _db.FieldStates.Where(x => x.FieldId == fieldId).ExecuteDeleteAsync(ct);
+        await _db.SensorReadings.Where(x => x.FieldId == fieldId).ExecuteDeleteAsync(ct);
+
+        await transaction.CommitAsync(ct);
     }
 }

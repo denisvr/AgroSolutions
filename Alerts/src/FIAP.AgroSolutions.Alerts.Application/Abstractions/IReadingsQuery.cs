@@ -9,9 +9,8 @@ public interface IReadingsQuery
 
     Task AddAsync(SensorReading reading, CancellationToken ct);
 
+    /// <summary>Soma a chuva salva no intervalo (fromUtc, toUtc].</summary>
     Task<decimal> SumRainAsync(Guid fieldId, DateTime fromUtc, DateTime toUtc, CancellationToken ct);
-
-    Task<int> CountReadingsAsync(Guid fieldId, DateTime fromUtc, DateTime toUtc, CancellationToken ct);
 
     Task<PagedResult<ReadingResponse>> GetByFieldPagedAsync(ReadingsQueryRequest req, CancellationToken ct);
 }

@@ -74,6 +74,7 @@ erDiagram
     SENSOR_READING ||..|| OUTBOX_MESSAGE : "saved together"
     FIELD_STATE ||--o{ RULE_STATE : tracks
     ALERT_RULE ||..o{ RULE_STATE : "by RuleKey"
+    ALERT_RULE ||..o{ ALERT : "by RuleKey"
 
     FARM {
         guid Id
@@ -116,7 +117,14 @@ erDiagram
         guid FieldId
         string RuleKey
         datetime WindowStartUtc
+        datetime LastMetAtUtc
         bool AlertActive
+    }
+    ALERT {
+        guid FieldId
+        string RuleKey
+        datetime TriggeredAtUtc
+        datetime ResolvedAtUtc
     }
 ```
 
