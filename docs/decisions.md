@@ -47,7 +47,7 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** all services live in one repository.
 - **Decision:** one pipeline per service, triggered by path.
 - **Consequence:** builds are fast and isolated, but the YAML is largely repeated.
-- **Today:** I would extract shared pipeline templates.
+- **Update:** version 2.0 removed these pipelines, because the environment they deployed to is no longer online. A single [GitHub Actions workflow](../.github/workflows/ci.yml) builds and tests every service, with one job each. There is no automated deployment today.
 
 ## 8. Remove the Users service
 
