@@ -3,7 +3,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { PagedResult, SensorSeriesResponse, SimulationScenario } from './sensor.models';
+import {
+  CreatedSensorKey,
+  PagedResult,
+  SensorKeyStatus,
+  SensorSeriesResponse,
+  SimulationScenario,
+} from './sensor.models';
 
 export type ReadingsSort = 'MeasuredAtDesc' | 'MeasuredAtAsc' | 'ReceivedAtDesc' | 'ReceivedAtAsc';
 
@@ -44,6 +50,23 @@ export class SensorApiService {
     params = params.set('sort', args.sort ?? 'MeasuredAtDesc');
 
     return this.http.get<PagedResult>(`${this.alertsUrl}/api/readings`, { params });
+  }
+
+  getSensorKey(fieldId: string) {
+    return this.http.get<SensorKeyStatus>(this.keyUrl(fieldId));
+  }
+
+  /** Cria ou troca. A resposta é a única vez que a chave aparece. */
+  createSensorKey(fieldId: string) {
+    return this.http.post<CreatedSensorKey>(this.keyUrl(fieldId), null);
+  }
+
+  deleteSensorKey(fieldId: string) {
+    return this.http.delete<void>(this.keyUrl(fieldId));
+  }
+
+  private keyUrl(fieldId: string) {
+    return `${this.ingestionUrl}/api/fields/${fieldId}/sensor-key`;
   }
 
   simulateBurst(args: {

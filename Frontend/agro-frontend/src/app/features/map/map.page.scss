@@ -5,6 +5,8 @@
 
 .page {
   height: 100%;
+  gap: 12px;
+  padding-block: 16px;
 }
 
 .demo {
@@ -29,6 +31,8 @@
 
 .side {
   grid-area: side;
+  // Sem isto, o texto escondido das linhas (position: absolute) escapa e faz a página rolar.
+  position: relative;
   overflow: auto;
   // Espaço para o foco e o destaque da linha não serem cortados.
   padding: 3px;

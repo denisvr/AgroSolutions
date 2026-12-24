@@ -38,10 +38,20 @@ li {
   overflow-wrap: anywhere;
 }
 
+// Os botões ficam na linha do nome enquanto couberem.
+.farm-header > div:first-child,
+.field-name {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
 .actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
+
+  .button {
+    padding-inline: 10px;
+  }
 }
 
 .fields {
@@ -59,7 +69,6 @@ li {
 .field-name {
   display: flex;
   flex-direction: column;
-  min-width: 0;
 
   a {
     font-weight: 600;

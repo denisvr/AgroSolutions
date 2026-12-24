@@ -53,7 +53,7 @@ describe('RulesPage', () => {
     await fixture.whenStable();
 
     expect(text()).toContain('Umidade do solo abaixo do limite da cultura por 24 h');
-    expect(text()).toContain('Fecha quando a umidade passa 5 pontos do limite.');
+    expect(text()).toContain('Fecha quando a umidade chega a 5 pontos acima do limite.');
     expect(text()).toContain('Atenção');
     expect(element.querySelector('details')!.textContent).toContain('DroughtV1');
     expect([...element.querySelectorAll('.bars li > span:first-child')].map((s) => s.textContent))

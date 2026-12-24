@@ -29,11 +29,11 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Message consumer, retries and dead letters | `Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs`, `Alerts/src/*.Infrastructure/Consumers/SensorReadingHandler.cs` |
 | Traces | `Shared/FIAP.AgroSolutions.Messaging/MessagingTelemetry.cs` (message spans), `Shared/FIAP.AgroSolutions.ServiceDefaults/ServiceDefaults.cs` (setup and export) |
 | Copy of the fields in other services | `Shared/FIAP.AgroSolutions.Messaging/Fields/KnownField.cs` |
-| Map page | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; only `field-map.component.ts` uses Leaflet |
-| Field page | `Frontend/agro-frontend/src/app/features/field/`: period rules in `field-model.ts`; only `time-chart.component.ts` uses chart.js |
-| Alerts page | `Frontend/agro-frontend/src/app/features/alerts/pages/`: all fields at `/alerts`, one at `/alerts?fieldId=`; type names in `alert-type.ts` |
+| Overview page (`/map`) | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; Leaflet is used by `field-map.component.ts` and `shared/location-picker.component.ts`, with the common setup in `shared/leaflet.ts` |
+| Field page (`/fields/:id`) | `Frontend/agro-frontend/src/app/features/field/`: chart, rule and reading logic in the `*-model.ts` files; sensor key in `sensor-key.component.ts`; only `time-chart.component.ts` uses chart.js |
+| Other pages | `Frontend/agro-frontend/src/app/features/`: `alerts/pages/` (`/alerts`, or `/alerts?fieldId=` for one field), `farm/farms.page.ts` (`/farms`), `rule-engine/rules.page.ts` (`/rules`) |
 | End-to-end test | `Frontend/agro-frontend/e2e/`: one Playwright test against the compose system, also run by CI |
-| Shared by the map, field and alerts pages | `Frontend/agro-frontend/src/app/shared/`: field state and alert severity, request state (`loader.ts`), error messages (`api-error.ts`), styles (`page.scss`) |
+| Shared by the pages | `Frontend/agro-frontend/src/app/shared/` (field state, rule sentences, request state, error messages, auto refresh), global styles and tokens in `src/styles.scss`, open alerts and the menu count in `src/app/core/open-alerts.ts` |
 | API types in the front end | `Frontend/agro-frontend/openapi/*.json` (copies of each API's OpenAPI document) and `src/app/api/*.ts` (generated from them; do not edit) |
 | Development sign-in | `Shared/FIAP.AgroSolutions.ServiceDefaults/DevelopmentSignIn.cs`, `Frontend/agro-frontend/src/app/core/auth/auth.providers.local.ts` |
 | Sensor keys | `SensorIngestion/src/*.Api/Authentication/SensorKeyAuthentication.cs`, `*.Application/Services/SensorKeyService.cs` |

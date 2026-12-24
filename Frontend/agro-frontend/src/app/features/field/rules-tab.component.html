@@ -6,28 +6,46 @@
 }
 
 @if (watched(); as list) {
-  <ul>
-    @for (item of list; track item.rule.ruleKey) {
-      @let severity = severityOf(item.rule.severity);
-      <li class="panel">
-        <div class="head">
-          <strong>{{ describe(item.rule) }}</strong>
-          <span class="chip" [class]="'chip--' + severity.state">{{ severity.label }}</span>
-        </div>
-        @if (item.progress; as p) {
-          <progress [value]="p.value" [max]="p.max" [attr.aria-label]="item.text"></progress>
-        }
-        <p class="status">
-          {{ item.text }}
+  @if (attention().length) {
+    <ul class="watching">
+      @for (item of attention(); track item.rule.ruleKey) {
+        @let severity = severityOf(item.rule.severity);
+        <li class="panel">
+          <div class="head">
+            <strong>{{ describe(item.rule) }}</strong>
+            <span class="chip" [class]="'chip--' + severity.state">{{ severity.label }}</span>
+          </div>
+          @if (item.progress; as p) {
+            <progress [value]="p.value" [max]="p.max" [attr.aria-label]="item.text"></progress>
+          }
+          <p>
+            {{ item.text }}
+            @if (item.cooldown) {
+              <span class="muted">· {{ item.cooldown }}</span>
+            }
+          </p>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (unmet().length) {
+    <h3>Condição não atendida</h3>
+    <ul class="unmet panel">
+      @for (item of unmet(); track item.rule.ruleKey) {
+        <li>
+          {{ describe(item.rule) }}
           @if (item.cooldown) {
             <span class="muted">· {{ item.cooldown }}</span>
           }
-        </p>
-      </li>
-    } @empty {
-      <li class="empty">Nenhuma regra ligada.</li>
-    }
-  </ul>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (!list.length) {
+    <p class="empty">Nenhuma regra ligada.</p>
+  }
 } @else if (rules.loading() || states.loading()) {
   <p class="empty" role="status">Carregando regras...</p>
 }

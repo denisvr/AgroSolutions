@@ -80,7 +80,7 @@ export function describeClosing(rule: RuleEngineRule): string | null {
     const margin = Math.max(rule.clearMargin ?? 0, 0);
     if (rule.type === 'Drought' && rule.operator === 'LessThan') {
       return margin
-        ? `Fecha quando a umidade passa ${numberText(margin)} pontos do limite.`
+        ? `Fecha quando a umidade chega a ${numberText(margin)} pontos acima do limite.`
         : 'Fecha quando a umidade volta ao limite da cultura.';
     }
 

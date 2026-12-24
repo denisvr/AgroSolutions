@@ -14,12 +14,8 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { merge } from 'rxjs';
 import { Position } from './field-state';
+import { BRAZIL, FIELD_ZOOM, addTiles, loadLeafletCss } from './leaflet';
 
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-const BRAZIL: L.LatLngTuple = [-14.2, -51.9];
-const CLOSE_ZOOM = 13;
 /** Precisão que o banco guarda. */
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
 
@@ -127,10 +123,10 @@ export class LocationPickerComponent {
       const start = this.position() ?? this.farm();
       const map = L.map(element).setView(
         start ? [start.lat, start.lng] : BRAZIL,
-        start ? CLOSE_ZOOM : 4,
+        start ? FIELD_ZOOM : 4,
       );
       this.map = map;
-      L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map);
+      addTiles(map);
       map.on('click', (event) => this.pick(event.latlng));
 
       const observer =
@@ -199,18 +195,7 @@ export class LocationPickerComponent {
     }
     // Um valor digitado longe leva o mapa junto.
     if (!map.getBounds().contains(at)) {
-      map.setView(at, Math.max(map.getZoom(), CLOSE_ZOOM), { animate: false });
+      map.setView(at, Math.max(map.getZoom(), FIELD_ZOOM), { animate: false });
     }
   }
-}
-
-/** O CSS do Leaflet só é baixado por quem abre um mapa (ver "assets" no angular.json). */
-function loadLeafletCss(document: Document) {
-  if (document.getElementById('leaflet-css')) return;
-
-  const link = document.createElement('link');
-  link.id = 'leaflet-css';
-  link.rel = 'stylesheet';
-  link.href = 'vendor/leaflet/leaflet.css';
-  document.head.appendChild(link);
 }

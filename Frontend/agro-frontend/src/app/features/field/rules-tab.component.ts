@@ -28,14 +28,22 @@ export class RulesTabComponent {
 
   readonly fieldId = input.required<string>();
   readonly version = input(0);
+  /** Os alertas abertos do talhão; nulo quando o estado não é conhecido. */
+  readonly openAlerts = input.required<{ type: string; severity: string }[] | null>();
 
   protected readonly rules = new Loader<RuleEngineRule[]>();
   protected readonly states = new Loader<RuleState[]>();
   protected readonly watched = computed(() => {
     const rules = this.rules.data();
     const states = this.states.data();
-    return rules && states ? watchRules(rules, states) : null;
+    return rules && states ? watchRules(rules, states, this.openAlerts()) : null;
   });
+  protected readonly attention = computed(
+    () => this.watched()?.filter((w) => w.status !== 'unmet') ?? [],
+  );
+  protected readonly unmet = computed(
+    () => this.watched()?.filter((w) => w.status === 'unmet') ?? [],
+  );
   protected readonly describe = describeRule;
   protected readonly severityOf = severityOf;
 

@@ -21,7 +21,7 @@ const SEEDED: [string, Partial<RuleEngineRule>, string, string][] = [
     'drought',
     { type: 'Drought', durationMinutes: 1440, clearMargin: 5 },
     'Umidade do solo abaixo do limite da cultura por 24 h',
-    'Fecha quando a umidade passa 5 pontos do limite.',
+    'Fecha quando a umidade chega a 5 pontos acima do limite.',
   ],
   [
     'waterlogging',

@@ -53,6 +53,7 @@ import {
 } from './field-model';
 import { ReadingsTabComponent } from './readings-tab.component';
 import { RulesTabComponent } from './rules-tab.component';
+import { SensorKeyComponent } from './sensor-key.component';
 import { TimeChartComponent } from './time-chart.component';
 
 /** Depois de uma simulação, as leituras são processadas aos poucos. */
@@ -75,6 +76,7 @@ type Tab = (typeof TABS)[number]['value'];
     MoistureBarComponent,
     ReadingsTabComponent,
     RulesTabComponent,
+    SensorKeyComponent,
     TimeChartComponent,
   ],
   providers: [ConfirmationService],
@@ -129,6 +131,10 @@ export class FieldPage {
   });
   protected readonly alerts = computed(() =>
     bySeverity(this.status.data()?.value.activeAlerts ?? []),
+  );
+  /** Nulo enquanto o estado não é conhecido, ou se a última consulta falhou. */
+  protected readonly openAlertList = computed(() =>
+    this.status.error() ? null : (this.status.data()?.value.activeAlerts ?? null),
   );
   protected readonly rainTotal = computed(() => {
     const series = this.series.data();

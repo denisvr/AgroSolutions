@@ -181,8 +181,13 @@
 
         <div class="tab-panel" role="tabpanel" id="tab-panel" [attr.aria-labelledby]="'tab-' + tab()">
           @if (tab() === 'regras') {
-            <app-rules-tab [fieldId]="fieldId()" [version]="version()" />
+            <app-rules-tab
+              [fieldId]="fieldId()"
+              [version]="version()"
+              [openAlerts]="openAlertList()"
+            />
           } @else if (tab() === 'leituras') {
+            <app-sensor-key [fieldId]="fieldId()" [version]="version()" />
             <app-readings-tab [fieldId]="fieldId()" [version]="version()" />
           } @else {
             <div class="ranges" role="group" aria-label="Período">

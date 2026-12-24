@@ -105,7 +105,7 @@ describe('MapPage', () => {
     expect(first).toContain('Atenção');
     expect(first).toContain('Solo seco');
     expect(first).toContain('28%, abaixo do limite, limite 60%');
-    expect(rows()[1].textContent).toContain('há 5 min');
+    expect(rows()[1].parentElement!.textContent).toContain('há 5 min');
     expect(map().points()).toHaveLength(1);
     expect(page().querySelector('h1')!.textContent).toBe('1 talhão precisa de atenção');
     expect(page().querySelectorAll('a.open')).toHaveLength(2);
@@ -188,6 +188,20 @@ describe('MapPage', () => {
 
     expect(map()).toBe(before);
     expect(map().selectedId()).toBe('corn');
+  });
+
+  it('keeps a row short: age beside the link, and one sentence when nothing was received', async () => {
+    await answer(FARMS, [statuses()[0]]);
+    const [soy, corn] = ['soy', 'corn'].map((id) =>
+      page().querySelector<HTMLElement>(`[data-field-id="${id}"]`)!,
+    );
+
+    const foot = soy.querySelector('.foot')!;
+    expect(foot.textContent).toContain('há 5 min');
+    expect(foot.querySelector('a.open')).not.toBeNull();
+    expect(corn.textContent).toContain('Nenhuma leitura recebida.');
+    expect(corn.textContent).not.toContain('Sem leitura');
+    expect(corn.querySelector('app-moisture-bar')).toBeNull();
   });
 
   it('refreshes by itself every 30 seconds and keeps the old data when it fails', async () => {

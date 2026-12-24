@@ -49,7 +49,7 @@ export function reasonOf(status: FieldStatusResponse | undefined, now: Date): st
   const last = status?.lastReadingAtUtc;
   if (!last) return 'Nenhuma leitura recebida.';
   if (isStale(last, now)) return `Sem leituras ${timeAgo(last, now)}.`;
-  if (isBelowLimit(status!)) return 'Umidade abaixo do limite, ainda sem alerta.';
+  if (isBelowLimit(status!)) return 'Umidade abaixo do limite, sem alerta aberto.';
   return status!.lastSoilMoisturePercent == null || status!.droughtLimitPercent == null
     ? 'Nenhum alerta aberto.'
     : 'Umidade acima do limite.';
@@ -98,12 +98,4 @@ export function numberText(value: number): string {
 
 export function percentText(value: number): string {
   return `${numberText(value)}%`;
-}
-
-export function moistureText(moisture: number | null, limit: number | null): string | null {
-  if (moisture === null) return null;
-
-  return limit === null
-    ? percentText(moisture)
-    : `${percentText(moisture)} · limite ${percentText(limit)}`;
 }

@@ -90,7 +90,7 @@ describe('FarmsPage', () => {
 
     expect($('h2').textContent).toBe('Santa Clara');
     expect(text()).toContain('Sorriso');
-    expect([...page().querySelectorAll('li a.button')].map((a) => a.getAttribute('href'))).toEqual([
+    expect([...page().querySelectorAll('li a')].map((a) => a.getAttribute('href'))).toEqual([
       '/fields/soy',
       '/fields/corn',
     ]);
@@ -181,6 +181,14 @@ describe('FarmsPage', () => {
     expect(document.activeElement).toBe(trigger);
     get(STATUSES).flush([]);
     get(ALL).flush([santaClara()]);
+  });
+
+  it('opens a field by its name, without a second link', async () => {
+    await open();
+
+    const links = [...page().querySelectorAll('a[href="/fields/soy"]')];
+    expect(links.map((a) => a.textContent!.trim())).toEqual(['Talhão Soja']);
+    expect(text()).not.toContain('Abrir');
   });
 
   it('edits a field, saying which drought limit its crop gets', async () => {

@@ -18,10 +18,17 @@
             {{ states[row.state].label }}
           </span>
         </span>
-        <span class="small muted">{{ row.crop }} · {{ row.farmName }}</span>
+        <span class="small muted">
+          {{ row.crop }} · {{ row.farmName }}
+          @if (!row.position) {
+            · <i class="pi pi-map-marker" aria-hidden="true"></i> Sem localização
+          }
+        </span>
 
         @if (row.state !== 'unavailable') {
-          <app-moisture-bar [value]="row.moisture" [limit]="row.droughtLimit" />
+          @if (row.lastReadingAt) {
+            <app-moisture-bar [value]="row.moisture" [limit]="row.droughtLimit" />
+          }
           <span class="small">
             {{ row.reason }}
             @if (row.otherAlerts) {
@@ -29,24 +36,22 @@
             }
           </span>
         }
-
-        <span class="meta small muted">
-          @if (row.state !== 'unavailable' && row.lastReadingAt) {
-            <span>Última leitura {{ timeAgo(row.lastReadingAt, now()) }}</span>
-          }
-          @if (!row.position) {
-            <span><i class="pi pi-map-marker" aria-hidden="true"></i> Sem localização</span>
-          }
-        </span>
       </button>
 
-      <a
-        class="open small"
-        [routerLink]="['/fields', row.fieldId]"
-        [attr.aria-label]="'Ver talhão ' + row.name"
-      >
-        Ver talhão <i class="pi pi-arrow-right" aria-hidden="true"></i>
-      </a>
+      <div class="foot small">
+        <span class="muted">
+          @if (row.state !== 'unavailable' && row.lastReadingAt) {
+            Última leitura {{ timeAgo(row.lastReadingAt, now()) }}
+          }
+        </span>
+        <a
+          class="open"
+          [routerLink]="['/fields', row.fieldId]"
+          [attr.aria-label]="'Ver talhão ' + row.name"
+        >
+          Ver talhão <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
     </li>
   }
 </ul>

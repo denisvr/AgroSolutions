@@ -32,7 +32,7 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 | **Backend** | 3 independent .NET 10 microservices, each with its own database |
 | **Messaging** | RabbitMQ with a transactional outbox |
 | **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
-| **Front end** | Angular 21: a map of the fields that need attention, a page per field with charts, forecast and simulations, alert management and a view into the rule engine |
+| **Front end** | Angular 21: an overview that puts the field that needs attention first, a page per field with charts, forecast and readings, alerts, farms with a map to pick locations, and the rules in plain words |
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
 | **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
 | **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
@@ -63,9 +63,22 @@ Sensor ingestion never waits for rule evaluation. Readings are stored, published
 
 **[Explore the architecture →](docs/architecture.md)**
 
-## Version 2.0: simpler, and easier to trust
+## Version 1.0 and version 2.0
 
-After the course I went back to the project with one goal: less code that does more of what it promises.
+Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) tag is version 1.0 as delivered, and `main` is version 2.0. After the course I went back to the project with one goal: less code that does more of what it promises.
+
+| | Version 1.0, February 2026 | Version 2.0 |
+|---|---|---|
+| **To run it** | Azure, a tunnel and a local Kubernetes cluster | One command, without an Azure account |
+| **Services** | 4: Farm, Sensor Ingestion, Alerts, Users | 3: Users only kept a login history that nothing read |
+| **Access** | A signed-in user could reach the fields of others | Each user reaches only their own fields; tests prove it for each API |
+| **Sensors** | Sent readings with the token of a farmer | Have a key of their own, valid for one field |
+| **Messages** | A failure could lose one | Confirmed, retried, kept in a dead-letter queue that raises an alert, and sent back with a command |
+| **Drought rule** | One limit for every crop | A limit per crop, from FAO-56 |
+| **Alerts** | Stayed open until someone resolved them | Also close by themselves, once the value is safely back |
+| **Front end** | A dashboard of numbers and a page per kind of data | Starts with the field that needs attention, says why, and explains each rule in plain words |
+| **Tracing** | Metrics only | One reading can be followed from its arrival to its alert |
+| **Pipelines** | 6 in Azure DevOps | 1 in GitHub Actions |
 
 | Non-blank lines | Version 1 | Version 2.0 |
 |---|---:|---:|
@@ -75,12 +88,6 @@ After the course I went back to the project with one goal: less code that does m
 | Tests, C# and front end | 1,101 | 4,761 |
 
 <div align="center"><sub>Same filter for both. Not counted: EF Core migrations and, in version 2.0, 1,450 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains part of the drop.</sub></div>
-
-- **It runs with one command**, without an Azure account.
-- **One user cannot reach another's data**, and tests prove it for each API.
-- **A failure does not lose a message:** the broker confirms each publication, consumers retry, and what still fails is kept in a dead-letter queue.
-- **The front end tells an error from missing data**, and its types come from the APIs.
-- **One reading can be followed** from its arrival to the alert it raised.
 
 ## Version 1: built within real limits
 
