@@ -27,6 +27,8 @@ services:
       ACCEPT_EULA: "Y"
       # Local only: the server is not published to the host.
       MSSQL_SA_PASSWORD: Local-only-Passw0rd
+    volumes:
+      - sqlserver-data:/var/opt/mssql
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
       interval: 5s
@@ -95,3 +97,7 @@ services:
     profiles: [observability]
     ports:
       - "127.0.0.1:9090:9090"
+
+volumes:
+  # The databases survive "docker compose down"; "down --volumes" deletes them.
+  sqlserver-data:

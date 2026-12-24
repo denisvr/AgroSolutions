@@ -8,6 +8,8 @@ docker compose up --build
 
 Then open `http://localhost:4200` and choose a user.
 
+On Windows, `start.cmd` does it with a double click: it opens Docker Desktop if needed, starts the system, waits for the APIs and opens the browser. It does not rebuild after a change in the code; for that, run `start.cmd --build`.
+
 To also see traces and metrics, in Jaeger and Prometheus, see [Observability](observability.md#running-it-locally):
 
 ```bash
@@ -97,10 +99,12 @@ A message sent back arrives after newer ones. A reading that is older than the l
 ## Stopping and resetting
 
 ```bash
-docker compose down --volumes
+docker compose stop              # stop
+docker compose down              # stop and remove the containers
+docker compose down --volumes    # the same, and delete the data
 ```
 
-This removes the containers and the data. The next start creates the databases and the sample data again. Until it is reset this way, a database created by an earlier version keeps its old alert rules, without the margins and the current messages, and its sample fields have no coordinates of their own, so on the map they share the point of their farm. To keep the data, stop with `docker compose stop` instead.
+The databases are in the `sqlserver-data` volume, so only the last command deletes them. The next start creates the databases and the sample data again. Until it is reset this way, a database created by an earlier version keeps its old alert rules, without the margins and the current messages, and its sample fields have no coordinates of their own, so on the map they share the point of their farm. Messages still waiting in RabbitMQ, and its dead letters, are not kept by `down`.
 
 After changing code, run `docker compose up --build` again.
 

@@ -15,7 +15,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | `Shared/FIAP.AgroSolutions.Messaging/` | Outbox publisher, queue consumer, queue names and the field event, used by the services that publish or consume |
 | `Shared/FIAP.AgroSolutions.Testing/` | Runs an API in memory for HTTP tests |
 | `Frontend/agro-frontend/` | Angular app |
-| `compose.yaml` | Runs the whole system locally, without Azure |
+| `compose.yaml` | Runs the whole system locally, without Azure; `start.cmd` starts it on Windows and opens the browser |
 | `Observability/Prometheus/` | Prometheus image and configuration |
 | `.github/workflows/ci.yml` | Current CI: builds and tests every service and the front end, and smoke-checks `docker compose up` |
 | `docs/` | Architecture, Azure infrastructure, hybrid connection of version 1, decisions, alert engine, CI/CD, observability |
@@ -45,6 +45,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 
 ```bash
 docker compose up --build        # the whole system on http://localhost:4200
+docker compose down              # stop; the databases stay in a volume
 docker compose down --volumes    # stop and delete the data
 docker compose --env-file observability.env up --build    # the same, with Jaeger and Prometheus
 dotnet test Shared/FIAP.AgroSolutions.Shared.slnx

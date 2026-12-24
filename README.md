@@ -187,7 +187,7 @@ With Docker, one command starts the whole system: SQL Server, RabbitMQ, the thre
 docker compose up --build
 ```
 
-Open `http://localhost:4200` and sign in as Ana or Bruno. This sign-in has no password and works only in development builds. To also see traces and metrics, run `docker compose --env-file observability.env up --build`. Addresses, API calls, reset and how to use your own Entra ID are in [Running locally](docs/running-locally.md).
+On Windows, double-clicking `start.cmd` does the same and opens the browser. Without it, open `http://localhost:4200` and sign in as Ana or Bruno. This sign-in has no password and works only in development builds. To also see traces and metrics, run `docker compose --env-file observability.env up --build`. Addresses, API calls, reset and how to use your own Entra ID are in [Running locally](docs/running-locally.md).
 
 ## Run the tests
 
