@@ -19,51 +19,37 @@ scrape_configs:
           service: "prometheus"
 
   # ------------------------------------------------------------
-  # AgroSolutions APIs - DEV
+  # AgroSolutions APIs, by their names in compose.yaml
   # ------------------------------------------------------------
   - job_name: "agrosolutions-dev"
     metrics_path: /metrics
-    scheme: https
+    scheme: http
     static_configs:
-      - targets:
-          - "agro-farm-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
-          - "agro-alerts-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
-          - "agro-sensor-ingestion-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io"
+      - targets: ["farm:8080"]
         labels:
           env: "dev"
           stack: "agrosolutions"
-
-    relabel_configs:
-      # service = agro-alerts | agro-farm | agro-sensor-ingestion (remove -dev e o domínio)
-      - source_labels: [__address__]
-        regex: '(agro-[^-]+)-.*'
-        target_label: service
-        replacement: '$1'
-
-      # instance = somente o nome do app (com -dev), sem o domínio (fica bem mais legível)
-      # Ex: agro-alerts-dev
-      - source_labels: [__address__]
-        regex: '([^\.]+)\..*'
-        target_label: instance
-        replacement: '$1'
+          service: "agro-farm"
+      - targets: ["alerts:8080"]
+        labels:
+          env: "dev"
+          stack: "agrosolutions"
+          service: "agro-alerts"
+      - targets: ["sensor-ingestion:8080"]
+        labels:
+          env: "dev"
+          stack: "agrosolutions"
+          service: "agro-sensor-ingestion"
 
   # ------------------------------------------------------------
-  # RabbitMQ DEV (Prometheus metrics via 15692)
+  # RabbitMQ (Prometheus metrics via 15692)
   # ------------------------------------------------------------
   - job_name: "rabbitmq-dev"
     metrics_path: /metrics
     scheme: http
     static_configs:
-      - targets:
-          - "agro-rabbitmq-dev:15692"
+      - targets: ["rabbitmq:15692"]
         labels:
           env: "dev"
           stack: "agrosolutions"
           service: "rabbitmq"
-
-    relabel_configs:
-      # instance = agro-rabbitmq-dev (sem porta)
-      - source_labels: [__address__]
-        regex: '([^:]+):.*'
-        target_label: instance
-        replacement: '$1'

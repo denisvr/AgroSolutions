@@ -1,3 +1,4 @@
+using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Application.Services;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
@@ -42,11 +43,12 @@ public sealed class AlertScenario : IAsyncDisposable
             .HandleAsync(new FieldChanged(FieldId, Guid.NewGuid(), Deleted: false, crop), CancellationToken.None);
     }
 
-    public async Task Read(double hour, decimal soil = 55m, decimal temp = 26m, decimal rain = 0m, Guid? fieldId = null)
+    public async Task Read(double hour, decimal soil = 55m, decimal temp = 26m, decimal rain = 0m, Guid? fieldId = null,
+        bool saveFails = false)
     {
         await using var ctx = Context();
         var engine = new AlertEngineService(new FieldStateRepository(ctx), new AlertRepository(ctx),
-            new AlertRuleRepository(ctx), new ReadingsQuery(ctx), ctx);
+            new AlertRuleRepository(ctx), new ReadingsQuery(ctx), saveFails ? new FailingSave() : ctx);
 
         await engine.ProcessAsync(new SensorReadingReceivedEvent
         {
@@ -90,4 +92,9 @@ public sealed class AlertScenario : IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => _db.DisposeAsync();
+
+    private sealed class FailingSave : IUnitOfWork
+    {
+        public Task<int> SaveChangesAsync(CancellationToken ct) => throw new InvalidOperationException("The database is down.");
+    }
 }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Messaging;
@@ -74,11 +75,19 @@ public sealed class QueueConsumer<TMessage>(
         // The client reuses the buffer once this method first awaits.
         var body = delivery.Body.ToArray();
 
+        // Covers every attempt and, if they all fail, the move to the dead-letter queue.
+        using var activity = MessagingTelemetry.Start("process", ActivityKind.Consumer, queue,
+            MessagingTelemetry.ReadHeader(delivery.BasicProperties.Headers));
+        activity?.SetTag("messaging.message.id", delivery.BasicProperties.MessageId);
+
         try
         {
             var failure = await ProcessAsync(body, ct);
             if (failure is not null)
             {
+                // Only the type: the message of an exception may quote the payload.
+                activity?.SetStatus(ActivityStatusCode.Error);
+                activity?.SetTag("error.type", failure.GetType().FullName);
                 MoveToDeadLetter(channel, body, failure);
             }
 

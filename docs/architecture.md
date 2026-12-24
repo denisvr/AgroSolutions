@@ -14,7 +14,7 @@ The services described here are the current ones. Version 1, delivered for the h
 | Microservices | Three services, split by business capability (four in version 1) |
 | Messaging | RabbitMQ with a transactional outbox |
 | Kubernetes | Version 1 ran its Users service on a [local cluster](hybrid.md) |
-| Observability | [Prometheus and Grafana](observability.md) |
+| Observability | [Metrics in Prometheus and traces in Jaeger](observability.md), locally; Grafana in version 1 |
 | Automated CI/CD | [GitHub Actions; six Azure DevOps pipelines in version 1](ci-cd.md) |
 | *Optional:* weather API | Open-Meteo forecast and history |
 
@@ -153,6 +153,7 @@ Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns 
 - **Publishing:** an event is marked as processed only after RabbitMQ confirms it. While the broker is offline, events wait in the outbox.
 - **Consuming:** a message that fails is tried 4 times in about 20 seconds. Then it moves to the dead-letter queue, named after the original with `.dead`, with the error in the `x-error` header. A message that cannot be read goes there directly.
 - **Repeated messages:** delivery is at least once. Alerts ignores a reading it already has, and field events are safe to repeat. A deletion wins in any order; for the crop the last event wins, so it depends on the order of delivery.
+- **Tracing:** the outbox row keeps the trace of the change, and the message carries it in the `traceparent` header. See [Observability](observability.md#traces-from-a-reading-to-its-alert).
 - **Broker offline:** the services start and keep answering, and reconnect by themselves. Their health checks do not include RabbitMQ.
 
 ## Security

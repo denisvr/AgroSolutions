@@ -1,3 +1,4 @@
+using FIAP.AgroSolutions.Messaging;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -10,12 +11,13 @@ using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 namespace FIAP.AgroSolutions.ServiceDefaults;
 
 /// <summary>
 /// What every API needs and none should define differently: sign-in, error responses,
-/// CORS, Swagger, metrics and health checks.
+/// CORS, Swagger, metrics, traces and health checks.
 /// </summary>
 public static class ServiceDefaults
 {
@@ -23,7 +25,7 @@ public static class ServiceDefaults
     private const string ReadyTag = "ready";
 
     /// <param name="title">Name shown in Swagger, such as "Farm API".</param>
-    /// <param name="serviceName">Name used in metrics, such as "agro-farm".</param>
+    /// <param name="serviceName">Name used in metrics and traces, such as "agro-farm".</param>
     /// <param name="connectionStringName">Database checked by the readiness endpoint.</param>
     public static WebApplicationBuilder AddServiceDefaults(
         this WebApplicationBuilder builder, string title, string serviceName, string connectionStringName)
@@ -59,7 +61,19 @@ public static class ServiceDefaults
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
-                .AddPrometheusExporter());
+                .AddPrometheusExporter())
+            .WithTracing(t =>
+            {
+                t.AddAspNetCoreInstrumentation(o => o.Filter = http => !IsOperational(http.Request.Path))
+                    .AddHttpClientInstrumentation()
+                    .AddSource(MessagingTelemetry.SourceName);
+
+                // Without somewhere to send them, the spans stay in the process and nothing fails.
+                if (!string.IsNullOrEmpty(config["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+                {
+                    t.AddOtlpExporter();
+                }
+            });
 
         builder.Services.AddHealthChecks()
             .AddSqlServer(Required(config, $"ConnectionStrings:{connectionStringName}"), name: "sqlserver", tags: [ReadyTag]);
@@ -101,6 +115,10 @@ public static class ServiceDefaults
 
         return app;
     }
+
+    // Called every few seconds by probes and by Prometheus.
+    private static bool IsOperational(PathString path) =>
+        path.StartsWithSegments("/health") || path.StartsWithSegments("/metrics");
 
     private static void AddEntraSignIn(IServiceCollection services, IConfiguration config)
     {

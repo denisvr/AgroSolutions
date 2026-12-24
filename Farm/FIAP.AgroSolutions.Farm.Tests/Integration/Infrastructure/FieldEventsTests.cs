@@ -4,6 +4,7 @@ using FIAP.AgroSolutions.Farm.Infrastructure.Repositories;
 using FIAP.AgroSolutions.Farm.Tests.TestCommon.Db;
 using FIAP.AgroSolutions.Messaging.Fields;
 using FluentAssertions;
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Farm.Tests.Integration.Infrastructure;
@@ -70,6 +71,18 @@ public sealed class FieldEventsTests : IAsyncDisposable
 
         (await Events()).Where(e => e.Deleted).Select(e => e.FieldId).Should().BeEquivalentTo([first.Id, second.Id]);
         ctx.Fields.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_event_keeps_the_trace_of_the_change()
+    {
+        var farm = await CreateFarm();
+        using var request = new Activity("request").Start();
+
+        await CreateField(farm);
+
+        using var ctx = FarmDbContextFactory.Create(_db.Connection);
+        ctx.OutboxMessages.Should().ContainSingle().Which.TraceParent.Should().Be(request.Id);
     }
 
     private async Task<Domain.Entities.Farm> CreateFarm()

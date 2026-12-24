@@ -2,6 +2,7 @@
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
+using System.Diagnostics;
 
 namespace FIAP.AgroSolutions.Alerts.Application.Services;
 
@@ -55,6 +56,9 @@ public class AlertEngineService
             ReceivedAtUtc = receivedAtUtc
         }, ct);
 
+        // O que foi decidido nesta tentativa; só vai para o trace depois de salvo.
+        var decisions = new List<Decision>();
+
         var state = await _states.GetAsync(evt.FieldId, ct)
             ?? new FieldState { FieldId = evt.FieldId };
 
@@ -85,15 +89,17 @@ public class AlertEngineService
 
             foreach (var rule in rules)
             {
-                await ApplyRuleAsync(rule, state, evt, measuredAtUtc, crop, ct);
+                await ApplyRuleAsync(rule, state, evt, measuredAtUtc, crop, decisions, ct);
             }
         }
 
         await _states.UpsertAsync(state, ct);
         await _uow.SaveChangesAsync(ct);
+
+        decisions.ForEach(d => Trace(d, evt.FieldId));
     }
 
-    private async Task ApplyRuleAsync(AlertRule rule, FieldState state, SensorReadingReceivedEvent evt, DateTime measuredAtUtc, string? crop, CancellationToken ct)
+    private async Task ApplyRuleAsync(AlertRule rule, FieldState state, SensorReadingReceivedEvent evt, DateTime measuredAtUtc, string? crop, List<Decision> decisions, CancellationToken ct)
     {
         var ruleState = GetOrCreateRuleState(state, rule.RuleKey);
         ruleState.UpdatedAtUtc = measuredAtUtc;
@@ -135,13 +141,15 @@ public class AlertEngineService
 
         if (met == true)
         {
-            await FireAsync(rule, ruleState, state.FieldId, measuredAtUtc, () => RenderMessage(rule, limit, crop, evt, measuredAtUtc, value), ct);
+            await FireAsync(rule, ruleState, state.FieldId, measuredAtUtc, () => RenderMessage(rule, limit, crop, evt, measuredAtUtc, value), decisions, ct);
         }
         else if (met == false)
         {
-            await CloseAsync(rule, ruleState, state.FieldId, measuredAtUtc, ct);
+            await CloseAsync(rule, ruleState, state.FieldId, measuredAtUtc, decisions, ct);
         }
     }
+
+    private sealed record Decision(string Name, string RuleKey);
 
     /// <summary>A condição precisa se manter pela duração da regra, sem falhas nos dados.</summary>
     private static bool? EvaluateDuration(AlertRule rule, decimal limit, RuleState ruleState, DateTime? continuousSinceUtc, SensorReadingReceivedEvent evt, DateTime measuredAtUtc)
@@ -202,7 +210,7 @@ public class AlertEngineService
     }
 
     /// <summary>Abre o alerta da regra, se ela não tiver um aberto.</summary>
-    private async Task FireAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, Func<string> message, CancellationToken ct)
+    private async Task FireAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, Func<string> message, List<Decision> decisions, CancellationToken ct)
     {
         ruleState.LastMetAtUtc = measuredAtUtc;
 
@@ -231,13 +239,14 @@ public class AlertEngineService
 
         ruleState.AlertActive = true;
         ruleState.LastTriggeredAtUtc = measuredAtUtc;
+        decisions.Add(new("alert opened", rule.RuleKey));
     }
 
     /// <summary>
     /// Fecha o alerta quando a condição acaba. Regras com cooldown (eventos de chuva)
     /// só fecham depois que esse tempo passa desde a última vez em que valeram.
     /// </summary>
-    private async Task CloseAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, CancellationToken ct)
+    private async Task CloseAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, List<Decision> decisions, CancellationToken ct)
     {
         if (!ruleState.AlertActive || measuredAtUtc - ruleState.LastMetAtUtc < TimeSpan.FromMinutes(rule.CooldownMinutes ?? 0))
         {
@@ -250,8 +259,17 @@ public class AlertEngineService
         if (alert is not null)
         {
             alert.ResolvedAtUtc = measuredAtUtc;
+            decisions.Add(new("alert closed", rule.RuleKey));
         }
     }
+
+    /// <summary>Marca no trace da leitura o que o motor decidiu.</summary>
+    private static void Trace(Decision decision, Guid fieldId) =>
+        Activity.Current?.AddEvent(new ActivityEvent(decision.Name, tags: new ActivityTagsCollection
+        {
+            ["alert.rule_key"] = decision.RuleKey,
+            ["field.id"] = fieldId.ToString()
+        }));
 
     /// <summary>
     /// Cria ou reaproveita a "memória" da regra para esse talhão.

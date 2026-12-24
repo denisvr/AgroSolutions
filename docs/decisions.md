@@ -98,3 +98,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** the front end declared the API types by hand, so a change in an API showed up only when a page broke. The dashboard also computed a risk score whose weights had no source and could contradict the rule engine.
 - **Decision:** a test in each API compares its OpenAPI document with a committed copy, and `openapi-typescript` generates the types from the copies. The field page shows what the rules decided and no score of its own.
 - **Consequence:** changing an API means updating two generated files, and CI fails otherwise. Only the types are generated; the URLs and query parameters are still written by hand.
+
+## 16. Trace a reading through the outbox and the queue
+
+- **Context:** metrics showed each API, but not what happened to one reading. The outbox publishes from a background worker, so the trace of the request would end at the database.
+- **Decision:** store the `traceparent` with the outbox message, send it as a header, and create the publish and process spans with a small `ActivitySource` in the messaging library, which the RabbitMQ client in use does not provide. Export with OTLP only when an endpoint is configured. Jaeger and Prometheus are an optional Compose profile.
+- **Consequence:** one trace goes from the request to the alert, at the cost of a column in two databases. A simulation puts all its readings in one large trace. Database calls have no spans.

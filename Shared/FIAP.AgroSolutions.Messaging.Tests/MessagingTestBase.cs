@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 
@@ -118,6 +120,7 @@ public abstract class MessagingTestBase(Broker broker) : IAsyncLifetime
     {
         private readonly List<string> _processed = [];
         public Dictionary<string, int> Failures { get; } = [];
+        public ConcurrentDictionary<string, ActivityTraceId?> Traces { get; } = new();
         public string[] Processed { get { lock (_processed) { return [.. _processed]; } } }
 
         public Task HandleAsync(Message message, CancellationToken ct)
@@ -128,6 +131,7 @@ public abstract class MessagingTestBase(Broker broker) : IAsyncLifetime
                 throw new InvalidOperationException($"{message.Name} failed");
             }
 
+            Traces[message.Name] = Activity.Current?.TraceId;
             lock (_processed) { _processed.Add(message.Name); }
             return Task.CompletedTask;
         }
