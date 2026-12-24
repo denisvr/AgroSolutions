@@ -18,6 +18,9 @@ public class SensorSimulatorServiceTests
             return Task.CompletedTask;
         }
 
+        public Task<SensorReading?> FindSameAsync(SensorReading reading, CancellationToken ct)
+            => Task.FromResult<SensorReading?>(null);
+
         public Task<List<SensorReading>> GetByFieldAsync(Guid fieldId, DateTime? fromUtc, DateTime? toUtc, int take, CancellationToken ct)
             => Task.FromResult(new List<SensorReading>());
 
@@ -32,6 +35,10 @@ public class SensorSimulatorServiceTests
     private sealed class NoopUow : IUnitOfWork
     {
         public Task<int> SaveChangesAsync(CancellationToken ct) => Task.FromResult(1);
+
+        public void DiscardChanges()
+        {
+        }
     }
 
     private sealed class StubWeather : IWeatherHistoryClient

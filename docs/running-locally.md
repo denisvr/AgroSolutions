@@ -82,6 +82,8 @@ curl -H "X-Sensor-Key: $KEY" -H 'Content-Type: application/json' http://localhos
   -d "{\"fieldId\":\"$FIELD\",\"soilMoisturePercent\":22.5,\"temperatureC\":31,\"rainMm\":0,\"measuredAtUtc\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
 ```
 
+Sending the same reading again (same field, `measuredAtUtc` and values) answers 200 with the stored one instead of 201, and saves nothing. So two sensors of one field that measure exactly the same values at the same instant count as one reading.
+
 The key is shown only in the answer that creates it. Creating another one replaces it, and `DELETE` on the same address removes it.
 
 ## Dead letters

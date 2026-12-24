@@ -31,20 +31,29 @@ public class ReadingService
     ///
     /// Fluxo mental simples:
     /// "Chegou uma leitura -> salva -> escreve evento -> commit"
+    ///
+    /// Uma repetida (mesmo talhão, instante e valores) é um reenvio do sensor que não ouviu a resposta:
+    /// devolve a gravada, sem salvar nem publicar. Os sensores de um talhão dividem a chave, então
+    /// valores diferentes no mesmo instante são leituras diferentes.
     /// </summary>
-    public async Task<ReadingResponse> CreateAsync(CreateReadingRequest req, CancellationToken ct)
+    public async Task<ReadingResult> CreateAsync(CreateReadingRequest req, CancellationToken ct)
     {
         // MeasuredAtUtc = quando o sensor mediu.
         // ReceivedAtUtc = quando nosso sistema recebeu (agora).
         var reading = new SensorReading
         {
             FieldId = req.FieldId,
-            SoilMoisturePercent = req.SoilMoisturePercent,
-            TemperatureC = req.TemperatureC,
-            RainMm = req.RainMm,
+            SoilMoisturePercent = Round(req.SoilMoisturePercent),
+            TemperatureC = Round(req.TemperatureC),
+            RainMm = Round(req.RainMm),
             MeasuredAtUtc = req.MeasuredAtUtc.ToUtc(),
             ReceivedAtUtc = DateTime.UtcNow
         };
+
+        if (await _readings.FindSameAsync(reading, ct) is { } existing)
+        {
+            return new ReadingResult(ToResponse(existing), Repeated: true);
+        }
 
         // 1) Persistimos a leitura no banco do SensorIngestion
         await _readings.AddAsync(reading, ct);
@@ -72,17 +81,23 @@ public class ReadingService
         );
 
         // 4) Commit único: leitura + outbox no mesmo "SaveChanges"
-        await _uow.SaveChangesAsync(ct);
+        try
+        {
+            await _uow.SaveChangesAsync(ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // Dois envios ao mesmo tempo: o índice único recusa o segundo, que responde como repetido.
+            _uow.DiscardChanges();
+            if (await _readings.FindSameAsync(reading, ct) is not { } saved)
+            {
+                throw;
+            }
 
-        return new ReadingResponse(
-            reading.Id,
-            reading.FieldId,
-            reading.SoilMoisturePercent,
-            reading.TemperatureC,
-            reading.RainMm,
-            reading.MeasuredAtUtc,
-            reading.ReceivedAtUtc
-        );
+            return new ReadingResult(ToResponse(saved), Repeated: true);
+        }
+
+        return new ReadingResult(ToResponse(reading), Repeated: false);
     }
 
     /// <summary>
@@ -124,15 +139,13 @@ public class ReadingService
 
         return list
             .OrderByDescending(x => x.MeasuredAtUtc)
-            .Select(x => new ReadingResponse(
-                x.Id,
-                x.FieldId,
-                x.SoilMoisturePercent,
-                x.TemperatureC,
-                x.RainMm,
-                x.MeasuredAtUtc,
-                x.ReceivedAtUtc
-            ))
+            .Select(ToResponse)
             .ToList();
     }
+
+    // As colunas guardam duas casas: o evento, o banco e a comparação usam o mesmo número.
+    private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private static ReadingResponse ToResponse(SensorReading x) => new(
+        x.Id, x.FieldId, x.SoilMoisturePercent, x.TemperatureC, x.RainMm, x.MeasuredAtUtc, x.ReceivedAtUtc);
 }

@@ -394,7 +394,7 @@ public class AlertLifecycleTests
         await using var ctx = field.Context();
         await RulesSeeder.SeedAsync(ctx);
 
-        ctx.AlertRules.Count().Should().Be(8);
+        ctx.AlertRules.Count().Should().Be(9);
         var updated = ctx.AlertRules.Single(r => r.RuleKey == "HeavyRainV1");
         updated.MessageTemplate.Should().StartWith("Choveu");
         updated.ThresholdValue.Should().Be(15m);

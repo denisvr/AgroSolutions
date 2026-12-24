@@ -39,5 +39,13 @@ public enum RuleKind
     /// Exemplo: alta umidade combinada com temperatura favorável,
     /// indicando risco de doença.
     /// </summary>
-    DualMetricDuration = 4
+    DualMetricDuration = 4,
+
+    /// <summary>
+    /// A regra observa a falta de leituras: dispara quando um talhão que já enviou dados
+    /// passa do limite de horas sem enviar nada. É a única avaliada pelo relógio do servidor.
+    ///
+    /// Exemplo: sensor sem leituras há 24 horas.
+    /// </summary>
+    Silence = 5
 }

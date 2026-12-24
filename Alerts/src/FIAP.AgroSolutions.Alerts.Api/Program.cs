@@ -2,6 +2,7 @@ using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Application.Services;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Consumers;
+using FIAP.AgroSolutions.Alerts.Infrastructure.Monitoring;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Queries;
@@ -36,6 +37,9 @@ builder.Services.AddScoped<AlertEngineService>();
 builder.Services.AddScoped<AlertsQueryService>();
 builder.Services.AddScoped<SensorsQueryService>();
 builder.Services.AddScoped<RuleEngineQueryService>();
+builder.Services.AddScoped<SilentSensorService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHostedService<SilentSensorMonitor>();
 
 builder.Services.AddMessaging(builder.Configuration);
 builder.Services.AddQueueConsumer<SensorReadingReceivedEvent, SensorReadingHandler>(Topology.SensorReadings);

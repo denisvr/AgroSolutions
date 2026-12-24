@@ -54,6 +54,13 @@ public class AlertRepository : IAlertRepository
             .FirstOrDefaultAsync(a => a.FieldId == fieldId && a.RuleKey == ruleKey && a.ResolvedAtUtc == null, ct);
     }
 
+    public Task<List<Alert>> GetByRuleAsync(string ruleKey, IReadOnlyCollection<Guid> fieldIds, CancellationToken ct)
+    {
+        return _db.Alerts
+            .Where(a => a.RuleKey == ruleKey && (a.ResolvedAtUtc == null || fieldIds.Contains(a.FieldId)))
+            .ToListAsync(ct);
+    }
+
     public async Task<int> ResolveAsync(Guid alertId, DateTime resolvedAtUtc, CancellationToken ct)
     {
         resolvedAtUtc = EnsureUtc(resolvedAtUtc);

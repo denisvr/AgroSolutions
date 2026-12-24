@@ -44,6 +44,8 @@ export function alertText({ type, message, values }: Alert): string {
             percent(measured),
             degrees(secondary),
           );
+    case 'SensorStale':
+      return text.silent(number(limit));
     default:
       return message;
   }

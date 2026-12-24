@@ -99,6 +99,17 @@ public class RuleEngineQueryService
             ));
         }
 
+        // A regra de falta de leituras não tem RuleState: o que vale é haver alerta deste silêncio.
+        if (rules.FirstOrDefault(r => r.Kind == RuleKind.Silence) is { } silence && state.LastReadingAtUtc is { } last)
+        {
+            var since = last.AddHours((double)silence.ThresholdValue);
+            var active = (await _alerts.GetByFieldAsync(fieldId, ct))
+                .Any(a => a.RuleKey == silence.RuleKey && a.TriggeredAtUtc >= since);
+
+            result.Add(new RuleStateResponse(silence.RuleKey, silence.Name, active, null, null,
+                state.UpdatedAtUtc, null, null, false));
+        }
+
         return result;
     }
 

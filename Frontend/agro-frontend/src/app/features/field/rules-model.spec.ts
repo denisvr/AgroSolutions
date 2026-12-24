@@ -67,6 +67,25 @@ describe('rules model', () => {
     expect([watched.status, watched.text]).toEqual(['nodata', 'Sem dados suficientes']);
   });
 
+  it('reads the silence rule from its state and open alert, like the others', () => {
+    const stale = rule('stale', {
+      type: 'SensorStale',
+      operator: 'GreaterOrEqual',
+      durationMinutes: null,
+    });
+    const status = (states: RuleState[], open: { type: string; severity: string }[]) =>
+      watchRules([stale], states, open)[0].status;
+
+    expect(status([state('stale')], [])).toBe('unmet');
+    expect(status([state('stale', { alertActive: true })], [])).toBe('resolved');
+    expect(
+      status(
+        [state('stale', { alertActive: true })],
+        [{ type: 'SensorStale', severity: 'Warning' }],
+      ),
+    ).toBe('open');
+  });
+
   it('matches the open alert by type and severity', () => {
     const other = [{ type: 'Waterlogging', severity: 'Critical' }];
 

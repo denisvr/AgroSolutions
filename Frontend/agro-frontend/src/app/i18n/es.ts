@@ -122,6 +122,7 @@ export const es: Messages = {
       `Cayeron ${value} en ${days} días, menos que el mínimo de ${limit}.`,
     disease: (limit, min, max, hours, value, second) =>
       `Humedad del suelo de ${limit} o más y temperatura de ${min} a ${max} durante ${hours} h, con riesgo de enfermedad. Medición que abrió la alerta: ${value} y ${second}.`,
+    silent: (hours) => `El sensor no envía lecturas desde hace ${hours} h o más.`,
   },
   rules: {
     metrics: {
@@ -145,6 +146,7 @@ export const es: Messages = {
       `${subject} ${condition} con ${second} entre ${min} y ${max} durante ${time}`,
     single: (subject, condition) => `${subject} ${condition} en una sola lectura`,
     rainSum: (condition, time) => `Lluvia acumulada ${condition} en ${time}`,
+    silence: (time) => `Ninguna lectura recibida durante ${time}`,
     reached: {
       LessThan: (v) => `llega a ${v} o más`,
       LessOrEqual: (v) => `pasa de ${v}`,
@@ -154,6 +156,7 @@ export const es: Messages = {
     closes: (name, reached) => `Se cierra cuando ${name} ${reached}`,
     orLeaves: (sentence, name, min, max) =>
       `${sentence} o ${name} sale del rango de ${min} a ${max}`,
+    closesOnReading: 'Se cierra cuando el sensor vuelve a enviar lecturas.',
     closesAtMargin: (points) =>
       `Se cierra cuando la humedad llega a ${points} puntos por encima del límite.`,
     closesAtCropLimit: 'Se cierra cuando la humedad vuelve al límite del cultivo.',
@@ -373,7 +376,7 @@ export const es: Messages = {
   rulesPage: {
     title: 'Reglas de alerta',
     intro:
-      'Con cada lectura de un sensor, el sistema revisa las reglas de abajo. Cuando se cumple la condición de una, abre una alerta en el lote; cuando la condición termina, cierra la alerta. El tiempo que cuenta es el de la medición. Sin lecturas nuevas, nada se abre ni se cierra.',
+      'Con cada lectura de un sensor, el sistema revisa las reglas de abajo. Cuando se cumple la condición de una, abre una alerta en el lote; cuando la condición termina, cierra la alerta. El tiempo que cuenta es el de la medición. Sin lecturas nuevas, solo se abre la alerta de sensor sin lecturas.',
     loadFailed: 'No se pudieron cargar las reglas.',
     details: 'Detalles técnicos',
     key: 'Clave',

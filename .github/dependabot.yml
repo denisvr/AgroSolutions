@@ -1,0 +1,22 @@
+# Monthly and grouped: one pull request per ecosystem for the small updates.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directories: ["/Farm/**", "/SensorIngestion/**", "/Alerts/**", "/Shared/**"]
+    schedule: { interval: monthly }
+    groups:
+      dotnet: { update-types: [minor, patch] }
+
+  - package-ecosystem: npm
+    directory: /Frontend/agro-frontend
+    schedule: { interval: monthly }
+    groups:
+      frontend: { update-types: [minor, patch] }
+
+  - package-ecosystem: docker
+    directories: ["/Farm/**", "/SensorIngestion/**", "/Alerts/**", "/Frontend/agro-frontend", "/Observability/Prometheus"]
+    schedule: { interval: monthly }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

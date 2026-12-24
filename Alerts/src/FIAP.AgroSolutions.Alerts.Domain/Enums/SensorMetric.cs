@@ -19,5 +19,10 @@ public enum SensorMetric
     /// <summary>
     /// Quantidade de chuva medida em milímetros.
     /// </summary>
-    RainMm = 3
+    RainMm = 3,
+
+    /// <summary>
+    /// Horas desde que a última leitura do talhão foi recebida.
+    /// </summary>
+    HoursSinceLastReading = 4
 }

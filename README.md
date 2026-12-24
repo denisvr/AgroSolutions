@@ -11,11 +11,18 @@
 ![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-metrics%20%2B%20traces-E6522C?logo=opentelemetry&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4)
 
-[Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [Azure](docs/azure.md) · [Hybrid cloud](docs/hybrid.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
+[Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [Azure](docs/azure.md) · [Hybrid cloud](docs/hybrid.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Performance](docs/performance.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
 
 </div>
 
 ![Dashboard of one field: farm, field and period selectors, the simulation, the state and its reason, five cards with numbers and three charts](docs/images/app-dashboard.png)
+
+<details>
+<summary><b>See it work, in 18 seconds:</b> a storm is simulated, the engine opens the alerts, and the map shows them</summary>
+
+![Animation: a field in normal state, the simulation of heavy rain, the field turning critical, the list of alerts, the map and the rules](docs/images/demo.gif)
+
+</details>
 
 <div align="center"><sub>Version 2.0 running locally with simulated readings. The engine raised the alerts.</sub></div>
 
@@ -31,11 +38,12 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 |---|---|
 | **Backend** | 3 independent .NET 10 microservices, each with its own database |
 | **Messaging** | RabbitMQ with a transactional outbox |
-| **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
+| **Alerting** | Hybrid rule engine: 5 evaluation strategies in code, 9 rules configured in the database |
 | **Front end** | Angular 21: a dashboard per field, opening on the one that needs attention, with numbers, charts, forecast, readings and simulation; a map of all the fields, alerts, farms with a map to pick locations, and the rules in plain words. In Portuguese, English, Spanish and French |
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
 | **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
 | **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
+| **Performance** | [Measured](docs/performance.md) at 100 readings per second on one computer: 95% answered within 13 ms, and 95% of alerts visible within 3.9 s of the reading |
 | **Observability** | OpenTelemetry: traces in Jaeger, from a reading to its alert, and metrics in Prometheus. Version 1 had Grafana dashboards |
 
 ## Architecture
@@ -74,6 +82,7 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 | **Access** | A signed-in user could reach the fields of others | Each user reaches only their own fields; tests prove it for each API |
 | **Sensors** | Sent readings with the token of a farmer | Have a key of their own, valid for one field |
 | **Messages** | A failure could lose one | Confirmed, retried, kept in a dead-letter queue that raises an alert, and sent back with a command |
+| **Silent sensor** | The check was turned off | An alert after 24 hours without readings |
 | **Drought rule** | One limit for every crop | A limit per crop, from FAO-56 |
 | **Alerts** | Stayed open until someone resolved them | Also close by themselves, once the value is safely back |
 | **Front end** | A dashboard of numbers and a page per kind of data | A dashboard that opens on the field that needs attention and says why, a map of every field, and each rule in plain words |
@@ -89,6 +98,19 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 | Tests, C# and front end | 1,101 | 7,550 |
 
 <div align="center"><sub>Same filter for both. The front end of version 2.0 includes 1,823 lines of texts in four languages. Not counted: EF Core migrations and, in version 2.0, 1,623 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
+
+## What I got wrong, and what I would do today
+
+Going back to a finished project shows what the deadline hid.
+
+| What I did | What it cost | What I do now |
+|---|---|---|
+| Split an MVP into four services, because the brief asked for microservices | Four databases, six pipelines and copies of the same startup code, for one small team | For a real MVP I would consider a [modular monolith](docs/decisions.md#1-split-the-system-into-four-services) first. Version 2.0 removed the service that nothing needed |
+| Marked an event as sent without waiting for the broker | After a failure at the wrong moment, the rules never saw that reading, and nothing said so | Broker confirms, retries and a dead-letter queue, with tests that [stop a real RabbitMQ](Shared/FIAP.AgroSolutions.Messaging.Tests/BrokerOutageTests.cs) |
+| Checked that the user was signed in, not that the field was theirs | Any user could reach the data of another | An owner check on every endpoint, and a test that fails when a new endpoint is left out |
+| Wrote pipelines for staging and production that were never enabled | Configuration to maintain that proved nothing | Only what runs is in the repository |
+| Showed a risk score with weights I had made up | It could contradict the rule engine | One source of decisions: the [rules](docs/alert-engine.md), each with its limit and reason in plain sight |
+| Turned off the check for silent sensors, because its alerts never closed | A dead sensor looked like a quiet field | An alert after 24 hours of silence, which [closes when the readings return](docs/alert-engine.md#silent-sensor) |
 
 ## Version 1: built within real limits
 
@@ -210,6 +232,8 @@ One end-to-end test drives the running system in a browser, from a simulated dro
 The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**, except for a database password that was removed. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The code comments are in Portuguese.
 
 Not verified yet in version 2.0: the English, Spanish and French texts by a native speaker, sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
+
+What to expect about security is in [SECURITY.md](SECURITY.md).
 
 The main gap is reproducibility: there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
 

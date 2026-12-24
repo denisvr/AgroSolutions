@@ -16,6 +16,14 @@ public class ReadingRepository : IReadingRepository
         await _db.SensorReadings.AddAsync(reading, ct);
     }
 
+    public Task<SensorReading?> FindSameAsync(SensorReading reading, CancellationToken ct) =>
+        _db.SensorReadings.AsNoTracking().FirstOrDefaultAsync(x =>
+            x.FieldId == reading.FieldId
+            && x.MeasuredAtUtc == reading.MeasuredAtUtc
+            && x.SoilMoisturePercent == reading.SoilMoisturePercent
+            && x.TemperatureC == reading.TemperatureC
+            && x.RainMm == reading.RainMm, ct);
+
     public async Task<List<SensorReading>> GetByFieldAsync(Guid fieldId, DateTime? fromUtc, DateTime? toUtc, int take, CancellationToken ct)
     {
         var q = _db.SensorReadings.AsNoTracking().Where(x => x.FieldId == fieldId);
