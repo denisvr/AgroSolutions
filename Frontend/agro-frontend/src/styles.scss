@@ -202,6 +202,12 @@ textarea.p-inputtextarea::placeholder {
   color: var(--text-muted);
 }
 
+// Com o seletor do tema, para vencer o estilo que o PrimeNG carrega depois.
+html[data-theme] .p-paginator {
+  background: var(--surface);
+  color: var(--text);
+}
+
 .p-tag {
   border-radius: 999px;
   font-weight: 700;

@@ -58,7 +58,6 @@ export class MapPage {
 
   protected load() {
     this.loading.set(true);
-    this.failed.set(false);
 
     forkJoin({
       farms: this.farmApi.getAllWithFields(),
@@ -69,7 +68,10 @@ export class MapPage {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (result) => this.data.set({ ...result, loadedAt: new Date() }),
+        next: (result) => {
+          this.data.set({ ...result, loadedAt: new Date() });
+          this.failed.set(false);
+        },
         error: () => this.failed.set(true),
       });
   }

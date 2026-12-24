@@ -15,9 +15,9 @@
 
 </div>
 
-![Dashboard of a soybean field showing an attention status, a risk score of 52, 30 days of soil moisture, temperature and rain charts, two active alerts and the weather forecast](docs/images/app-dashboard.png)
+![Field page of a soybean field: attention state, one drought alert, and 30 days of soil moisture against the crop limit](docs/images/app-field.png)
 
-<div align="center"><sub>Version 1, live in February 2026: its dashboard, which version 2.0 replaced with a page per field, showing 30 days of real weather data for Petrolina, Brazil. The engine raised drought and heat stress alerts.</sub></div>
+<div align="center"><sub>Version 2.0 running locally: 30 days of real weather data for Sorriso, Brazil, and the drought alert that the engine raised.</sub></div>
 
 ## The challenge
 
@@ -170,7 +170,9 @@ dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
 cd Frontend/agro-frontend && npm ci && npm test -- --watch=false
 ```
 
-[GitHub Actions](.github/workflows/ci.yml) is set up to build and test every service and the front end on each pull request, and to start the whole system with Docker Compose for a short smoke check.
+One end-to-end test drives the running system in a browser, from a simulated drought to the resolved alert. See [Running locally](docs/running-locally.md#end-to-end-test).
+
+[GitHub Actions](.github/workflows/ci.yml) is set up to build and test every service and the front end on each pull request, and to start the whole system with Docker Compose for a short smoke check and the end-to-end test.
 
 ## Status and what comes next
 
@@ -180,7 +182,7 @@ Looking at it now, these are the gaps I would close first:
 
 - **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
 - **Dead-letter queues** have no alert and no tool to send the messages back.
-- **Tests:** the front end only covers application startup, access tokens, the development sign-in, the map and the field page.
+- **Tests:** the front-end unit tests only cover application startup, access tokens, the development sign-in, and the map, field and alerts pages. There is a single end-to-end test.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
 
 ## About me

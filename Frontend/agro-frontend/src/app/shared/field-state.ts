@@ -1,4 +1,4 @@
-import { ActiveAlertItem, FieldStatusResponse } from '../features/alerts/api/alerts.models';
+import { FieldStatusResponse } from '../features/alerts/api/alerts.models';
 
 // Estado de um talhão, igual no mapa e na tela do talhão. Sem Angular.
 
@@ -11,6 +11,17 @@ export const STATE_INFO: Record<FieldState, { label: string; icon: string }> = {
   normal: { label: 'Normal', icon: 'pi pi-check-circle' },
   unavailable: { label: 'Estado indisponível', icon: 'pi pi-ban' },
 };
+
+const SEVERITIES: Record<string, { label: string; icon: string; state: string }> = {
+  Critical: { label: 'Crítico', icon: 'pi pi-exclamation-circle', state: 'critical' },
+  Warning: { label: 'Atenção', icon: 'pi pi-exclamation-triangle', state: 'warning' },
+  Info: { label: 'Informativo', icon: 'pi pi-info-circle', state: 'nodata' },
+};
+
+/** Texto, ícone e cor da severidade de um alerta. */
+export function severityOf(severity: string) {
+  return SEVERITIES[severity] ?? SEVERITIES['Info'];
+}
 
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
 
@@ -29,8 +40,8 @@ export function stateOf(status: FieldStatusResponse | undefined, now: Date): Fie
   return !last || now.getTime() - Date.parse(last) > STALE_AFTER_MS ? 'noData' : 'normal';
 }
 
-export function bySeverity(alerts: ActiveAlertItem[]): ActiveAlertItem[] {
-  const weight = (a: ActiveAlertItem) => (a.severity === 'Critical' ? 0 : 1);
+export function bySeverity<T extends { severity: string }>(alerts: T[]): T[] {
+  const weight = (a: T) => (a.severity === 'Critical' ? 0 : 1);
   // A ordenação é estável: entre iguais, continua o mais recente primeiro.
   return [...alerts].sort((a, b) => weight(a) - weight(b));
 }

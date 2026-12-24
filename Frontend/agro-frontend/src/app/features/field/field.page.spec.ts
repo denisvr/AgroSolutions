@@ -244,6 +244,18 @@ describe('FieldPage', () => {
     expect(text()).toContain('Não foi possível carregar as leituras');
     expect(text()).not.toContain('Nenhuma leitura neste período');
     expect(text()).not.toContain('Nenhum alerta ativo');
+
+    // Nem enquanto a nova tentativa não responde.
+    button('Atualizar').click();
+    render();
+    expect(text()).not.toContain('Nenhuma leitura neste período');
+    expect(text()).not.toContain('Nenhum alerta ativo');
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(status({ activeAlerts: [] }));
+    get(SERIES('soy')).flush({ points: [] });
+    get(WEATHER('soy')).flush(forecast());
+    render();
+    expect(text()).toContain('Nenhum alerta ativo');
   });
 
   it('links to the alerts of this field', async () => {

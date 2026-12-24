@@ -19,7 +19,8 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptorsFromDi()),
     provideAnimations(),
     providePrimeNG({
-      theme: { preset: Aura }
+      // O tema segue o botão do app (ThemeService), não o do sistema operacional.
+      theme: { preset: Aura, options: { darkModeSelector: '[data-theme="dark"]' } }
     }),
     ...authProviders
   ]

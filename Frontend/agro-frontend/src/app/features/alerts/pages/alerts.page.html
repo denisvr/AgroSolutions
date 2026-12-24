@@ -1,152 +1,159 @@
-<p-toast></p-toast>
+<div class="page">
+  @if (unknown()) {
+    <header class="header">
+      <h1>Talhão não encontrado</h1>
+    </header>
+    <p class="empty">
+      Este talhão não existe ou não é seu. <a routerLink="/map">Voltar para o mapa</a>.
+    </p>
+  } @else {
+    <header class="header">
+      <div>
+        <h1>Alertas</h1>
+        @if (current(); as c) {
+          <p class="subtitle">
+            <a [routerLink]="['/fields', fieldId()]">{{ c.field }}</a> · {{ c.farm }}
+          </p>
+        }
+      </div>
 
-<p-toolbar class="top">
-    <div class="p-toolbar-group-start">
-        <div class="title">Alerts</div>
-        <div class="subtitle muted">Auditoria completa (ativos + resolvidos)</div>
-    </div>
+      <div class="controls">
+        @if (farms.data(); as list) {
+          <label class="picker">
+            <span class="secondary">Talhão</span>
+            <select #picker (change)="selectField(picker.value)">
+              <option value="" [selected]="!fieldId()">Todos os talhões</option>
+              @for (farm of list; track farm.id) {
+                <optgroup [label]="farm.name">
+                  @for (field of farm.fields; track field.id) {
+                    <option [value]="field.id" [selected]="field.id === fieldId()">
+                      {{ field.name }}
+                    </option>
+                  }
+                </optgroup>
+              }
+            </select>
+          </label>
+        }
 
-    <div class="p-toolbar-group-end">
-        <button pButton class="p-button-text" icon="pi pi-check" label="Resolver todos" (click)="resolveAll()"
-            [disabled]="!selectedField()"></button>
-    </div>
-</p-toolbar>
+        @if (fieldId()) {
+          <div class="segmented" role="group" aria-label="Situação">
+            @for (option of filters; track option.value) {
+              <button
+                type="button"
+                class="button"
+                [attr.aria-pressed]="filter() === option.value"
+                (click)="selectFilter(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        }
 
-<div class="grid">
-    <p-card class="kpi">
-        <div class="kpi-title muted">Total (filtros)</div>
-        <div class="kpi-value">{{ kpiTotal() }}</div>
-    </p-card>
+        <button type="button" class="button refresh-button" (click)="refresh()">
+          <i
+            class="pi pi-refresh"
+            [class.pi-spin]="list.loading()"
+            aria-hidden="true"
+          ></i>
+          Atualizar
+        </button>
+      </div>
+    </header>
 
-    <p-card class="kpi">
-        <div class="kpi-title muted">Ativos</div>
-        <div class="kpi-value">{{ kpiActive() }}</div>
-    </p-card>
+    <p class="secondary help">
+      Resolver um alerta não muda o talhão: se a condição continuar, uma nova leitura pode abrir
+      outro, passado o intervalo da regra.
+    </p>
 
-    <p-card class="kpi">
-        <div class="kpi-title muted">Críticos (ativos)</div>
-        <div class="kpi-value">{{ kpiCriticalActive() }}</div>
-    </p-card>
+    <p class="announcement" role="status" aria-live="polite">{{ announcement() }}</p>
 
-    <p-card class="kpi">
-        <div class="kpi-title muted">Último disparo</div>
-        <div class="kpi-value">{{ kpiLastTriggered() }}</div>
-    </p-card>
+    @if (resolveError(); as message) {
+      <div class="notice resolve-error" role="alert">{{ message }}</div>
+    }
+
+    @if (farms.error(); as message) {
+      <div class="notice farms-error" role="alert">
+        <span>Não foi possível carregar as fazendas. {{ message }}</span>
+        <button type="button" class="button" (click)="loadFarms()">Tentar novamente</button>
+      </div>
+    }
+
+    <section class="panel">
+      <div class="list-header">
+        <h2 #heading tabindex="-1">{{ view().title }}</h2>
+        @if (current() && openCount()) {
+          <button
+            type="button"
+            class="button resolve-all"
+            [attr.aria-disabled]="resolvingAll()"
+            (click)="resolveAll()"
+          >
+            Resolver todos
+          </button>
+        }
+      </div>
+
+      @if (list.error(); as message) {
+        <div class="notice list-error" role="alert">
+          <span>Não foi possível carregar os alertas. {{ message }}</span>
+          <button type="button" class="button" (click)="loadList()">Tentar novamente</button>
+        </div>
+      }
+
+      @if (rows().length) {
+        <ul class="alerts">
+          @for (alert of rows(); track alert.id) {
+            @let severity = severityOf(alert.severity);
+            @let name = nameOf(alert.fieldId);
+            <li
+              [class]="'alert alert--' + severity.state"
+              [attr.data-alert]="alert.id"
+              tabindex="-1"
+            >
+              <span class="severity">
+                <i [class]="severity.icon" aria-hidden="true"></i> {{ severity.label }}
+              </span>
+              <strong>{{ typeName(alert.type) }}</strong>
+              @if (!fieldId()) {
+                <span>
+                  <a [routerLink]="['/fields', alert.fieldId]">{{ name?.field ?? 'Talhão' }}</a>
+                  @if (name) {
+                    · {{ name.farm }}
+                  }
+                </span>
+              }
+              <span class="message">{{ alert.message }}</span>
+              <span class="secondary">Desde {{ alert.triggeredAtUtc | date: 'dd/MM HH:mm' }}</span>
+              @if (alert.resolvedAtUtc) {
+                <span class="secondary">
+                  Resolvido em {{ alert.resolvedAtUtc | date: 'dd/MM HH:mm' }}
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  class="button resolve"
+                  [attr.aria-disabled]="resolving().has(alert.id) || resolvingAll()"
+                  [attr.aria-label]="
+                    'Resolver: ' + typeName(alert.type) + (name ? ', ' + name.field : '')
+                  "
+                  (click)="resolve(alert)"
+                >
+                  Resolver
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        @if (hasMore()) {
+          <button type="button" class="button more" (click)="showMore()">Mostrar mais</button>
+        }
+      } @else if (list.data() && !list.error()) {
+        <p>{{ view().empty }}</p>
+      } @else if (list.loading()) {
+        <p class="secondary">Carregando alertas...</p>
+      }
+    </section>
+  }
 </div>
-
-<p-card>
-    <div class="filters">
-        <div class="filters-grid">
-            <p-select class="ctl ctl-field" [options]="fieldOptions()" [ngModel]="selectedField()"
-                (ngModelChange)="selectedField.set($event)" optionLabel="label" placeholder="Selecione um talhão"
-                [filter]="true" filterBy="label"></p-select>
-
-            <p-select class="ctl" [options]="severityOptions" [ngModel]="severity()"
-                (ngModelChange)="severity.set($event)" optionLabel="label" optionValue="value"
-                placeholder="Severidade"></p-select>
-
-            <p-select class="ctl" [options]="statusOptions" [ngModel]="status()" (ngModelChange)="status.set($event)"
-                optionLabel="label" optionValue="value" placeholder="Status"></p-select>
-
-            <p-datepicker class="ctl" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)"
-                dateFormat="dd/mm/yy" placeholder="De" [showIcon]="true"></p-datepicker>
-
-            <p-datepicker class="ctl" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" dateFormat="dd/mm/yy"
-                placeholder="Até" [showIcon]="true"></p-datepicker>
-
-            <span class="p-input-icon-left ctl ctl-search">
-                <i class="pi pi-search"></i>
-                <input pInputText [ngModel]="search()" (ngModelChange)="search.set($event)"
-                    placeholder="Buscar (tipo, severidade, mensagem)" />
-            </span>
-
-            <button pButton class="p-button-text ctl ctl-clear" icon="pi pi-filter-slash" label="Limpar"
-                (click)="clearFilters()"></button>
-        </div>
-    </div>
-
-    <p-table [value]="filtered()" [loading]="loading()" [paginator]="true" [rows]="10"
-        [rowsPerPageOptions]="[10, 25, 50]" sortField="triggeredAtUtc" [sortOrder]="-1" responsiveLayout="scroll">
-        <ng-template pTemplate="header">
-            <tr>
-                <th pSortableColumn="type">Tipo <p-sortIcon field="type"></p-sortIcon></th>
-                <th>Severidade</th>
-                <th pSortableColumn="triggeredAtUtc">Triggered <p-sortIcon field="triggeredAtUtc"></p-sortIcon></th>
-                <th>Resolved</th>
-                <th>Mensagem</th>
-                <th style="width: 140px;">Ações</th>
-            </tr>
-        </ng-template>
-
-        <ng-template pTemplate="body" let-a>
-            <tr>
-                <td>{{ a.type }}</td>
-                <td>
-                    <p-tag [value]="a.severity" [severity]="tagSeverity(a)"></p-tag>
-                </td>
-                <td>{{ formatUtc(a.triggeredAtUtc) }}</td>
-                <td>{{ formatUtc(a.resolvedAtUtc) }}</td>
-                <td class="msg">{{ a.message }}</td>
-                <td class="actions">
-                    <button pButton class="p-button-text" icon="pi pi-eye" (click)="openDetails(a)"></button>
-                    <button pButton class="p-button-text" icon="pi pi-check" (click)="resolve(a)"
-                        [disabled]="!!a.resolvedAtUtc"></button>
-                </td>
-            </tr>
-        </ng-template>
-
-        <ng-template pTemplate="emptymessage">
-            <tr>
-                <td colspan="6" class="muted">Nenhum alerta encontrado para os filtros atuais.</td>
-            </tr>
-        </ng-template>
-    </p-table>
-</p-card>
-
-<p-dialog header="Detalhes do Alerta" [visible]="detailsOpen()" (visibleChange)="detailsOpen.set($event)" [modal]="true"
-    [style]="{ width: '720px' }" [draggable]="false" [closable]="true" [dismissableMask]="true"
-    styleClass="alert-dialog">
-    <ng-container *ngIf="selectedAlert() as a">
-        <div class="details-grid">
-            <div>
-                <div class="label muted">Type</div>
-                <div class="val">{{ a.type }}</div>
-            </div>
-
-            <div>
-                <div class="label muted">Severity</div>
-                <div class="val">{{ a.severity }}</div>
-            </div>
-
-            <div>
-                <div class="label muted">Triggered</div>
-                <div class="val">{{ formatUtc(a.triggeredAtUtc) }}</div>
-            </div>
-
-            <div>
-                <div class="label muted">Resolved</div>
-                <div class="val">{{ formatUtc(a.resolvedAtUtc) }}</div>
-            </div>
-
-            <div class="full">
-                <div class="label muted">Message</div>
-                <div class="val msg-full">{{ a.message }}</div>
-            </div>
-
-            <div class="full muted meta">
-                id: {{ a.id }} • fieldId: {{ a.fieldId }}
-            </div>
-        </div>
-
-    </ng-container>
-
-    <ng-template pTemplate="footer">
-        <div class="dialog-actions">
-            <button pButton label="Resolver" icon="pi pi-check" (click)="resolve(selectedAlert()!)"
-                [disabled]="!!selectedAlert()?.resolvedAtUtc"></button>
-
-            <button pButton class="p-button-text" label="Fechar" icon="pi pi-times"
-                (click)="detailsOpen.set(false)"></button>
-        </div>
-    </ng-template>
-</p-dialog>
