@@ -1,0 +1,73 @@
+<div class="page">
+  <header class="header">
+    <div>
+      <h1>Seus talhões</h1>
+      <p class="summary" aria-live="polite">{{ summary() }}</p>
+    </div>
+
+    @if (data(); as d) {
+      <div class="refresh">
+        <span class="secondary">Atualizado às {{ d.loadedAt | date: 'HH:mm' }}</span>
+        <button type="button" class="button" [disabled]="loading()" (click)="load()">
+          <i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
+          Atualizar
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (failed()) {
+    <div class="notice" role="alert">
+      <span>
+        Não foi possível carregar as fazendas.
+        @if (data()) {
+          Os dados abaixo são da última atualização.
+        }
+      </span>
+      <button type="button" class="button" (click)="load()">Tentar novamente</button>
+    </div>
+  }
+
+  @if (data(); as d) {
+    @if (d.statuses === null && rows().length) {
+      <div class="notice" role="alert">
+        <span>Não foi possível consultar o estado dos talhões. Ele aparece como indisponível.</span>
+        <button type="button" class="button" [disabled]="loading()" (click)="load()">
+          Tentar novamente
+        </button>
+      </div>
+    }
+
+    @if (d.farms.length === 0) {
+      <p class="empty">
+        Você ainda não tem fazendas. <a routerLink="/farm">Cadastre a primeira fazenda</a>.
+      </p>
+    } @else if (rows().length === 0) {
+      <p class="empty">
+        Suas fazendas ainda não têm talhões. <a routerLink="/farm">Cadastre um talhão</a>.
+      </p>
+    } @else {
+      <div class="content">
+        <app-field-map
+          class="map"
+          [points]="points()"
+          [selectedId]="selectedId()"
+          [focus]="focus()"
+          (fieldSelected)="selectFromMap($event)"
+        />
+        <app-field-list
+          class="side"
+          [rows]="rows()"
+          [now]="d.loadedAt"
+          [selectedId]="selectedId()"
+          [reveal]="reveal()"
+          (fieldSelected)="selectFromList($event)"
+        />
+      </div>
+    }
+  } @else if (loading()) {
+    <p class="empty" role="status">
+      <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Carregando talhões...
+    </p>
+  }
+</div>

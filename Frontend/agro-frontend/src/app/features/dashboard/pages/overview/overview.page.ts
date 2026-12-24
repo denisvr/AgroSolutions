@@ -40,6 +40,7 @@ import { ReadingResponse } from '../../../sensor/api/sensor.models';
 import { WeatherApiService } from '../../../alerts/api/weather.service';
 import { WeatherForecastResponse } from '../../../alerts/api/weather.models';
 import { TooltipModule } from 'primeng/tooltip';
+import { formatDayLabel } from './day-label';
 
 type AlertSeverity = AlertsApiSeverity; // 'Info' | 'Warning' | 'Critical'
 type SensorStatus = 'OK' | 'WARNING' | 'OFFLINE';
@@ -567,7 +568,7 @@ export class OverviewPage implements OnInit {
               precipMm: Math.round((w.current.precipitationMm ?? 0) * 10) / 10,
               code: w.current.weatherCode ?? 0,
               nextDays: (w.daily ?? []).slice(0, 5).map((d) => ({
-                label: this.formatDayLabel(d.dateUtc),
+                label: formatDayLabel(d.dateUtc),
                 tmin: Math.round((d.tempMinC ?? 0) * 10) / 10,
                 tmax: Math.round((d.tempMaxC ?? 0) * 10) / 10,
                 rain: Math.round((d.precipSumMm ?? 0) * 10) / 10,
@@ -943,12 +944,6 @@ export class OverviewPage implements OnInit {
     if ([71, 73, 75, 77, 85, 86].includes(code)) return 'pi-snowflake';
     if ([95, 96, 99].includes(code)) return 'pi-bolt';
     return 'pi-compass';
-  }
-
-  private formatDayLabel(dateIso: string): string {
-    const d = new Date(dateIso);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}`;
   }
 
   tagSeverity(sev: AlertSeverity): 'info' | 'warn' | 'danger' {

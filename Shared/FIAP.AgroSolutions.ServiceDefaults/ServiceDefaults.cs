@@ -29,7 +29,8 @@ public static class ServiceDefaults
     {
         var config = builder.Configuration;
 
-        builder.Services.AddControllers();
+        builder.Services.AddControllers()
+            .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter()));
         builder.Services.AddProblemDetails();
 
         if (config.GetValue<bool>(DevelopmentSignIn.Setting))

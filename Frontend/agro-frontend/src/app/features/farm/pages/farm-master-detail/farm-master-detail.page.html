@@ -66,7 +66,7 @@
             <td class="sub mono">
               <ng-container *ngIf="f.latitude != null && f.longitude != null; else noFarmCoords">
                 <i class="pi pi-compass"></i>
-                {{ f.latitude | number:'1.4-6' }}, {{ f.longitude | number:'1.4-6' }}
+                {{ f.latitude | number:'1.4-6' }}; {{ f.longitude | number:'1.4-6' }}
               </ng-container>
               <ng-template #noFarmCoords>—</ng-template>
             </td>
@@ -121,7 +121,7 @@
 
           <div class="farm-summary-sub" *ngIf="farm.latitude != null && farm.longitude != null">
             <i class="pi pi-compass"></i>
-            {{ farm.latitude | number:'1.4-6' }}, {{ farm.longitude | number:'1.4-6' }}
+            {{ farm.latitude | number:'1.4-6' }}; {{ farm.longitude | number:'1.4-6' }}
           </div>
         </div>
 
@@ -169,7 +169,7 @@
             <td class="sub mono">
               <ng-container *ngIf="field.latitude != null && field.longitude != null; else noFieldCoords">
                 <i class="pi pi-compass"></i>
-                {{ field.latitude | number:'1.4-6' }}, {{ field.longitude | number:'1.4-6' }}
+                {{ field.latitude | number:'1.4-6' }}; {{ field.longitude | number:'1.4-6' }}
               </ng-container>
               <ng-template #noFieldCoords>—</ng-template>
             </td>

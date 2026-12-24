@@ -1,0 +1,44 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { FieldRow, STATE_INFO, moistureText, timeAgo } from './map-model';
+
+@Component({
+  selector: 'app-field-list',
+  imports: [RouterLink],
+  templateUrl: './field-list.component.html',
+  styleUrl: './field-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FieldListComponent {
+  readonly rows = input.required<FieldRow[]>();
+  readonly now = input.required<Date>();
+  readonly selectedId = input<string | null>(null);
+  /** Um objeto novo a cada pedido para rolar a lista até o talhão. */
+  readonly reveal = input<{ fieldId: string } | null>(null);
+  readonly fieldSelected = output<string>();
+
+  protected readonly states = STATE_INFO;
+  protected readonly moisture = moistureText;
+  protected readonly timeAgo = timeAgo;
+
+  constructor() {
+    const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+    effect(() => {
+      const request = this.reveal();
+      if (!request) return;
+
+      element
+        .querySelector(`[data-field-id="${request.fieldId}"]`)
+        ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+}

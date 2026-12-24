@@ -28,6 +28,12 @@ public class IsolationTests(ApiFactory<Program, AlertsDbContext> api)
         new("GET /api/fields/{fieldId:guid}/sensor/series", "?fromUtc=2026-01-01&toUtc=2026-01-02"),
     ];
 
+    /// <summary>No field in the address: the answer holds only the fields of the signed-in user.</summary>
+    private static readonly Endpoint[] UserEndpoints =
+    [
+        new("GET /api/fields/status"),
+    ];
+
     /// <summary>The rules are the same for everyone.</summary>
     private static readonly Endpoint[] CommonEndpoints =
     [
@@ -45,7 +51,7 @@ public class IsolationTests(ApiFactory<Program, AlertsDbContext> api)
     public void Every_endpoint_is_in_these_tests()
     {
         Endpoint.DeclaredBy(api.Services).Should()
-            .BeEquivalentTo(FieldEndpoints.Concat(CommonEndpoints).Select(e => e.Name));
+            .BeEquivalentTo(FieldEndpoints.Concat(UserEndpoints).Concat(CommonEndpoints).Select(e => e.Name));
     }
 
     [Theory]
@@ -80,6 +86,43 @@ public class IsolationTests(ApiFactory<Program, AlertsDbContext> api)
             (await Call(endpoint, api.CreateClientFor(_ownerId))).Should().Be(HttpStatusCode.NotFound, $"{endpoint}");
         }
     }
+
+    [Fact]
+    public async Task User_endpoints_require_sign_in()
+    {
+        foreach (var endpoint in UserEndpoints)
+        {
+            (await Call(endpoint, api.CreateClient())).Should().Be(HttpStatusCode.Unauthorized, $"{endpoint}");
+        }
+    }
+
+    [Fact]
+    public async Task The_status_list_has_only_the_fields_of_the_user()
+    {
+        // _fieldId has an alert and no readings; the other field of the owner has nothing at all.
+        var quietFieldId = Guid.NewGuid();
+        var deletedFieldId = Guid.NewGuid();
+        var otherUserId = Guid.NewGuid();
+        var otherFieldId = Guid.NewGuid();
+        await api.AnnounceFieldAsync(quietFieldId, _ownerId);
+        await api.AnnounceFieldAsync(deletedFieldId, _ownerId);
+        await api.AnnounceFieldAsync(deletedFieldId, _ownerId, deleted: true);
+        await api.AnnounceFieldAsync(otherFieldId, otherUserId);
+
+        var mine = await Statuses(_ownerId);
+        var theirs = await Statuses(otherUserId);
+
+        mine.Select(s => s.FieldId).Should().BeEquivalentTo([_fieldId, quietFieldId]);
+        mine.Single(s => s.FieldId == _fieldId).ActiveAlerts.Should().ContainSingle().Which.Id.Should().Be(_alertId);
+        var quiet = mine.Single(s => s.FieldId == quietFieldId);
+        quiet.LastReadingAtUtc.Should().BeNull();
+        quiet.ActiveAlerts.Should().BeEmpty();
+        theirs.Should().ContainSingle().Which.Should().Match<FieldStatusResponse>(
+            s => s.FieldId == otherFieldId && s.ActiveAlerts.Count == 0);
+    }
+
+    private async Task<List<FieldStatusResponse>> Statuses(Guid userId) =>
+        (await api.CreateClientFor(userId).GetFromJsonAsync<List<FieldStatusResponse>>("/api/fields/status"))!;
 
     private async Task<HttpStatusCode> Call(Endpoint endpoint, HttpClient client) =>
         (await endpoint.CallAsync(client, ("fieldId", _fieldId), ("alertId", _alertId))).StatusCode;

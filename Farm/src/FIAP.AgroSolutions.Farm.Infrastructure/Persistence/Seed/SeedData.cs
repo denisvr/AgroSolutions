@@ -28,7 +28,7 @@ public static class SeedData
             Name = "Fazenda Santa Clara",
             LocationDescription = "Sorriso - MT (região do médio norte)",
             Latitude = -12.542000m,
-            Longitude = -55.721000m,
+            Longitude = -55.636000m,
             CreatedAtUtc = now.AddDays(-60)
         };
 
@@ -38,8 +38,8 @@ public static class SeedData
             OwnerUserId = Ana,
             Name = "Sítio Boa Esperança",
             LocationDescription = "Rio Verde - GO (entorno da BR-060)",
-            Latitude = -17.792000m,
-            Longitude = -50.919000m,
+            Latitude = -17.742000m,
+            Longitude = -50.819000m,
             CreatedAtUtc = now.AddDays(-25)
         };
 
@@ -49,7 +49,7 @@ public static class SeedData
             OwnerUserId = Bruno,
             Name = "Fazenda Horizonte",
             LocationDescription = "Rondonópolis - MT (região sul)",
-            Latitude = -16.467000m,
+            Latitude = -16.367000m,
             Longitude = -54.637000m,
             CreatedAtUtc = now.AddDays(-90)
         };
@@ -60,8 +60,8 @@ public static class SeedData
             OwnerUserId = Bruno,
             Name = "Estância Bela Vista",
             LocationDescription = "Uberaba - MG (Triângulo Mineiro)",
-            Latitude = -19.747000m,
-            Longitude = -47.938000m,
+            Latitude = -19.847000m,
+            Longitude = -48.013000m,
             CreatedAtUtc = now.AddDays(-120)
         };
 
@@ -79,6 +79,8 @@ public static class SeedData
                 Name = "Talhão 01 - Soja",
                 Crop = "Soja",
                 BoundaryDescription = "Área plana, boa retenção de umidade",
+                Latitude = -12.532000m,
+                Longitude = -55.636000m,
                 CreatedAtUtc = now.AddDays(-55)
             },
             new Field
@@ -89,6 +91,8 @@ public static class SeedData
                 Name = "Talhão 02 - Milho",
                 Crop = "Milho",
                 BoundaryDescription = "Área próxima a córrego, solo argiloso",
+                Latitude = -12.547000m,
+                Longitude = -55.645000m,
                 CreatedAtUtc = now.AddDays(-54)
             },
             new Field
@@ -99,6 +103,8 @@ public static class SeedData
                 Name = "Talhão 03 - Algodão",
                 Crop = "Algodão",
                 BoundaryDescription = "Histórico de incidência de pragas",
+                Latitude = -12.547000m,
+                Longitude = -55.627000m,
                 CreatedAtUtc = now.AddDays(-53)
             },
 
@@ -111,6 +117,8 @@ public static class SeedData
                 Name = "Talhão A - Café",
                 Crop = "Café",
                 BoundaryDescription = "Região sombreada, declive leve",
+                Latitude = -17.736000m,
+                Longitude = -50.826000m,
                 CreatedAtUtc = now.AddDays(-22)
             },
             new Field
@@ -121,6 +129,8 @@ public static class SeedData
                 Name = "Talhão B - Feijão",
                 Crop = "Feijão",
                 BoundaryDescription = "Área irrigada por aspersão",
+                Latitude = -17.748000m,
+                Longitude = -50.812000m,
                 CreatedAtUtc = now.AddDays(-21)
             },
 
@@ -133,6 +143,8 @@ public static class SeedData
                 Name = "Talhão 01 - Soja",
                 Crop = "Soja",
                 BoundaryDescription = "Solo arenoso, drenagem rápida",
+                Latitude = -16.361000m,
+                Longitude = -54.644000m,
                 CreatedAtUtc = now.AddDays(-88)
             },
             new Field
@@ -143,6 +155,8 @@ public static class SeedData
                 Name = "Talhão 02 - Milheto",
                 Crop = "Milheto",
                 BoundaryDescription = "Cobertura vegetal no período seco",
+                Latitude = -16.373000m,
+                Longitude = -54.630000m,
                 CreatedAtUtc = now.AddDays(-87)
             },
 
@@ -155,6 +169,8 @@ public static class SeedData
                 Name = "Talhão Norte - Cana",
                 Crop = "Cana-de-açúcar",
                 BoundaryDescription = "Área com leve inclinação",
+                Latitude = -19.841000m,
+                Longitude = -48.020000m,
                 CreatedAtUtc = now.AddDays(-118)
             },
             new Field
@@ -165,6 +181,8 @@ public static class SeedData
                 Name = "Talhão Sul - Pastagem",
                 Crop = "Pastagem",
                 BoundaryDescription = "Rotação com gado",
+                Latitude = -19.853000m,
+                Longitude = -48.006000m,
                 CreatedAtUtc = now.AddDays(-117)
             }
         };

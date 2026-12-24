@@ -110,7 +110,7 @@ public sealed class WeatherQueryService : IWeatherQueryService
         for (var i = 0; i < n; i++)
         {
             daily.Add(new WeatherDaily(
-                DateUtc: DateTime.SpecifyKind(res.daily.time![i], DateTimeKind.Utc),
+                DateUtc: res.daily.time![i],
                 TempMaxC: res.daily.temperature_2m_max![i],
                 TempMinC: res.daily.temperature_2m_min![i],
                 PrecipSumMm: res.daily.precipitation_sum![i],
@@ -146,7 +146,7 @@ public sealed class WeatherQueryService : IWeatherQueryService
 
     private sealed class ForecastDaily
     {
-        public DateTime[]? time { get; set; }
+        public DateOnly[]? time { get; set; }
         public double[]? temperature_2m_max { get; set; }
         public double[]? temperature_2m_min { get; set; }
         public double[]? precipitation_sum { get; set; }

@@ -1,3 +1,4 @@
+using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Testing;
@@ -73,6 +74,30 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
         var status = await _client.GetFromJsonAsync<JsonElement>($"/api/fields/{FieldId}/status");
 
         status.GetProperty("droughtLimitPercent").GetDecimal().Should().Be(30m);
+    }
+
+    [Fact]
+    public async Task Times_are_written_as_utc()
+    {
+        var fieldId = Guid.NewGuid();
+        await api.AnnounceFieldAsync(fieldId, UserId);
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AlertsDbContext>();
+            db.Alerts.Add(new Alert
+            {
+                FieldId = fieldId,
+                Message = "Dry",
+                TriggeredAtUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc),
+                ResolvedAtUtc = new DateTime(2026, 1, 3, 3, 4, 5, DateTimeKind.Utc)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var alerts = await _client.GetFromJsonAsync<JsonElement>($"/api/alerts?fieldId={fieldId}");
+
+        alerts[0].GetProperty("triggeredAtUtc").GetString().Should().Be("2026-01-02T03:04:05Z");
+        alerts[0].GetProperty("resolvedAtUtc").GetString().Should().Be("2026-01-03T03:04:05Z");
     }
 
     private async Task ShouldBeInvalid(string path, string parameter)

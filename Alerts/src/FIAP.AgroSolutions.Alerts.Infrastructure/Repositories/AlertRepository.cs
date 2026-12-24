@@ -35,6 +35,14 @@ public class AlertRepository : IAlertRepository
             .ToListAsync(ct);
     }
 
+    public Task<List<Alert>> GetActiveByFieldsAsync(IReadOnlyCollection<Guid> fieldIds, CancellationToken ct)
+    {
+        return _db.Alerts
+            .AsNoTracking()
+            .Where(a => fieldIds.Contains(a.FieldId) && a.ResolvedAtUtc == null)
+            .ToListAsync(ct);
+    }
+
     public Task<Alert?> GetByIdAsync(Guid alertId, CancellationToken ct)
     {
         return _db.Alerts.FirstOrDefaultAsync(a => a.Id == alertId, ct);

@@ -1,0 +1,64 @@
+<ul class="list" aria-label="Talhões, do que mais precisa de atenção ao que menos precisa">
+  @for (row of rows(); track row.fieldId) {
+    <li
+      class="item"
+      [class]="'item--' + row.state"
+      [class.item--selected]="row.fieldId === selectedId()"
+      [attr.data-field-id]="row.fieldId"
+    >
+      <button
+        type="button"
+        class="row"
+        [attr.aria-pressed]="row.fieldId === selectedId()"
+        (click)="fieldSelected.emit(row.fieldId)"
+      >
+        <span class="head">
+          <span class="name">{{ row.name }}</span>
+          <span class="state">
+            <i [class]="states[row.state].icon" aria-hidden="true"></i>
+            {{ states[row.state].label }}
+          </span>
+        </span>
+        <span class="secondary">{{ row.farmName }} · {{ row.crop }}</span>
+
+        @if (row.alertMessage) {
+          <span class="alert">
+            {{ row.alertMessage }}
+            @if (row.otherAlerts) {
+              <strong>+{{ row.otherAlerts }} {{ row.otherAlerts === 1 ? 'alerta' : 'alertas' }}</strong>
+            }
+          </span>
+        }
+
+        <span class="details">
+          @if (row.state !== 'unavailable') {
+            @if (moisture(row.moisture, row.droughtLimit); as text) {
+              <span><span class="secondary">Umidade</span> {{ text }}</span>
+            }
+            <span class="secondary">
+              @if (row.lastReadingAt) {
+                Última leitura {{ timeAgo(row.lastReadingAt, now()) }}
+              } @else {
+                Nenhuma leitura recebida
+              }
+            </span>
+          }
+          @if (!row.position) {
+            <span class="secondary"><i class="pi pi-map-marker" aria-hidden="true"></i> Sem localização</span>
+          }
+        </span>
+      </button>
+
+      @if (row.fieldId === selectedId()) {
+        <a
+          class="open"
+          routerLink="/dashboard"
+          [queryParams]="{ farmId: row.farmId, fieldId: row.fieldId }"
+          [attr.aria-label]="'Ver talhão ' + row.name"
+        >
+          Ver talhão <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        </a>
+      }
+    </li>
+  }
+</ul>
