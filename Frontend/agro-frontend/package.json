@@ -7,6 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "e2e": "playwright test -c e2e",
     "api:types": "openapi-typescript openapi/farm.json -o src/app/api/farm.ts && openapi-typescript openapi/sensor-ingestion.json -o src/app/api/sensor-ingestion.ts && openapi-typescript openapi/alerts.json -o src/app/api/alerts.ts",
     "api:check": "openapi-typescript openapi/farm.json -o src/app/api/farm.ts --check && openapi-typescript openapi/sensor-ingestion.json -o src/app/api/sensor-ingestion.ts --check && openapi-typescript openapi/alerts.json -o src/app/api/alerts.ts --check"
   },
@@ -37,7 +38,6 @@
     "@primeuix/themes": "^2.0.3",
     "chart.js": "^4.5.1",
     "leaflet": "^1.9.4",
-    "primeflex": "^4.0.0",
     "primeicons": "^7.0.0",
     "primeng": "^21.1.1",
     "rxjs": "~7.8.0",
@@ -47,6 +47,7 @@
     "@angular/build": "^21.1.2",
     "@angular/cli": "^21.1.2",
     "@angular/compiler-cli": "^21.1.0",
+    "@playwright/test": "^1.66.1",
     "@types/leaflet": "^1.9.23",
     "jsdom": "^27.1.0",
     "openapi-typescript": "^7.13.0",

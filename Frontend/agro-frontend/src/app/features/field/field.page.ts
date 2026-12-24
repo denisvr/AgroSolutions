@@ -22,6 +22,7 @@ import {
   numberText,
   percentText,
   positionOf,
+  severityOf,
   stateOf,
   timeAgo,
 } from '../../shared/field-state';
@@ -51,12 +52,6 @@ import { TimeChartComponent } from './time-chart.component';
 
 /** Depois de uma simulação, as leituras são processadas aos poucos. */
 const REFRESH_AFTER_MS = [1000, 3000, 6000, 10_000];
-
-const SEVERITIES: Record<string, { label: string; icon: string; state: string }> = {
-  Critical: { label: 'Crítico', icon: 'pi pi-exclamation-circle', state: 'critical' },
-  Warning: { label: 'Atenção', icon: 'pi pi-exclamation-triangle', state: 'warning' },
-  Info: { label: 'Informativo', icon: 'pi pi-info-circle', state: 'nodata' },
-};
 
 function findField(farms: FarmWithFieldsResponse[] | null, fieldId: string) {
   for (const farm of farms ?? []) {
@@ -147,7 +142,7 @@ export class FieldPage {
 
   protected readonly ranges = RANGES;
   protected readonly states = STATE_INFO;
-  protected readonly severityOf = (severity: string) => SEVERITIES[severity] ?? SEVERITIES['Info'];
+  protected readonly severityOf = severityOf;
   protected readonly number = numberText;
   protected readonly timeAgo = timeAgo;
   protected readonly dayLabel = formatDayLabel;

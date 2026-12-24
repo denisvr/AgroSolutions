@@ -135,6 +135,20 @@ describe('MapPage', () => {
     expect(page().querySelector('a[href="/farm"]')).not.toBeNull();
   });
 
+  it('does not say there are no farms after a failed refresh, nor while retrying', async () => {
+    await answer([], []);
+    page().querySelector<HTMLButtonElement>('.refresh button')!.click();
+    await answer('fail', []);
+    expect(text()).not.toContain('ainda não tem fazendas');
+
+    page().querySelector<HTMLButtonElement>('.notice button')!.click();
+    await fixture.whenStable();
+    expect(text()).not.toContain('ainda não tem fazendas');
+
+    await answer([], []);
+    expect(text()).toContain('ainda não tem fazendas');
+  });
+
   it('centres the map when a row is clicked and links to the field page', async () => {
     await answer(FARMS);
 

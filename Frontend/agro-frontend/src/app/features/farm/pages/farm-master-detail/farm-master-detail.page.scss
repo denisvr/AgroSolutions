@@ -25,9 +25,10 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1.55fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
   gap: 14px;
   align-items: start;
+  margin: -0.5rem -0.5rem 0;
 }
 
 .panel {
@@ -92,7 +93,6 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: 12px;
   opacity: 0.85;
-  white-space: nowrap;
 }
 
 .mono i.pi {
@@ -263,13 +263,30 @@
 .row2 .col {
   display: grid;
   gap: 6px;
+  padding: 0.5rem;
+}
+
+// Numa tela estreita para os dois, um fica embaixo do outro.
+@media (max-width: 1600px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// A tabela não encolhe a ponto de sobrepor as colunas: rola dentro do painel.
+:host ::ng-deep .p-datatable-table-container {
+  overflow-x: auto;
+}
+
+:host ::ng-deep .farm-table table {
+  min-width: 680px;
+}
+
+:host ::ng-deep .field-table table {
+  min-width: 920px;
 }
 
 @media (max-width: 1200px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
   .panel-left {
     min-width: unset;
   }

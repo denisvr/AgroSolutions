@@ -23,9 +23,7 @@ If the state cannot be loaded, fields appear as unavailable, never as normal. Th
 
 ## Field page
 
-![The dashboard of version 1](images/app-dashboard.png)
-
-*The screenshot is of the version 1 dashboard, which this page replaced in version 2.0.*
+![Field page of a soybean field: attention state, one drought alert, and 30 days of soil moisture against the crop limit](images/app-field.png)
 
 | Area | What it shows |
 |---|---|
@@ -41,9 +39,14 @@ The version 1 dashboard also had a risk score, trends, minimum and maximum value
 
 ## Alerts
 
-![Alert history with active and resolved alerts](images/app-alerts.png)
+![Open alerts of every field, each with its severity, type, field, farm and a button to resolve it](images/app-alerts.png)
 
-A complete history of active and resolved alerts, with filters. An alert closes by itself when the condition ends, and can also be resolved individually or all at once. If the condition continues, a new alert is raised later.
+| View | What it shows |
+|---|---|
+| All fields (`/alerts`) | The open alerts of every field, critical first and then newest, each with its field and farm |
+| One field (`/alerts?fieldId=...`) | Open alerts, resolved ones or both, 50 at a time, and a button that resolves the open ones listed, after a confirmation |
+
+Each alert gives its severity, type, message and when it started; a resolved one also says when. An alert closes by itself when the condition ends, and can also be resolved by hand. Resolving does not change the field: if the condition continues, a new reading can raise the alert again after the interval of the rule (see [Alert engine](alert-engine.md#opening-and-closing-alerts)).
 
 ## Rule engine
 

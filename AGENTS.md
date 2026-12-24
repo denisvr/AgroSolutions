@@ -30,7 +30,9 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Copy of the fields in other services | `Shared/FIAP.AgroSolutions.Messaging/Fields/KnownField.cs` |
 | Map page | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; only `field-map.component.ts` uses Leaflet |
 | Field page | `Frontend/agro-frontend/src/app/features/field/`: period rules in `field-model.ts`; only `time-chart.component.ts` uses chart.js |
-| Shared by the map and field pages | `Frontend/agro-frontend/src/app/shared/`: field state, request state (`loader.ts`), error messages (`api-error.ts`), styles (`page.scss`) |
+| Alerts page | `Frontend/agro-frontend/src/app/features/alerts/pages/`: all fields at `/alerts`, one at `/alerts?fieldId=`; type names in `alert-type.ts` |
+| End-to-end test | `Frontend/agro-frontend/e2e/`: one Playwright test against the compose system, also run by CI |
+| Shared by the map, field and alerts pages | `Frontend/agro-frontend/src/app/shared/`: field state and alert severity, request state (`loader.ts`), error messages (`api-error.ts`), styles (`page.scss`) |
 | API types in the front end | `Frontend/agro-frontend/openapi/*.json` (copies of each API's OpenAPI document) and `src/app/api/*.ts` (generated from them; do not edit) |
 | Development sign-in | `Shared/FIAP.AgroSolutions.ServiceDefaults/DevelopmentSignIn.cs`, `Frontend/agro-frontend/src/app/core/auth/auth.providers.local.ts` |
 | Ownership checks | `Shared/FIAP.AgroSolutions.ServiceDefaults/OwnedFieldAttribute.cs`, `UserIdentity.cs`; proved by `IsolationTests.cs` in each API |
@@ -45,6 +47,7 @@ dotnet test Farm/FIAP.AgroSolutions.Farm.slnx
 dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx
 dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
 cd Frontend/agro-frontend && npm ci && npm run api:check && npm run build && npm test -- --watch=false
+cd Frontend/agro-frontend && npm run e2e   # needs the system up; uses the installed Chrome (E2E_CHANNEL=msedge for Edge)
 
 # after changing what an API accepts or returns
 UPDATE_OPENAPI=1 dotnet test Farm/FIAP.AgroSolutions.Farm.slnx                  # or SensorIngestion, Alerts

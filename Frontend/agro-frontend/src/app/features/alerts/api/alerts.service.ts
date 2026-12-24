@@ -26,9 +26,4 @@ export class AlertsApiService {
   resolveById(alertId: string): Observable<ResolveResponse> {
     return this.http.post<ResolveResponse>(`${this.baseUrl}/api/alerts/${alertId}/resolve`, {});
   }
-
-  resolveAll(fieldId: string): Observable<ResolveResponse> {
-    const params = new HttpParams().set('fieldId', fieldId);
-    return this.http.post<ResolveResponse>(`${this.baseUrl}/api/alerts/resolve/all`, {}, { params });
-  }
 }

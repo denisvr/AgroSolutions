@@ -4,6 +4,8 @@
 /dist
 /tmp
 /out-tsc
+/e2e/test-results
+/e2e/playwright-report
 /bazel-out
 
 # Node

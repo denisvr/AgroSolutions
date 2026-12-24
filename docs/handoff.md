@@ -14,18 +14,18 @@ Version 2.0 is a portfolio project: **simpler, more correct and easy to run**. A
 
 ## Now
 
-- `main` has steps 1 to 11a (the map page). **Step 11b, the field page, is in [PR 15](https://github.com/denisvr/AgroSolutions/pull/15)**, branch `feat/field-page`, reviewed and waiting for Denis to approve the merge. It replaces the dashboard and generates the API types.
-- Last local run: 189 back-end tests (Alerts 85, Farm 47, Sensor Ingestion 46, Shared 11) and 68 front-end tests pass.
+- `main` has steps 1 to 11b (the field page, [PR 15](https://github.com/denisvr/AgroSolutions/pull/15)).
+- **Step 11c is on branch `feat/alerts-page`**: the alerts page, the removal of PrimeFlex and one end-to-end test. It still needs review and Denis's approval to merge.
+- Last local run: 189 back-end tests (Alerts 85, Farm 47, Sensor Ingestion 46, Shared 11; not run again in step 11c, which changes no C#), 84 front-end tests and the end-to-end test pass.
 - **GitHub Actions does not start any job** because of account billing. Only Denis can fix it. Until then, run every test locally.
-- Never tested: sign-in with a real Entra ID tenant, Apple Silicon, CI on GitHub, and the pages in a browser set to a Brazilian time zone.
+- Never tested: sign-in with a real Entra ID tenant, Apple Silicon, CI on GitHub, and the pages in a browser set to a Brazilian time zone. The end-to-end test ran only with Edge on Windows, not with Chrome.
 
 ## Next
 
-1. Merge PR 15, after Denis approves.
-2. **Alerts page**, replacing the current one. Then remove PrimeFlex once no page uses it, and add one end-to-end test.
-3. **Finish:** trace one reading from arrival to alert across the services, update the README, and publish code and YAML numbers against `hackathon-final`.
+1. Review and merge step 11c, after Denis approves.
+2. **Finish:** trace one reading from arrival to alert across the services, update the README, and publish code and YAML numbers against `hackathon-final`.
 
-Numbers so far, for step 3: YAML went from 3,218 to 226 lines. C# without tests and migrations was 5,951 lines in the tag; measure it again at the end, with the same filter for both.
+Numbers so far, for the last step: YAML went from 3,218 to 244 lines (`wc -l` of the tracked YAML files, with the end-to-end test in CI). C# without tests and migrations was 5,951 lines in the tag; measure it again at the end, with the same filter for both.
 
 ## Small findings, not fixed
 

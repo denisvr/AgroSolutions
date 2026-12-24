@@ -39,13 +39,17 @@
     }
 
     @if (d.farms.length === 0) {
-      <p class="empty">
-        Você ainda não tem fazendas. <a routerLink="/farm">Cadastre a primeira fazenda</a>.
-      </p>
+      @if (!failed()) {
+        <p class="empty">
+          Você ainda não tem fazendas. <a routerLink="/farm">Cadastre a primeira fazenda</a>.
+        </p>
+      }
     } @else if (rows().length === 0) {
-      <p class="empty">
-        Suas fazendas ainda não têm talhões. <a routerLink="/farm">Cadastre um talhão</a>.
-      </p>
+      @if (!failed()) {
+        <p class="empty">
+          Suas fazendas ainda não têm talhões. <a routerLink="/farm">Cadastre um talhão</a>.
+        </p>
+      }
     } @else {
       <div class="content">
         <app-field-map
