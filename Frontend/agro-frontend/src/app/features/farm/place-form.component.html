@@ -1,6 +1,6 @@
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <div class="form-field">
-    <label for="name">Nome</label>
+    <label for="name">{{ t().placeForm.name }}</label>
     <input
       id="name"
       formControlName="name"
@@ -16,7 +16,7 @@
 
   @if (isField()) {
     <div class="form-field">
-      <label for="crop">Cultura</label>
+      <label for="crop">{{ t().placeForm.crop }}</label>
       <input
         id="crop"
         formControlName="crop"
@@ -28,7 +28,7 @@
       />
       <datalist id="crops">
         @for (item of limits()?.crops; track item.crop) {
-          <option [value]="item.crop"></option>
+          <option [value]="cropName(item.crop)"></option>
         }
       </datalist>
       <span class="muted small" id="crop-hint" aria-live="polite">{{ cropHint() }}</span>
@@ -39,7 +39,7 @@
   }
 
   <div class="form-field">
-    <label for="place">{{ isField() ? 'Descrição (opcional)' : 'Local (opcional)' }}</label>
+    <label for="place">{{ isField() ? t().placeForm.description : t().placeForm.place }}</label>
     <textarea
       id="place"
       formControlName="place"
@@ -53,27 +53,27 @@
   </div>
 
   <fieldset>
-    <legend>Localização (opcional)</legend>
+    <legend>{{ t().placeForm.location }}</legend>
     <app-location-picker
       [latitude]="form.controls.latitude"
       [longitude]="form.controls.longitude"
       [farm]="farmPosition()"
     />
     @if (incompletePosition()) {
-      <span class="form-error" role="alert">Informe latitude e longitude, ou nenhuma das duas.</span>
+      <span class="form-error" role="alert">{{ t().placeForm.bothCoordinates }}</span>
     }
   </fieldset>
 
   @if (error(); as message) {
-    <div class="notice save-error" role="alert">Não foi possível salvar. {{ message }}</div>
+    <div class="notice save-error" role="alert">{{ t().placeForm.saveFailed(message) }}</div>
   }
 
   <div class="actions">
     <button type="button" class="button cancel" [disabled]="saving()" (click)="cancelled.emit()">
-      Cancelar
+      {{ t().common.cancel }}
     </button>
     <button type="submit" class="button primary" [attr.aria-disabled]="saving()">
-      {{ saving() ? 'Salvando...' : 'Salvar' }}
+      {{ saving() ? t().placeForm.saving : t().placeForm.save }}
     </button>
   </div>
 </form>

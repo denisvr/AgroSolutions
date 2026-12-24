@@ -111,7 +111,11 @@
             "name": "type",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/AlertType"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/AlertType"
+                }
+              ]
             }
           }
         ],
@@ -312,7 +316,12 @@
             "name": "sort",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/ReadingsSort"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ReadingsSort"
+                }
+              ],
+              "default": 1
             }
           }
         ],
@@ -667,6 +676,14 @@
           "triggeredAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "values": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertValues"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -707,6 +724,14 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "values": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertValues"
+              }
+            ],
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -725,6 +750,48 @@
         ],
         "type": "integer",
         "format": "int32"
+      },
+      "AlertValues": {
+        "required": [
+          "limit",
+          "measured"
+        ],
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "format": "double"
+          },
+          "measured": {
+            "type": "number",
+            "format": "double"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "secondary": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "secondaryMin": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "secondaryMax": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "crop": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "CropDroughtLimitResponse": {
         "required": [

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +10,8 @@ import {
   untracked,
 } from '@angular/core';
 
+import { t } from '../../i18n/i18n';
+import { dateTime } from '../../shared/format';
 import { numberText } from '../../shared/field-state';
 import { Loader } from '../../shared/loader';
 import { PagedResult } from '../sensor/api/sensor.models';
@@ -22,7 +23,6 @@ const PAGE_SIZE = 25;
 /** As leituras cruas do talhão. */
 @Component({
   selector: 'app-readings-tab',
-  imports: [DatePipe],
   templateUrl: './readings-tab.component.html',
   styleUrl: './readings-tab.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +48,8 @@ export class ReadingsTabComponent {
   );
   protected readonly number = numberText;
   protected readonly delay = delayText;
+  protected readonly t = t;
+  protected readonly dateTime = dateTime;
 
   private shown = '';
 

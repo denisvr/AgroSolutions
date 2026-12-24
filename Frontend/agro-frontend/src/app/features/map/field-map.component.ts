@@ -5,6 +5,7 @@ import {
   ViewEncapsulation,
   afterNextRender,
   effect,
+  Injector,
   inject,
   input,
   output,
@@ -15,14 +16,15 @@ import {
   DOCUMENT,
 } from '@angular/core';
 import * as L from 'leaflet';
+import { t } from '../../i18n/i18n';
 import { STATE_INFO } from '../../shared/field-state';
-import { BRAZIL, FIELD_ZOOM, addTiles, loadLeafletCss } from '../../shared/leaflet';
+import { BRAZIL, FIELD_ZOOM, addTiles, loadLeafletCss, translateZoom } from '../../shared/leaflet';
 import { MapPoint, nextSelection } from './map-model';
 
 /** Único ponto do app que conhece o Leaflet. */
 @Component({
   selector: 'app-field-map',
-  template: `<div #host class="field-map" role="region" aria-label="Mapa dos talhões"></div>`,
+  template: `<div #host class="field-map" role="region" [attr.aria-label]="t().map.mapLabel"></div>`,
   styleUrl: './field-map.component.scss',
   // O Leaflet cria os próprios elementos, que o estilo encapsulado não alcança.
   encapsulation: ViewEncapsulation.None,
@@ -35,6 +37,7 @@ export class FieldMapComponent {
   readonly focus = input<{ fieldId: string } | null>(null);
   readonly fieldSelected = output<string>();
 
+  protected readonly t = t;
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('host');
   private readonly map = signal<L.Map | null>(null);
   private readonly markers = new Map<string, { point: MapPoint; marker: L.Marker }>();
@@ -43,11 +46,13 @@ export class FieldMapComponent {
   constructor() {
     loadLeafletCss(inject(DOCUMENT));
     const destroyRef = inject(DestroyRef);
+    const injector = inject(Injector);
 
     afterNextRender(() => {
       const element = this.host().nativeElement;
       const map = L.map(element).setView(BRAZIL, 4);
       addTiles(map);
+      effect(() => translateZoom(element), { injector });
 
       // O menu lateral muda a largura do mapa sem redimensionar a janela.
       const observer =

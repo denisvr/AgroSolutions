@@ -8,6 +8,8 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { cropName } from '../../i18n/crops';
+import { t } from '../../i18n/i18n';
 import { STATE_INFO, timeAgo } from '../../shared/field-state';
 import { MoistureBarComponent } from '../../shared/moisture-bar.component';
 import { FieldRow } from './map-model';
@@ -29,6 +31,8 @@ export class FieldListComponent {
 
   protected readonly states = STATE_INFO;
   protected readonly timeAgo = timeAgo;
+  protected readonly t = t;
+  protected readonly cropName = cropName;
 
   constructor() {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

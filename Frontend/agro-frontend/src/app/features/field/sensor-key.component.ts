@@ -1,8 +1,8 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   effect,
   inject,
   input,
@@ -12,6 +12,8 @@ import {
 import { ConfirmationService } from 'primeng/api';
 import { Observable } from 'rxjs';
 
+import { t } from '../../i18n/i18n';
+import { dateTime } from '../../shared/format';
 import { describeError } from '../../shared/api-error';
 import { Loader } from '../../shared/loader';
 import { SensorKeyStatus } from '../sensor/api/sensor.models';
@@ -20,7 +22,6 @@ import { SensorApiService } from '../sensor/api/sensor.service';
 /** A chave dos sensores do talhão. A chave criada fica só na memória, até sair daqui. */
 @Component({
   selector: 'app-sensor-key',
-  imports: [DatePipe],
   templateUrl: './sensor-key.component.html',
   styleUrl: './sensor-key.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,11 +40,19 @@ export class SensorKeyComponent {
     computation: (): string | null => null,
   });
   protected readonly busy = linkedSignal({ source: this.fieldId, computation: () => false });
-  protected readonly failure = linkedSignal({
+  /** Uma função, para o aviso acompanhar o idioma. */
+  private readonly failed = linkedSignal({
     source: this.fieldId,
-    computation: (): string | null => null,
+    computation: (): (() => string) | null => null,
   });
-  protected readonly copied = linkedSignal({ source: this.created, computation: () => '' });
+  protected readonly failure = computed(() => this.failed()?.() ?? null);
+  /** Se a última cópia deu certo; nulo sem nenhuma. */
+  protected readonly copied = linkedSignal({
+    source: this.created,
+    computation: (): boolean | null => null,
+  });
+  protected readonly t = t;
+  protected readonly dateTime = dateTime;
   protected readonly status = new Loader<SensorKeyStatus>();
 
   private shown = '';
@@ -64,19 +73,19 @@ export class SensorKeyComponent {
   }
 
   protected create() {
-    this.send(this.api.createSensorKey(this.fieldId()), 'criar', (created) => {
+    this.send(this.api.createSensorKey(this.fieldId()), 'createFailed', (created) => {
       this.created.set(created.key);
       this.status.data.set({ exists: true, createdAtUtc: created.createdAtUtc });
     });
   }
 
   protected replace() {
-    this.ask('Trocar chave', () => this.create());
+    this.ask(t().sensorKey.replace, () => this.create());
   }
 
   protected remove() {
-    this.ask('Apagar chave', () =>
-      this.send(this.api.deleteSensorKey(this.fieldId()), 'apagar', () => {
+    this.ask(t().sensorKey.remove, () =>
+      this.send(this.api.deleteSensorKey(this.fieldId()), 'removeFailed', () => {
         this.created.set(null);
         this.status.data.set({ exists: false });
       }),
@@ -84,21 +93,19 @@ export class SensorKeyComponent {
   }
 
   protected copy(key: string) {
-    const failed = () =>
-      this.copied.set('Não foi possível copiar. Selecione a chave e copie manualmente.');
+    const failed = () => this.copied.set(false);
     // Sem HTTPS o navegador não oferece a área de transferência.
     if (!navigator.clipboard) return failed();
-    navigator.clipboard.writeText(key).then(() => this.copied.set('Chave copiada.'), failed);
+    navigator.clipboard.writeText(key).then(() => this.copied.set(true), failed);
   }
 
   private ask(action: string, accept: () => void) {
     const fieldId = this.fieldId();
     this.confirmation.confirm({
       header: action,
-      message:
-        'Os sensores que usam a chave atual deixam de ser aceitos. Deseja continuar?',
+      message: t().sensorKey.confirm,
       acceptLabel: action,
-      rejectLabel: 'Cancelar',
+      rejectLabel: t().common.cancel,
       rejectButtonStyleClass: 'p-button-outlined',
       defaultFocus: 'reject',
       accept: () => {
@@ -107,11 +114,15 @@ export class SensorKeyComponent {
     });
   }
 
-  private send<T>(request: Observable<T>, verb: string, done: (result: T) => void) {
+  private send<T>(
+    request: Observable<T>,
+    failure: 'createFailed' | 'removeFailed',
+    done: (result: T) => void,
+  ) {
     const fieldId = this.fieldId();
     const current = () => !this.destroyRef.destroyed && fieldId === this.fieldId();
     this.busy.set(true);
-    this.failure.set(null);
+    this.failed.set(null);
     this.status.cancel();
 
     // Sem cancelar ao sair: o pedido já pode estar no servidor.
@@ -124,7 +135,7 @@ export class SensorKeyComponent {
       error: (err: unknown) => {
         if (!current()) return;
         this.busy.set(false);
-        this.failure.set(`Não foi possível ${verb} a chave. ${describeError(err)}`);
+        this.failed.set(() => t().sensorKey[failure](describeError(err)));
       },
     });
   }

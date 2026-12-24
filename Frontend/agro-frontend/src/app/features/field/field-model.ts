@@ -1,3 +1,5 @@
+import { formatDate } from '@angular/common';
+import { locale, t } from '../../i18n/i18n';
 import { numberText } from '../../shared/field-state';
 import { SensorSeriesPoint } from '../sensor/api/sensor.models';
 
@@ -6,11 +8,17 @@ import { SensorSeriesPoint } from '../sensor/api/sensor.models';
 
 export type Range = '24h' | '7d' | '30d';
 
-export const RANGES: { value: Range; label: string; period: string }[] = [
-  { value: '24h', label: '24 horas', period: 'nas últimas 24 horas' },
-  { value: '7d', label: '7 dias', period: 'nos últimos 7 dias' },
-  { value: '30d', label: '30 dias', period: 'nos últimos 30 dias' },
-];
+const range = (value: Range) => ({
+  value,
+  get label() {
+    return t().field.ranges[value].label;
+  },
+  get period() {
+    return t().field.ranges[value].period;
+  },
+});
+
+export const RANGES = [range('24h'), range('7d'), range('30d')];
 
 /** Leituras simuladas que cobrem cada período. */
 export const BURSTS: Record<Range, { count: number; stepSeconds: number }> = {
@@ -72,9 +80,14 @@ export function buildSeries(range: Range, now: Date, points: SensorSeriesPoint[]
 
   return {
     range,
-    labels: starts.map((s) =>
-      range === '24h' ? `${pad(s.getHours())}:00` : `${pad(s.getDate())}/${pad(s.getMonth() + 1)}`,
-    ),
+    // Lidos na hora, para acompanhar o idioma.
+    get labels() {
+      return starts.map((s) =>
+        range === '24h'
+          ? formatDate(s, t().formats.hour, locale())
+          : t().formats.dayMonth(pad(s.getDate()), pad(s.getMonth() + 1)),
+      );
+    },
     moisture: values((s) => s.moisture / s.count),
     temperature: values((s) => s.temperature / s.count),
     rain: values((s) => s.rain),
@@ -88,17 +101,24 @@ export function total(values: (number | null)[]): number | null {
 }
 
 /** Resumo em texto de um gráfico de linha, para quem não o vê. */
-export function describeLine(name: string, series: Series, values: (number | null)[], unit: string) {
+export function describeLine(
+  name: string,
+  series: Series,
+  values: (number | null)[],
+  text: (value: number) => string,
+) {
   const present = values.filter((v) => v !== null);
-  const text = (v: number) => `${numberText(v)}${unit}`;
-  return (
-    `${name} ${periodOf(series.range)}: de ${text(Math.min(...present))} ` +
-    `a ${text(Math.max(...present))}, último valor ${text(present.at(-1)!)}.`
+  return t().field.lineSummary(
+    name,
+    periodOf(series.range),
+    text(Math.min(...present)),
+    text(Math.max(...present)),
+    text(present.at(-1)!),
   );
 }
 
 export function describeRain(series: Series) {
-  return `Chuva ${periodOf(series.range)}: total de ${numberText(total(series.rain) ?? 0)} mm.`;
+  return t().field.rainSummary(periodOf(series.range), `${numberText(total(series.rain) ?? 0)} mm`);
 }
 
 function periodOf(range: Range) {

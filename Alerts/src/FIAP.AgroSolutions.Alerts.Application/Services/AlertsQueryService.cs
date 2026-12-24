@@ -29,7 +29,8 @@ public class AlertsQueryService
                 a.Severity.ToString(),
                 a.Message,
                 a.TriggeredAtUtc,
-                a.ResolvedAtUtc
+                a.ResolvedAtUtc,
+                a.Values
             ))
             .ToList();
     }
@@ -76,7 +77,8 @@ public class AlertsQueryService
                 a.Type.ToString(),
                 a.Severity.ToString(),
                 a.Message,
-                a.TriggeredAtUtc
+                a.TriggeredAtUtc,
+                a.Values
             ))
             .ToList();
 

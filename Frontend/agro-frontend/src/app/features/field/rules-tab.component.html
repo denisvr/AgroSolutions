@@ -1,7 +1,7 @@
 @if (rules.error() || states.error(); as message) {
   <div class="notice" role="alert">
-    <span>Não foi possível consultar as regras. {{ message }}</span>
-    <button type="button" class="button" (click)="load()">Tentar novamente</button>
+    <span>{{ t().watch.failed }} {{ message }}</span>
+    <button type="button" class="button" (click)="load()">{{ t().common.retry }}</button>
   </div>
 }
 
@@ -44,8 +44,8 @@
   }
 
   @if (!list.length) {
-    <p class="empty">Nenhuma regra ligada.</p>
+    <p class="empty">{{ t().watch.none }}</p>
   }
 } @else if (rules.loading() || states.loading()) {
-  <p class="empty" role="status">Carregando regras...</p>
+  <p class="empty" role="status">{{ t().watch.loading }}</p>
 }

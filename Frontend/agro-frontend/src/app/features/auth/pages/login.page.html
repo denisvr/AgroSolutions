@@ -1,7 +1,7 @@
 <main class="login">
   <section class="hero">
     <p class="brand"><i class="pi pi-sun" aria-hidden="true"></i> AgroSolutions</p>
-    <p class="pitch">Saiba qual talhão precisa de você agora.</p>
+    <p class="pitch">{{ t().login.pitch }}</p>
     <svg viewBox="0 0 400 240" aria-hidden="true" focusable="false">
       <circle class="sun" cx="300" cy="62" r="34" />
       <path class="hill" d="M0 130 Q110 90 220 124 T400 112 V240 H0 Z" />
@@ -21,9 +21,10 @@
   </section>
 
   <section class="sign-in">
-    <h1>Entrar</h1>
+    <app-language-picker />
+    <h1>{{ t().login.title }}</h1>
     <p class="muted">{{ auth.signInHint }}</p>
-    @for (option of auth.signInOptions; track option.label) {
+    @for (option of auth.signInOptions; track $index) {
       <button type="button" class="button primary" (click)="signIn(option)">
         <i [class]="option.icon" aria-hidden="true"></i> {{ option.label }}
       </button>

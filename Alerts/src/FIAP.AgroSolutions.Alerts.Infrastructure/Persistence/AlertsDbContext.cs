@@ -38,6 +38,8 @@ public class AlertsDbContext : DbContext, IUnitOfWork
             b.Property(x => x.CreatedAtUtc).IsRequired();
             b.HasIndex(x => new { x.FieldId, x.Type, x.TriggeredAtUtc });
             b.Property(x => x.RuleKey).HasMaxLength(80);
+            // Uma coluna JSON: os números só são lidos junto com o alerta.
+            b.ComplexProperty(x => x.Values, v => v.ToJson());
             // Impede dois alertas abertos da mesma regra, mesmo com consumidores em paralelo.
             b.HasIndex(x => new { x.FieldId, x.RuleKey })
                 .IsUnique()

@@ -32,7 +32,8 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Overview page (`/map`) | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; Leaflet is used by `field-map.component.ts` and `shared/location-picker.component.ts`, with the common setup in `shared/leaflet.ts` |
 | Field page (`/fields/:id`) | `Frontend/agro-frontend/src/app/features/field/`: chart, rule and reading logic in the `*-model.ts` files; sensor key in `sensor-key.component.ts`; only `time-chart.component.ts` uses chart.js |
 | Other pages | `Frontend/agro-frontend/src/app/features/`: `alerts/pages/` (`/alerts`, or `/alerts?fieldId=` for one field), `farm/farms.page.ts` (`/farms`), `rule-engine/rules.page.ts` (`/rules`) |
-| End-to-end tests | `Frontend/agro-frontend/e2e/`: two Playwright tests against the compose system, also run by CI |
+| End-to-end tests | `Frontend/agro-frontend/e2e/`: Playwright tests against the compose system, also run by CI |
+| Texts and languages | `Frontend/agro-frontend/src/app/i18n/`: `pt.ts` (reference), `en.ts`, `es.ts`, `fr.ts`, typed so a missing key fails the build; to add a language, add its file and an entry in `LANGUAGES` in `i18n.ts` |
 | Shared by the pages | `Frontend/agro-frontend/src/app/shared/` (field state, rule sentences, request state, error messages, auto refresh), global styles and tokens in `src/styles.scss`, open alerts and the menu count in `src/app/core/open-alerts.ts` |
 | API types in the front end | `Frontend/agro-frontend/openapi/*.json` (copies of each API's OpenAPI document) and `src/app/api/*.ts` (generated from them; do not edit) |
 | Development sign-in | `Shared/FIAP.AgroSolutions.ServiceDefaults/DevelopmentSignIn.cs`, `Frontend/agro-frontend/src/app/core/auth/auth.providers.local.ts` |
@@ -66,7 +67,7 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 
 ## Conventions
 
-- Code comments and UI text are in Portuguese; documentation is in English.
+- Code comments are in Portuguese and documentation is in English. UI text goes only in `src/app/i18n/`, in every language; a test fails on accented text outside it.
 - Invalid input is rejected with validation attributes on request DTOs and action parameters. Errors use the `application/problem+json` format.
 - `Shared/` holds technical code and the one event that several services receive (`FieldChanged`). Business rules are not shared.
 - Services do not share databases. They communicate through RabbitMQ; `Topology.cs` lists every queue and exchange.

@@ -1,49 +1,49 @@
 <div class="filters">
   <label class="form-field">
-    De
+    {{ t().readings.from }}
     <input type="date" name="from" #from [value]="this.from()" (change)="setDay('from', from.value)" />
   </label>
   <label class="form-field">
-    Até
+    {{ t().readings.to }}
     <input type="date" name="to" #to [value]="this.to()" (change)="setDay('to', to.value)" />
   </label>
   @if (this.from() || this.to()) {
-    <button type="button" class="button quiet clear" (click)="clear()">Limpar datas</button>
+    <button type="button" class="button quiet clear" (click)="clear()">{{ t().readings.clearDates }}</button>
   }
 </div>
 
 @if (invalid()) {
-  <p class="form-error" role="alert">A data inicial é depois da final.</p>
+  <p class="form-error" role="alert">{{ t().readings.invalidDates }}</p>
 }
 
 @if (readings.error(); as message) {
   <div class="notice" role="alert">
-    <span>Não foi possível carregar as leituras. {{ message }}</span>
-    <button type="button" class="button" (click)="load()">Tentar novamente</button>
+    <span>{{ t().field.readingsFailed }} {{ message }}</span>
+    <button type="button" class="button" (click)="load()">{{ t().common.retry }}</button>
   </div>
 }
 
 @if (readings.data(); as r) {
   @if (r.items.length) {
-    <div class="scroll" tabindex="0" role="region" aria-label="Tabela de leituras">
+    <div class="scroll" tabindex="0" role="region" [attr.aria-label]="t().readings.tableLabel">
       <table>
         <thead>
           <tr>
-            <th scope="col">Medida em</th>
-            <th scope="col">Recebida em</th>
-            <th scope="col">Atraso</th>
-            <th scope="col">Umidade</th>
-            <th scope="col">Temperatura</th>
-            <th scope="col">Chuva</th>
+            <th scope="col">{{ t().readings.measuredAt }}</th>
+            <th scope="col">{{ t().readings.receivedAt }}</th>
+            <th scope="col">{{ t().readings.delay }}</th>
+            <th scope="col">{{ t().readings.moisture }}</th>
+            <th scope="col">{{ t().readings.temperature }}</th>
+            <th scope="col">{{ t().readings.rain }}</th>
           </tr>
         </thead>
         <tbody>
           @for (reading of r.items; track reading.id) {
             <tr>
-              <td>{{ reading.measuredAtUtc | date: 'dd/MM/yyyy HH:mm' }}</td>
-              <td>{{ reading.receivedAtUtc | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ dateTime(reading.measuredAtUtc) }}</td>
+              <td>{{ dateTime(reading.receivedAtUtc) }}</td>
               <td>{{ delay(reading.measuredAtUtc, reading.receivedAtUtc) }}</td>
-              <td>{{ number(reading.soilMoisturePercent) }}%</td>
+              <td>{{ t().formats.percent(number(reading.soilMoisturePercent)) }}</td>
               <td>{{ number(reading.temperatureC) }} °C</td>
               <td>{{ number(reading.rainMm) }} mm</td>
             </tr>
@@ -52,20 +52,20 @@
       </table>
     </div>
 
-    <nav class="pager" aria-label="Páginas de leituras">
+    <nav class="pager" [attr.aria-label]="t().readings.pagerLabel">
       <button type="button" class="button previous" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
-        Anterior
+        {{ t().readings.previous }}
       </button>
-      <span aria-live="polite">Página {{ page() }} de {{ pages() }} · {{ r.total }} leituras</span>
+      <span aria-live="polite">{{ t().readings.page(page(), pages(), r.total) }}</span>
       <button type="button" class="button next" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">
-        Próxima
+        {{ t().readings.next }}
       </button>
     </nav>
   } @else if (!readings.error()) {
     <p class="empty">
-      {{ this.from() || this.to() ? 'Nenhuma leitura nestas datas.' : 'Nenhuma leitura recebida.' }}
+      {{ this.from() || this.to() ? t().readings.noneInDates : t().readings.none }}
     </p>
   }
 } @else if (readings.loading()) {
-  <p class="empty" role="status">Carregando leituras...</p>
+  <p class="empty" role="status">{{ t().field.loadingReadings }}</p>
 }

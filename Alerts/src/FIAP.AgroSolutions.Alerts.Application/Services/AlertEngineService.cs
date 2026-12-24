@@ -134,7 +134,8 @@ public class AlertEngineService
 
         if (met == true)
         {
-            await FireAsync(rule, ruleState, state.FieldId, measuredAtUtc, () => RenderMessage(rule, limit, crop, evt, measuredAtUtc, value), decisions, ct);
+            await FireAsync(rule, ruleState, state.FieldId, measuredAtUtc, () => RenderMessage(rule, limit, crop, evt, measuredAtUtc, value),
+                Values(rule, limit, crop, evt, value), decisions, ct);
         }
         else if (met == false)
         {
@@ -219,7 +220,7 @@ public class AlertEngineService
     }
 
     /// <summary>Abre o alerta da regra, se ela não tiver um aberto.</summary>
-    private async Task FireAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, Func<string> message, List<Decision> decisions, CancellationToken ct)
+    private async Task FireAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, Func<string> message, AlertValues values, List<Decision> decisions, CancellationToken ct)
     {
         ruleState.LastMetAtUtc = measuredAtUtc;
 
@@ -242,6 +243,7 @@ public class AlertEngineService
             Type = rule.Type,
             Severity = rule.Severity,
             Message = message(),
+            Values = values,
             TriggeredAtUtc = measuredAtUtc
         }, ct);
 
@@ -337,6 +339,21 @@ public class AlertEngineService
             .Replace("{secondary}", secondary is { } second ? Number(second) : null)
             .Replace("{limitOrigin}", limitOrigin)
             .Replace("{measuredAt}", measuredAtUtc.ToString("O"));
+    }
+
+    /// <summary>Os mesmos números da mensagem, para quem monta o texto em outro idioma.</summary>
+    private static AlertValues Values(AlertRule rule, decimal limit, string? crop, SensorReadingReceivedEvent evt, decimal metricValue)
+    {
+        var second = rule.Kind == RuleKind.DualMetricDuration ? rule.SecondaryMetric : null;
+
+        return new AlertValues(
+            limit,
+            metricValue,
+            rule.Kind == RuleKind.ThresholdInstantCooldown ? null : rule.DurationMinutes,
+            second is { } metric ? GetMetricValue(metric, evt) : null,
+            second is null ? null : rule.SecondaryMinValue,
+            second is null ? null : rule.SecondaryMaxValue,
+            rule.Type == AlertType.Drought && CropDroughtLimits.For(crop) is not null ? crop!.Trim() : null);
     }
 
     // A mensagem é em português, seja qual for o idioma do servidor.

@@ -1,3 +1,4 @@
+import { t } from '../../i18n/i18n';
 import { RuleEngineRule, RuleState } from '../rule-engine/api/rule-engine.models';
 
 // O que o motor está vendo no talhão, para cada regra. Sem Angular.
@@ -39,35 +40,34 @@ export function watchRules(
       const elapsed = state?.minutesInCondition;
       const duration = rule.durationMinutes;
       const open = openAlerts?.some((a) => a.type === rule.type && a.severity === rule.severity);
+      const texts = t().watch;
       const where = /less|</i.test(rule.operator)
-        ? 'abaixo do limite'
+        ? texts.below
         : /greater|>/i.test(rule.operator)
-          ? 'acima do limite'
-          : 'na condição';
+          ? texts.above
+          : texts.condition;
 
       let status: WatchStatus = 'unmet';
-      let text = 'Condição não atendida';
+      let text = texts.unmet;
       let progress: RuleWatch['progress'] = null;
       if (open) {
         status = 'open';
-        text = 'Alerta aberto';
+        text = texts.open;
       } else if (state?.alertActive) {
         status = openAlerts ? 'resolved' : 'unknown';
-        text = openAlerts
-          ? 'Alerta resolvido por você. A condição continua.'
-          : 'Situação do alerta indisponível';
+        text = openAlerts ? texts.resolved : texts.unknown;
       } else if (elapsed != null) {
         status = 'counting';
         if (duration) {
           progress = { value: Math.min(elapsed, duration), max: duration };
-          text = `${where} há ${durationText(progress.value)} de ${durationText(duration)}`;
+          text = texts.progress(where, durationText(progress.value), durationText(duration));
         } else {
-          text = `${where} há ${durationText(elapsed)}`;
+          text = texts.since(where, durationText(elapsed));
         }
       } else if (!state || state.insufficientData) {
         // O motor ainda não avaliou a regra, ou os dados não cobrem a janela dela.
         status = 'nodata';
-        text = 'Sem dados suficientes';
+        text = texts.noData;
       }
 
       const cooldown = state?.cooldownRemainingMinutes;
@@ -76,7 +76,7 @@ export function watchRules(
         status,
         text,
         progress,
-        cooldown: cooldown ? `novo alerta só daqui a ${durationText(cooldown)}` : null,
+        cooldown: cooldown ? texts.cooldown(durationText(cooldown)) : null,
       };
     })
     .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));

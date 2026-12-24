@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MsalService } from '@azure/msal-angular';
 import { AccountInfo } from '@azure/msal-browser';
+import { t } from '../../i18n/i18n';
 import { environment } from '../../../environments/environment';
 
 export type AuthUser = {
@@ -17,9 +18,19 @@ export type SignInOption = {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  readonly signInHint: string = 'Entre com sua conta Microsoft para continuar.';
+  // Lidos na hora, para acompanhar o idioma.
+  get signInHint(): string {
+    return t().login.microsoftHint;
+  }
+
   readonly signInOptions: SignInOption[] = [
-    { label: 'Entrar com Microsoft', icon: 'pi pi-microsoft', signIn: (returnUrl) => this.login(returnUrl) },
+    {
+      get label() {
+        return t().login.microsoft;
+      },
+      icon: 'pi pi-microsoft',
+      signIn: (returnUrl) => this.login(returnUrl),
+    },
   ];
 
   constructor(private msal: MsalService) { }
@@ -62,9 +73,11 @@ export class AuthService {
       (claims.email as string | undefined) ??
       '';
 
-    const safeName = name || email || 'Usuário';
+    const safeName = name || email;
     return {
-      name: safeName,
+      get name() {
+        return safeName || t().shell.userFallback;
+      },
       email: email || '',
       initials: this.toInitials(safeName),
     };

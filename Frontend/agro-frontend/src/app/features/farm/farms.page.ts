@@ -17,6 +17,8 @@ import { Dialog } from 'primeng/dialog';
 import { Toast } from 'primeng/toast';
 
 import { OpenAlerts } from '../../core/open-alerts';
+import { cropName } from '../../i18n/crops';
+import { t } from '../../i18n/i18n';
 import { describeError } from '../../shared/api-error';
 import { Loader } from '../../shared/loader';
 import { RuleEngineApiService } from '../rule-engine/api/rule-engine.service';
@@ -61,7 +63,13 @@ export class FarmsPage {
   /** O que o diálogo está editando; nulo com ele fechado. */
   protected readonly editing = signal<Target | null>(null);
   protected readonly deleting = signal<ReadonlySet<string>>(new Set());
-  protected readonly deleteError = signal<string | null>(null);
+  private readonly deleteFailure = signal<unknown>(null);
+  protected readonly deleteError = computed(() => {
+    const error = this.deleteFailure();
+    return error === null ? null : t().farms.removeFailed(describeError(error));
+  });
+  protected readonly t = t;
+  protected readonly cropName = cropName;
 
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   protected readonly form = viewChild(PlaceFormComponent);
@@ -83,8 +91,9 @@ export class FarmsPage {
 
   protected title(target: Target | null): string {
     if (!target) return '';
-    if (target.kind === 'farm') return target.farm ? 'Editar fazenda' : 'Nova fazenda';
-    return target.field ? 'Editar talhão' : `Novo talhão em ${target.farm.name}`;
+    const texts = t().farms;
+    if (target.kind === 'farm') return target.farm ? texts.editFarm : texts.newFarm;
+    return target.field ? texts.editField : texts.newFieldIn(target.farm.name);
   }
 
   protected open(target: Target, event: Event) {
@@ -104,41 +113,37 @@ export class FarmsPage {
     const summary =
       target.kind === 'farm'
         ? created
-          ? 'Fazenda cadastrada.'
-          : 'Fazenda salva.'
+          ? 'farmCreated'
+          : 'farmSaved'
         : created
-          ? 'Talhão cadastrado.'
-          : 'Talhão salvo.';
-    this.messages.add({ severity: 'success', summary });
+          ? 'fieldCreated'
+          : 'fieldSaved';
+    this.notify(() => t().farms[summary]);
     this.close();
     this.changed();
   }
 
   protected deleteFarm(farm: FarmWithFieldsResponse, event: Event) {
-    const count = farm.fields.length;
     const fields = farm.fields.map((f) => f.name).join(', ');
-    const lost = !count
-      ? 'Ela não tem talhões.'
-      : `${count === 1 ? 'O talhão dela também será excluído' : `Os ${count} talhões dela também serão excluídos`}: ${fields}. As leituras e os alertas deixam de aparecer.`;
     this.ask(
-      'Excluir fazenda',
-      `Excluir a fazenda "${farm.name}"? ${lost} Não há como desfazer.`,
+      t().farms.removeFarm,
+      t().farms.confirmFarm(farm.name, farm.fields.length, fields),
       farm.id,
       this.api.deleteFarm(farm.id),
       (farms) => farms.filter((f) => f.id !== farm.id),
-      'Fazenda excluída.',
+      () => t().farms.farmDeleted,
       event,
     );
   }
 
   protected deleteField(field: FieldResponse, event: Event) {
     this.ask(
-      'Excluir talhão',
-      `Excluir o talhão "${field.name}"? As leituras e os alertas dele deixam de aparecer. Não há como desfazer.`,
+      t().farms.removeField,
+      t().farms.confirmField(field.name),
       field.id,
       this.api.deleteField(field.id),
       (farms) => farms.map((f) => ({ ...f, fields: f.fields.filter((x) => x.id !== field.id) })),
-      'Talhão excluído.',
+      () => t().farms.fieldDeleted,
       event,
     );
   }
@@ -149,7 +154,7 @@ export class FarmsPage {
     id: string,
     request: ReturnType<FarmApiService['deleteFarm']>,
     remove: (farms: FarmWithFieldsResponse[]) => FarmWithFieldsResponse[],
-    done: string,
+    done: () => string,
     event: Event,
   ) {
     if (this.deleting().has(id)) return;
@@ -159,14 +164,14 @@ export class FarmsPage {
       header,
       message,
       defaultFocus: 'reject',
-      acceptLabel: 'Excluir',
-      rejectLabel: 'Cancelar',
+      acceptLabel: t().farms.remove,
+      rejectLabel: t().common.cancel,
       rejectButtonProps: { severity: 'secondary', outlined: true },
       reject: () => this.restoreFocus(),
       accept: () => {
         if (this.deleting().has(id)) return;
         this.deleting.update((ids) => new Set(ids).add(id));
-        this.deleteError.set(null);
+        this.deleteFailure.set(null);
         this.restoreFocus();
         const origin = this.trigger;
         // A resposta pode demorar: com um diálogo aberto ou o foco já em outro lugar, fica onde está.
@@ -179,15 +184,25 @@ export class FarmsPage {
           next: () => {
             // Tira já da tela, para o caso de a atualização falhar.
             this.farms.data.update((farms) => farms && remove(farms));
-            this.messages.add({ severity: 'success', summary: done });
+            this.notify(done);
             this.changed();
             if (stillHere()) this.restoreFocus(origin);
           },
           error: (error: unknown) => {
             this.deleting.update((ids) => new Set([...ids].filter((x) => x !== id)));
-            this.deleteError.set(`Não foi possível excluir. ${describeError(error)}`);
+            this.deleteFailure.set(error);
           },
         });
+      },
+    });
+  }
+
+  /** O texto é lido na hora, para o aviso na tela acompanhar o idioma. */
+  private notify(text: () => string) {
+    this.messages.add({
+      severity: 'success',
+      get summary() {
+        return text();
       },
     });
   }

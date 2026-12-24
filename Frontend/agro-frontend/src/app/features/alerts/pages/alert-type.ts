@@ -1,16 +1,7 @@
-/** Nomes dos valores de AlertType, no Alerts. */
-const TYPES: Record<string, string> = {
-  Drought: 'Seca prolongada',
-  Waterlogging: 'Solo encharcado',
-  NoRain: 'Sem chuva',
-  HeatStress: 'Estresse térmico',
-  ColdStress: 'Estresse por frio',
-  FrostRisk: 'Risco de geada',
-  HeavyRain: 'Chuva intensa',
-  DiseaseRisk: 'Risco de doença',
-  SensorStale: 'Sensor sem leituras',
-};
+import { t } from '../../../i18n/i18n';
 
+/** Nomes dos valores de AlertType, no Alerts. */
 export function alertTypeName(type: string): string {
-  return TYPES[type] ?? type;
+  const names: Record<string, string> = t().alertTypes;
+  return names[type] ?? type;
 }

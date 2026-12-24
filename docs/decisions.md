@@ -111,3 +111,8 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Decision:** one key per field, 32 random bytes, sent in `X-Sensor-Key` and accepted only by `POST /api/readings`. Only its SHA-256 hash is stored: a random 256-bit key cannot be guessed, so it needs no salt or slow hash.
 - **Consequence:** all the sensors of a field share the key, and replacing it means updating all of them. A lost key cannot be read again, only replaced. The key does not expire, and travels in a header, so it needs HTTPS outside a developer machine. There is no rate limit per key.
 
+## 18. Translate in the front end, from values kept with each alert
+
+- **Context:** the app was only in Portuguese, and the sentence of an alert was written by the rule engine and stored. A farmer can change language at any time, so a stored sentence cannot follow.
+- **Decision:** the engine also stores the numbers behind each alert, and the front end writes the sentence. The texts are one typed TypeScript file per language, with no translation library: a missing text fails the build, and the language changes without a reload. Known crops are shown in the chosen language and stored in Portuguese, the name the engine compares.
+- **Consequence:** the four languages travel in the bundle, and a new alert type needs a sentence in each one. Alerts from before this change, and types the front end does not know, show the Portuguese sentence. Error details from the API are not translated.

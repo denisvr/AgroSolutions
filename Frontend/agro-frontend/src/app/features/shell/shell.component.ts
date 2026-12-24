@@ -9,12 +9,14 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { OpenAlerts } from '../../core/open-alerts';
+import { t } from '../../i18n/i18n';
 import { autoRefresh } from '../../shared/auto-refresh';
+import { LanguagePickerComponent } from '../../shared/language-picker.component';
 import { ThemeService } from '../../shared/theme/theme.service';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LanguagePickerComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -24,13 +26,14 @@ export class ShellComponent {
   protected readonly theme = inject(ThemeService);
   private readonly openAlerts = inject(OpenAlerts);
 
+  protected readonly t = t;
   protected readonly user = this.auth.getUser();
   protected readonly alertCount = this.openAlerts.count;
   protected readonly links = [
-    { path: '/map', label: 'Visão geral', icon: 'pi pi-map' },
-    { path: '/alerts', label: 'Alertas', icon: 'pi pi-bell' },
-    { path: '/farms', label: 'Fazendas', icon: 'pi pi-th-large' },
-    { path: '/rules', label: 'Regras', icon: 'pi pi-sliders-h' },
+    { path: '/map', label: () => t().nav.overview, icon: 'pi pi-map' },
+    { path: '/alerts', label: () => t().nav.alerts, icon: 'pi pi-bell' },
+    { path: '/farms', label: () => t().nav.farms, icon: 'pi pi-th-large' },
+    { path: '/rules', label: () => t().nav.rules, icon: 'pi pi-sliders-h' },
   ];
 
   constructor() {

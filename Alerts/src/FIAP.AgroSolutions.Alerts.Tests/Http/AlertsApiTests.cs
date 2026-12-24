@@ -127,6 +127,43 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
     }
 
     [Fact]
+    public async Task Alerts_give_their_values_on_every_endpoint_and_null_for_older_ones()
+    {
+        var owner = Guid.NewGuid();
+        var fieldId = Guid.NewGuid();
+        await api.AnnounceFieldAsync(fieldId, owner);
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AlertsDbContext>();
+            db.Alerts.Add(new Alert
+            {
+                FieldId = fieldId,
+                Message = "Dry",
+                TriggeredAtUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc),
+                Values = new AlertValues(50m, 42.5m, 1440, null, null, null, "Soja")
+            });
+            db.Alerts.Add(new Alert { FieldId = fieldId, Message = "Old", TriggeredAtUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
+            await db.SaveChangesAsync();
+        }
+
+        var client = api.CreateClientFor(owner);
+        var history = await client.GetFromJsonAsync<JsonElement>($"/api/alerts?fieldId={fieldId}");
+        var one = await client.GetFromJsonAsync<JsonElement>($"/api/fields/{fieldId}/status");
+        var all = await client.GetFromJsonAsync<JsonElement>("/api/fields/status");
+
+        foreach (var alerts in new[] { history, one.GetProperty("activeAlerts"), all[0].GetProperty("activeAlerts") })
+        {
+            var values = alerts[0].GetProperty("values");
+            values.GetProperty("limit").GetDecimal().Should().Be(50m);
+            values.GetProperty("measured").GetDecimal().Should().Be(42.5m);
+            values.GetProperty("minutes").GetInt32().Should().Be(1440);
+            values.GetProperty("crop").GetString().Should().Be("Soja");
+            values.GetProperty("secondary").ValueKind.Should().Be(JsonValueKind.Null);
+            alerts[1].GetProperty("values").ValueKind.Should().Be(JsonValueKind.Null);
+        }
+    }
+
+    [Fact]
     public async Task Rules_say_what_they_watch_and_how_their_alert_closes()
     {
         await SeedRules();

@@ -1,4 +1,4 @@
-import { DatePipe, DOCUMENT } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -15,8 +15,10 @@ import { RouterLink } from '@angular/router';
 import { Subscription, catchError, finalize, forkJoin, map, of } from 'rxjs';
 
 import { OpenAlerts } from '../../core/open-alerts';
+import { t } from '../../i18n/i18n';
 import { describeError } from '../../shared/api-error';
 import { autoRefresh } from '../../shared/auto-refresh';
+import { clock } from '../../shared/format';
 import { FieldStatusResponse } from '../alerts/api/alerts.models';
 import { FarmWithFieldsResponse } from '../farm/api/farm.models';
 import { FarmApiService } from '../farm/api/farm.service';
@@ -42,7 +44,7 @@ const DEMO_BURST = { count: 50, stepSeconds: 1800 };
 
 @Component({
   selector: 'app-map-page',
-  imports: [DatePipe, RouterLink, FieldListComponent, FieldMapComponent],
+  imports: [RouterLink, FieldListComponent, FieldMapComponent],
   templateUrl: './map.page.html',
   styleUrl: './map.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,7 +66,12 @@ export class MapPage {
   protected readonly focus = signal<{ fieldId: string } | null>(null);
   protected readonly reveal = signal<{ fieldId: string } | null>(null);
   protected readonly demo = signal<'idle' | 'sending' | 'waiting'>('idle');
-  protected readonly demoError = signal<string | null>(null);
+  private readonly demoFailure = signal<unknown>(null);
+  protected readonly demoError = computed(() =>
+    this.demoFailure() === null ? null : describeError(this.demoFailure()),
+  );
+  protected readonly t = t;
+  protected readonly clock = clock;
   /** Os talhões que receberam a simulação. */
   private readonly demoFields = signal<string[]>([]);
 
@@ -77,7 +84,7 @@ export class MapPage {
     equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
   protected readonly title = computed(() =>
-    this.rows().length ? finding(this.rows()) : 'Visão geral',
+    this.rows().length ? finding(this.rows()) : t().nav.overview,
   );
   protected readonly summary = computed(() => summarize(this.rows()));
   protected readonly firstRun = computed(() => hasNoReadings(this.rows()));
@@ -146,7 +153,7 @@ export class MapPage {
   protected createDemo() {
     const fields = (this.data()?.farms ?? []).flatMap((farm) => farm.fields);
     this.demo.set('sending');
-    this.demoError.set(null);
+    this.demoFailure.set(null);
 
     // Sem cancelar ao sair: o servidor pode estar no meio da gravação.
     forkJoin(
@@ -164,10 +171,7 @@ export class MapPage {
               // 409: o talhão já tem leituras, que ficam como estão.
               of({
                 sent: null,
-                error:
-                  err instanceof HttpErrorResponse && err.status === 409
-                    ? null
-                    : describeError(err),
+                error: err instanceof HttpErrorResponse && err.status === 409 ? null : err,
               }),
             ),
           ),
@@ -178,7 +182,7 @@ export class MapPage {
         return;
       }
 
-      this.demoError.set(results.find((r) => r.error !== null)?.error ?? null);
+      this.demoFailure.set(results.find((r) => r.error !== null)?.error ?? null);
       this.demoFields.set(results.flatMap((r) => r.sent ?? []));
       if (results.every((r) => r.error !== null)) {
         this.demo.set('idle');

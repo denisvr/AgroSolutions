@@ -150,6 +150,18 @@ Both times are counted from the latest measurement of the field, like the rules.
 
 An alert message gives the value of the reading that raised it and the limit used; for drought it also says whether the limit is the crop's or the general one.
 
+The message is in Portuguese. So that a client can write the sentence in another language, an alert also carries the numbers behind it in `values`, stored as one JSON column:
+
+| Field | Meaning |
+|---|---|
+| `limit` | The limit used |
+| `measured` | The value that raised the alert, the `{value}` of the message; the window total in a window rule |
+| `minutes` | Duration or window of the rule; null for the one-reading rain rule |
+| `secondary`, `secondaryMin`, `secondaryMax` | The second metric and its range, only in the two-metric rule |
+| `crop` | The crop whose own limit was applied, as typed in the field; null with the general limit and outside drought |
+
+`values` is null for alerts created before this field existed.
+
 The rules are seeded only into an empty table. A database created before these values keeps its old limits, without margins: reset it (`docker compose down --volumes` when running locally). The text of the messages is updated at every start.
 
 The application shows them as sentences:

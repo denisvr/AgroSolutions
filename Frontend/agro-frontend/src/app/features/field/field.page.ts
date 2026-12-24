@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -16,8 +15,12 @@ import { MenuModule } from 'primeng/menu';
 import { Observable, combineLatest, distinctUntilChanged, map, tap } from 'rxjs';
 
 import { OpenAlerts } from '../../core/open-alerts';
+import { alertText } from '../../i18n/alert-text';
+import { cropName } from '../../i18n/crops';
+import { t } from '../../i18n/i18n';
 import { describeError } from '../../shared/api-error';
 import { findField } from '../../shared/field-data';
+import { clock, dayTime } from '../../shared/format';
 import {
   STATE_INFO,
   bySeverity,
@@ -59,17 +62,12 @@ import { TimeChartComponent } from './time-chart.component';
 /** Depois de uma simulação, as leituras são processadas aos poucos. */
 const REFRESH_AFTER_MS = [1000, 3000, 6000, 10_000];
 
-const TABS = [
-  { value: 'graficos', label: 'Gráficos' },
-  { value: 'regras', label: 'Regras' },
-  { value: 'leituras', label: 'Leituras' },
-] as const;
-type Tab = (typeof TABS)[number]['value'];
+const TABS = ['graficos', 'regras', 'leituras'] as const;
+type Tab = (typeof TABS)[number];
 
 @Component({
   selector: 'app-field-page',
   imports: [
-    DatePipe,
     RouterLink,
     ConfirmDialogModule,
     MenuModule,
@@ -103,7 +101,7 @@ export class FieldPage {
   protected readonly range = signal<Range>('7d');
   protected readonly tab = toSignal(
     this.route.queryParamMap.pipe(
-      map((q): Tab => TABS.find((t) => t.value === q.get('tab'))?.value ?? 'graficos'),
+      map((q): Tab => TABS.find((tab) => tab === q.get('tab')) ?? 'graficos'),
     ),
     { initialValue: 'graficos' as Tab },
   );
@@ -115,7 +113,11 @@ export class FieldPage {
   protected readonly simulating = computed(() => this.phase() === 'sending');
   protected readonly processing = computed(() => ['waiting', 'last'].includes(this.phase()));
   protected readonly sent = computed(() => this.phase() === 'sent');
-  protected readonly simulationError = signal<string | null>(null);
+  private readonly simulationFailure = signal<unknown>(null);
+  protected readonly simulationError = computed(() => {
+    const error = this.simulationFailure();
+    return error === null ? null : describeError(error);
+  });
 
   protected readonly current = computed(() => findField(this.farms.data(), this.fieldId()));
   protected readonly unknown = computed(() => this.farms.data() !== null && !this.current());
@@ -142,7 +144,7 @@ export class FieldPage {
     return series ? total(series.rain) : null;
   });
   protected readonly rainLabel = computed(
-    () => `Chuva em ${RANGES.find((r) => r.value === this.range())!.label}`,
+    () => t().field.rainIn(RANGES.find((r) => r.value === this.range())!.label),
   );
   protected readonly charts = computed(() => {
     const series = this.series.data();
@@ -153,9 +155,14 @@ export class FieldPage {
       ...series,
       limit,
       moistureSummary:
-        describeLine('Umidade do solo', series, series.moisture, '%') +
-        (limit === null ? '' : ` Limite de seca: ${percentText(limit)}.`),
-      temperatureSummary: describeLine('Temperatura', series, series.temperature, ' °C'),
+        describeLine(t().moisture.soilMoisture, series, series.moisture, percentText) +
+        (limit === null ? '' : ` ${t().field.limitSummary(percentText(limit))}`),
+      temperatureSummary: describeLine(
+        t().field.temperature,
+        series,
+        series.temperature,
+        (value) => `${numberText(value)} °C`,
+      ),
       rainSummary: describeRain(series),
     };
   });
@@ -165,13 +172,13 @@ export class FieldPage {
 
   protected readonly menuItems = computed<MenuItem[]>(() => [
     {
-      label: 'Substitui as leituras deste talhão',
+      label: t().field.menuHeader,
       items: [
-        { label: 'Seca', command: () => this.simulate('drought') },
-        { label: 'Chuva forte', command: () => this.simulate('heavyrain') },
-        { label: 'Risco de doença', command: () => this.simulate('disease') },
+        { label: t().field.scenarios.drought, command: () => this.simulate('drought') },
+        { label: t().field.scenarios.heavyrain, command: () => this.simulate('heavyrain') },
+        { label: t().field.scenarios.disease, command: () => this.simulate('disease') },
         {
-          label: 'Histórico com clima real (30 dias)',
+          label: t().field.scenarios.weather,
           disabled: !this.current()?.position,
           command: () => this.simulate('weather'),
         },
@@ -186,6 +193,11 @@ export class FieldPage {
   protected readonly number = numberText;
   protected readonly timeAgo = timeAgo;
   protected readonly dayLabel = formatDayLabel;
+  protected readonly t = t;
+  protected readonly alertText = alertText;
+  protected readonly cropName = cropName;
+  protected readonly clock = clock;
+  protected readonly dayTime = dayTime;
 
   /** Muda a cada talhão: respostas e prazos de uma simulação anterior são ignorados. */
   private simulation = 0;
@@ -252,7 +264,7 @@ export class FieldPage {
     if (next === undefined) return;
 
     event.preventDefault();
-    this.selectTab(TABS[next].value);
+    this.selectTab(TABS[next]);
     const buttons = (event.target as HTMLElement).parentElement!.children;
     (buttons[next] as HTMLElement).focus();
   }
@@ -345,10 +357,10 @@ export class FieldPage {
   private simulate(kind: SimulationScenario | 'weather') {
     const simulation = this.simulation;
     this.confirmation.confirm({
-      header: 'Simular sensor',
-      message: 'A simulação substitui as leituras e os alertas deste talhão. Deseja continuar?',
-      acceptLabel: 'Simular',
-      rejectLabel: 'Cancelar',
+      header: t().field.simulate,
+      message: t().field.simulateConfirm,
+      acceptLabel: t().field.simulateAction,
+      rejectLabel: t().common.cancel,
       rejectButtonStyleClass: 'p-button-outlined',
       accept: () => {
         // O talhão pode ter mudado com a pergunta aberta.
@@ -403,7 +415,7 @@ export class FieldPage {
         if (simulation !== this.simulation) return;
 
         this.phase.set('idle');
-        this.simulationError.set(describeError(err));
+        this.simulationFailure.set(err);
       },
     });
   }
@@ -414,6 +426,6 @@ export class FieldPage {
     this.timers.forEach(clearTimeout);
     this.timers = [];
     this.phase.set('idle');
-    this.simulationError.set(null);
+    this.simulationFailure.set(null);
   }
 }

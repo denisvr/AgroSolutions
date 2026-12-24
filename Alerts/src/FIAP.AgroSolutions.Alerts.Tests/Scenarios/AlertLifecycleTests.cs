@@ -81,6 +81,66 @@ public class AlertLifecycleTests
     }
 
     [Fact]
+    public async Task Drought_keeps_the_values_with_the_general_limit()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 24, soil: Dry);
+
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.Values.Should().Be(new AlertValues(30m, Dry, 1440, null, null, null, null));
+    }
+
+    [Fact]
+    public async Task Drought_keeps_the_crop_whose_limit_was_applied()
+    {
+        await using var field = await CreateAsync();
+        await field.SetCrop(" Soja ");
+
+        await field.ReadEvery(1, 0, 24, soil: 42.5m);
+
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.Values.Should().Be(new AlertValues(50m, 42.5m, 1440, null, null, null, "Soja"));
+    }
+
+    [Fact]
+    public async Task A_crop_is_only_kept_by_the_drought_rule()
+    {
+        await using var field = await CreateAsync();
+        await field.SetCrop("Soja");
+
+        await field.ReadEvery(1, 0, 2, temp: 36m);
+
+        (await field.Alerts(AlertType.HeatStress)).Should().ContainSingle()
+            .Which.Values.Should().Be(new AlertValues(35m, 36m, 120, null, null, null, null));
+    }
+
+    [Fact]
+    public async Task Disease_risk_keeps_the_second_metric_and_its_range()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 12, soil: 75m, temp: 25m);
+
+        (await field.Alerts(AlertType.DiseaseRisk)).Should().ContainSingle()
+            .Which.Values.Should().Be(new AlertValues(70m, 75m, 720, 25m, 20m, 32m, null));
+    }
+
+    [Fact]
+    public async Task Rain_keeps_the_reading_or_the_total_of_the_window()
+    {
+        await using var field = await CreateAsync();
+
+        await field.Read(0, rain: 30m);
+        await field.Read(0.5, rain: 30.5m);
+
+        (await field.Alerts(AlertType.HeavyRain)).Should().ContainSingle()
+            .Which.Values.Should().Be(new AlertValues(20m, 30m, null, null, null, null, null));
+        (await field.Alerts(AlertType.HeavyRain, AlertSeverity.Critical)).Should().ContainSingle()
+            .Which.Values.Should().Be(new AlertValues(50m, 60.5m, 60, null, null, null, null));
+    }
+
+    [Fact]
     public async Task Drought_fires_only_after_24_hours()
     {
         await using var field = await CreateAsync();
