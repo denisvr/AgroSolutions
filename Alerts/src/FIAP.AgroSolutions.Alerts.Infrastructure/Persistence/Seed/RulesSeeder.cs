@@ -10,7 +10,8 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 /// Essas regras representam o conhecimento de domínio do sistema
 /// (condições climáticas, hídricas e operacionais relevantes para o campo).
 ///
-/// Num banco que já tem regras, só o texto das mensagens é atualizado: os limites gravados não mudam.
+/// Entram as regras cuja chave ainda não existe no banco. Das que já existem, só o texto das mensagens
+/// é atualizado: os limites gravados e a regra ligada ou desligada não mudam.
 /// </summary>
 public static class RulesSeeder
 {
@@ -180,18 +181,40 @@ public static class RulesSeeder
                 SecondaryMaxValue = 32m,
                 ClearMargin = 5m,
                 MessageTemplate = "Umidade do solo de {threshold}% ou mais e temperatura entre 20 e 32 °C por {hours} h, com risco de doença. Medição que abriu o alerta: {value}% e {secondary} °C."
+            },
+
+            // --------------------------------------------------
+            // 8) SENSOR SEM LEITURAS
+            // Falha operacional: o talhão parou de enviar dados.
+            // Avaliada pelo relógio do servidor, fora do motor.
+            // --------------------------------------------------
+            new AlertRule
+            {
+                RuleKey = "SensorStaleV1",
+                Name = "Sensor sem leituras (24h)",
+                IsEnabled = true,
+                Type = AlertType.SensorStale,
+                Severity = AlertSeverity.Warning,
+                Kind = RuleKind.Silence,
+                Metric = SensorMetric.HoursSinceLastReading,
+                Operator = ComparisonOp.GreaterOrEqual,
+                ThresholdValue = 24m,
+                MessageTemplate = "O sensor não envia leituras há {threshold} h ou mais."
             }
         };
 
         var existing = await db.AlertRules.ToListAsync(ct);
-        if (existing.Count == 0)
+        foreach (var rule in rules)
         {
-            db.AlertRules.AddRange(rules);
-        }
-
-        foreach (var rule in existing)
-        {
-            rule.MessageTemplate = rules.Find(r => r.RuleKey == rule.RuleKey)?.MessageTemplate ?? rule.MessageTemplate;
+            var current = existing.Find(r => r.RuleKey == rule.RuleKey);
+            if (current is null)
+            {
+                db.AlertRules.Add(rule);
+            }
+            else
+            {
+                current.MessageTemplate = rule.MessageTemplate;
+            }
         }
 
         await db.SaveChangesAsync(ct);

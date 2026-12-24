@@ -39,7 +39,7 @@ The version 1 dashboard also had a risk score, trends and written "insights". Th
 
 The title is the answer: how many fields need attention.
 
-- Each field has one state, worst first: **critical**, **warning** (an open alert, or moisture below the limit of the crop), **no data** (no reading ever, or none received in the last 24 hours) and **normal**.
+- Each field has one state, worst first: **critical**, **warning** (an open alert, or moisture below the limit of the crop), **no data** (no reading ever, or none received in the last 24 hours and no open alert) and **normal**.
 - Each row says why in one sentence, and shows soil moisture as a bar with a mark at the drought limit.
 - The map marks each field at its own coordinates, or else at those of its farm. Fields at the same point share a marker. A button on the map shows all of them again.
 - With more than one farm, a filter limits the list, the map and the title to one of them.

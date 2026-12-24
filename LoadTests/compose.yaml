@@ -1,0 +1,24 @@
+# Used on top of ../compose.yaml by run.sh: a separate copy of the system, with its own empty
+# databases and no published port, so the one in daily use is not touched.
+name: agrosolutions-load
+
+services:
+  rabbitmq:
+    ports: !reset []
+  farm:
+    ports: !reset []
+  sensor-ingestion:
+    ports: !reset []
+  alerts:
+    ports: !reset []
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    volumes:
+      # Relative to the main compose file.
+      - ./LoadTests/ingestion.js:/ingestion.js:ro
+    environment:
+      RATE: ${RATE:-100}
+      SECONDS: ${SECONDS_PER_STEP:-30}
+    command: run --quiet /ingestion.js

@@ -72,6 +72,8 @@ Dates and times in responses are UTC and end in `Z`. The weather forecast gives 
 
 Sensor readings that are physically impossible, such as 900 °C, or dated in the future are refused before they are stored. A reading or simulation for a field that does not exist gets a 404.
 
+A sensor that did not get the answer can send the reading again. Values are kept with two decimals, and a reading with the same field, time of measurement and three values as a stored one is that reading: it gets a 200 with it, and nothing is saved or published. A new reading gets a 201. A unique index covers two sends at the same moment. Readings of the same instant with any different value are all kept, because [the sensors of a field share one key](decisions.md#17-give-the-sensors-of-each-field-a-key). The limit: two sensors of one field that measure exactly the same values at the same instant count as one reading.
+
 ## Data ownership
 
 Each service owns its database, and no service reads another's tables.

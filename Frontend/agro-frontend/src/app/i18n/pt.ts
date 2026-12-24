@@ -138,6 +138,7 @@ export const pt = {
       second: string,
     ) =>
       `Umidade do solo de ${limit} ou mais e temperatura entre ${min} e ${max} por ${hours} h, com risco de doença. Medição que abriu o alerta: ${value} e ${second}.`,
+    silent: (hours: string) => `O sensor não envia leituras há ${hours} h ou mais.`,
   },
   rules: {
     // subject: começa a frase; name: no meio dela; companion: a segunda medida.
@@ -169,6 +170,7 @@ export const pt = {
     ) => `${subject} ${condition} com ${second} entre ${min} e ${max} por ${time}`,
     single: (subject: string, condition: string) => `${subject} ${condition} em uma única leitura`,
     rainSum: (condition: string, time: string) => `Chuva somada ${condition} em ${time}`,
+    silence: (time: string) => `Nenhuma leitura recebida por ${time}`,
     reached: {
       LessThan: (v: string) => `chega a ${v} ou mais`,
       LessOrEqual: (v: string) => `passa de ${v}`,
@@ -178,6 +180,7 @@ export const pt = {
     closes: (name: string, reached: string) => `Fecha quando ${name} ${reached}`,
     orLeaves: (sentence: string, name: string, min: string, max: string) =>
       `${sentence} ou ${name} sai da faixa de ${min} a ${max}`,
+    closesOnReading: 'Fecha quando o sensor volta a enviar leituras.',
     closesAtMargin: (points: string) =>
       `Fecha quando a umidade chega a ${points} pontos acima do limite.`,
     closesAtCropLimit: 'Fecha quando a umidade volta ao limite da cultura.',
@@ -401,7 +404,7 @@ export const pt = {
   rulesPage: {
     title: 'Regras de alerta',
     intro:
-      'A cada leitura de um sensor, o sistema confere as regras abaixo. Quando a condição de uma delas é atendida, abre um alerta no talhão; quando a condição acaba, fecha o alerta. O tempo que conta é o da medição. Sem leituras novas, nada abre nem fecha.',
+      'A cada leitura de um sensor, o sistema confere as regras abaixo. Quando a condição de uma delas é atendida, abre um alerta no talhão; quando a condição acaba, fecha o alerta. O tempo que conta é o da medição. Sem leituras novas, só o alerta de sensor sem leituras abre.',
     loadFailed: 'Não foi possível carregar as regras.',
     details: 'Detalhes técnicos',
     key: 'Chave',

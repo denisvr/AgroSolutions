@@ -45,7 +45,7 @@ public sealed class AlertScenario : IAsyncDisposable
     }
 
     public async Task Read(double hour, decimal soil = 55m, decimal temp = 26m, decimal rain = 0m, Guid? fieldId = null,
-        bool saveFails = false)
+        bool saveFails = false, double? receivedHour = null, Guid? readingId = null)
     {
         await using var ctx = Context();
         var engine = new AlertEngineService(new FieldStateRepository(ctx), new AlertRepository(ctx),
@@ -54,14 +54,30 @@ public sealed class AlertScenario : IAsyncDisposable
         await engine.ProcessAsync(new SensorReadingReceivedEvent
         {
             EventType = "SensorReadingReceived",
-            ReadingId = Guid.NewGuid(),
+            ReadingId = readingId ?? Guid.NewGuid(),
             FieldId = fieldId ?? FieldId,
             SoilMoisturePercent = soil,
             TemperatureC = temp,
             RainMm = rain,
             MeasuredAtUtc = At(hour),
-            ReceivedAtUtc = At(hour).AddSeconds(1)
+            ReceivedAtUtc = receivedHour is { } received ? At(received) : At(hour).AddSeconds(1)
         }, CancellationToken.None);
+    }
+
+    /// <summary>Tells the service that the field exists, or was deleted, the way the queue does.</summary>
+    public async Task Announce(bool deleted = false)
+    {
+        await using var ctx = Context();
+        await new FieldChangedHandler<AlertsDbContext>(ctx)
+            .HandleAsync(new FieldChanged(FieldId, Guid.NewGuid(), deleted), CancellationToken.None);
+    }
+
+    /// <summary>The periodic check of silent sensors, with the server clock at the given hour.</summary>
+    public async Task CheckSilence(double hour)
+    {
+        await using var ctx = Context();
+        await new SilentSensorService(new FieldStateRepository(ctx), new AlertRepository(ctx),
+            new AlertRuleRepository(ctx), ctx).CheckAsync(At(hour), CancellationToken.None);
     }
 
     /// <summary>One reading per step, both ends included.</summary>

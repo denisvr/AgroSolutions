@@ -12,7 +12,8 @@ namespace FIAP.AgroSolutions.Alerts.Application.Services;
 /// (FieldState) e avalia as regras habilitadas, abrindo e fechando alertas.
 ///
 /// Todo o tempo das regras é o da medição; o motor não usa o relógio do servidor.
-/// Ele só roda quando chega leitura, então falta de dados não abre nem fecha nada.
+/// Ele só roda quando chega leitura, então falta de dados não abre nem fecha nada aqui:
+/// o sensor sem leituras é assunto do <see cref="SilentSensorService"/>.
 /// </summary>
 public class AlertEngineService
 {
@@ -82,7 +83,8 @@ public class AlertEngineService
             state.LastRainMm = evt.RainMm;
             state.UpdatedAtUtc = receivedAtUtc;
 
-            var rules = await _rules.GetEnabledAsync(ct);
+            // A regra de falta de leituras não é avaliada aqui e não ganha RuleState.
+            var rules = (await _rules.GetEnabledAsync(ct)).Where(r => r.Kind != RuleKind.Silence).ToList();
             // Lida a cada leitura: uma troca de cultura vale já na próxima.
             var crop = rules.Any(r => r.Type == AlertType.Drought)
                 ? await _states.GetCropAsync(evt.FieldId, ct)
@@ -357,7 +359,7 @@ public class AlertEngineService
     }
 
     // A mensagem é em português, seja qual for o idioma do servidor.
-    private static string Number(decimal value) => value.ToString("0.##", DecimalComma);
+    internal static string Number(decimal value) => value.ToString("0.##", DecimalComma);
 
     private static readonly NumberFormatInfo DecimalComma = new() { NumberDecimalSeparator = "," };
 

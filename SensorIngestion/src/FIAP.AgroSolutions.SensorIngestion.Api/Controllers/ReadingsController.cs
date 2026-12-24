@@ -34,9 +34,11 @@ public class ReadingsController : ControllerBase
     /// Após o registro, a leitura é publicada para processamento
     /// assíncrono pelo serviço de alertas.
     /// Quem manda é o produtor dono do talhão, com o seu login, ou o sensor, com a chave do talhão.
+    /// Reenviar uma leitura já gravada (mesmo instante e valores) responde 200 com a gravada.
     /// </summary>
     [HttpPost]
     [Authorize(Policy = SensorKeyAuthentication.ReadingSender)]
+    [ProducesResponseType(typeof(ReadingResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ReadingResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadingResponse>> Create([FromBody] CreateReadingRequest req, CancellationToken ct)
@@ -50,13 +52,17 @@ public class ReadingsController : ControllerBase
             return NotFound();
         }
 
-        var created = await _service.CreateAsync(req, ct);
+        var (reading, repeated) = await _service.CreateAsync(req, ct);
+        if (repeated)
+        {
+            return Ok(reading);
+        }
 
         // Retorna 201 Created com referência ao campo associado
         return CreatedAtAction(
             nameof(GetByField),
-            new { fieldId = created.FieldId },
-            created);
+            new { fieldId = reading.FieldId },
+            reading);
     }
 
     /// <summary>

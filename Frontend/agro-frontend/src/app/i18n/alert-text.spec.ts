@@ -29,6 +29,7 @@ const ALERTS = {
     secondaryMin: 20,
     secondaryMax: 32,
   }),
+  SensorStale: values({ limit: 24, measured: 24, minutes: null }),
 };
 
 const EXPECTED: Record<Language, string[]> = {
@@ -41,6 +42,7 @@ const EXPECTED: Record<Language, string[]> = {
     'Choveu 62 mm em 60 minutos. O limite é 50 mm.',
     'Choveu 0 mm em 7 dias, menos que o mínimo de 1 mm.',
     'Umidade do solo de 70% ou mais e temperatura entre 20 e 32 °C por 12 h, com risco de doença. Medição que abriu o alerta: 75% e 25 °C.',
+    'O sensor não envia leituras há 24 h ou mais.',
   ],
   en: [
     'Soil moisture below 40% for 24 h. Reading that opened the alert: 22.5%. Limit for Pasture.',
@@ -51,6 +53,7 @@ const EXPECTED: Record<Language, string[]> = {
     '62 mm of rain in 60 minutes. The limit is 50 mm.',
     '0 mm of rain in 7 days, less than the minimum of 1 mm.',
     'Soil moisture of 70% or higher and temperature from 20 to 32 °C for 12 h, with a risk of disease. Reading that opened the alert: 75% and 25 °C.',
+    'The sensor has sent no readings for 24 h or more.',
   ],
   es: [
     'Humedad del suelo por debajo de 40% durante 24 h. Medición que abrió la alerta: 22,5%. Límite para Pastura.',
@@ -61,6 +64,7 @@ const EXPECTED: Record<Language, string[]> = {
     'Cayeron 62 mm en 60 minutos. El límite es 50 mm.',
     'Cayeron 0 mm en 7 días, menos que el mínimo de 1 mm.',
     'Humedad del suelo de 70% o más y temperatura de 20 a 32 °C durante 12 h, con riesgo de enfermedad. Medición que abrió la alerta: 75% y 25 °C.',
+    'El sensor no envía lecturas desde hace 24 h o más.',
   ],
   fr: [
     'Humidité du sol sous 40 % pendant 24 h. Mesure qui a ouvert l’alerte : 22,5 %. Limite pour la culture : Pâturage.',
@@ -71,6 +75,7 @@ const EXPECTED: Record<Language, string[]> = {
     '62 mm de pluie en 60 minutes. La limite est de 50 mm.',
     '0 mm de pluie en 7 jours, moins que le minimum de 1 mm.',
     'Humidité du sol de 70 % ou plus et température de 20 à 32 °C pendant 12 h, avec un risque de maladie. Mesure qui a ouvert l’alerte : 75 % et 25 °C.',
+    'Le capteur n’envoie plus de mesures depuis 24 h ou plus.',
   ],
 };
 

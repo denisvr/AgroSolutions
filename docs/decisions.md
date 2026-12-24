@@ -79,7 +79,7 @@ The main technical decisions, written in English from the original wiki, the cod
 
 - **Context:** rules ignored gaps in the data, alerts never closed, one alert per type hid the extreme rain alert behind the heavy rain warning, and simulations mixed with the readings already in the field.
 - **Decision:** rules use only measured time. A gap over 6 hours breaks continuity, late readings are only stored, and each rule opens and closes its own alert. A simulation first deletes the readings of the field and sends `SensorReadingsCleared` through the readings queue, so Alerts deletes its readings, state and alerts in the same order.
-- **Consequence:** the seeded rules use real durations, so a demonstration needs a simulation that spans them. A simulation erases the alert history of the field. Nothing closes or opens while a sensor is silent. See [Alert engine](alert-engine.md).
+- **Consequence:** the seeded rules use real durations, so a demonstration needs a simulation that spans them. A simulation erases the alert history of the field. While a sensor is silent, only the [silent sensor alert](alert-engine.md#silent-sensor) opens. See [Alert engine](alert-engine.md).
 
 ## 13. Take the drought limit from the crop and close alerts with a margin
 
@@ -116,3 +116,21 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** the app was only in Portuguese, and the sentence of an alert was written by the rule engine and stored. A farmer can change language at any time, so a stored sentence cannot follow.
 - **Decision:** the engine also stores the numbers behind each alert, and the front end writes the sentence. The texts are one typed TypeScript file per language, with no translation library: a missing text fails the build, and the language changes without a reload. Known crops are shown in the chosen language and stored in Portuguese, the name the engine compares.
 - **Consequence:** the four languages travel in the bundle, and a new alert type needs a sentence in each one. Alerts from before this change, and types the front end does not know, show the Portuguese sentence. Error details from the API are not translated.
+
+## 19. Notice a silent sensor with a periodic check
+
+- **Context:** the engine runs only when a reading arrives, so a dead sensor looked like a quiet field. Version 1 had a check for this, turned off because its alerts never closed.
+- **Decision:** a check in Alerts runs every minute and is the only owner of this alert: it opens it after 24 hours without readings and closes it when they return. It is the only rule that uses the server clock, because silence has no measured time. The limit is a rule in the database, like the others.
+- **Consequence:** the Alerts service must stay on; one that scales to zero would not notice the silence. The alert closes up to a minute after the sensor returns. If the service is far behind, a working sensor can look silent.
+
+## 20. Recognise a reading by its content
+
+- **Context:** a sensor that loses the answer sends the reading again. It was stored twice, and its rain counted twice.
+- **Decision:** a reading with the same field, time and values as a stored one is the same reading, guarded by a unique index. An ID created by the sensor was the alternative, but it would change what every sensor sends.
+- **Consequence:** sending again is always safe. Two sensors of one field that measure exactly the same values at the same instant count as one reading.
+
+## 21. Keep one consumer for the rule engine
+
+- **Context:** the [load test](performance.md) showed that the API accepts 400 readings per second, but the engine evaluates about 100, because one consumer works in order.
+- **Decision:** keep it. The target is 100 readings per second, and the queue absorbs bursts above it. Splitting the queue by field is the known next step.
+- **Consequence:** above the limit, alerts are late, not lost.

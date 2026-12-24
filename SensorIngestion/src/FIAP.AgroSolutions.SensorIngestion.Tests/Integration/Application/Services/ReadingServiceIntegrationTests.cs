@@ -42,7 +42,7 @@ public class ReadingServiceIntegrationTests
 
         var msg = ctx.OutboxMessages.Single();
         msg.Type.Should().Be("SensorReadingReceived");
-        msg.Payload.Should().Contain(created.FieldId.ToString());
+        msg.Payload.Should().Contain(created.Reading.FieldId.ToString());
     }
 
     [Fact]

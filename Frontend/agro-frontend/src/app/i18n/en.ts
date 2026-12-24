@@ -122,6 +122,7 @@ export const en: Messages = {
       `${value} of rain in ${days} days, less than the minimum of ${limit}.`,
     disease: (limit, min, max, hours, value, second) =>
       `Soil moisture of ${limit} or higher and temperature from ${min} to ${max} for ${hours} h, with a risk of disease. Reading that opened the alert: ${value} and ${second}.`,
+    silent: (hours) => `The sensor has sent no readings for ${hours} h or more.`,
   },
   rules: {
     metrics: {
@@ -145,6 +146,7 @@ export const en: Messages = {
       `${subject} ${condition} with ${second} from ${min} to ${max} for ${time}`,
     single: (subject, condition) => `${subject} ${condition} in a single reading`,
     rainSum: (condition, time) => `Total rain ${condition} in ${time}`,
+    silence: (time) => `No reading received for ${time}`,
     reached: {
       LessThan: (v) => `reaches ${v} or more`,
       LessOrEqual: (v) => `goes above ${v}`,
@@ -154,6 +156,7 @@ export const en: Messages = {
     closes: (name, reached) => `Closes when ${name} ${reached}`,
     orLeaves: (sentence, name, min, max) =>
       `${sentence} or ${name} leaves the ${min} to ${max} range`,
+    closesOnReading: 'Closes when the sensor sends readings again.',
     closesAtMargin: (points) => `Closes when moisture is ${points} points above the limit.`,
     closesAtCropLimit: 'Closes when moisture is back to the crop limit.',
     closesAfter: (time) =>
@@ -366,7 +369,7 @@ export const en: Messages = {
   rulesPage: {
     title: 'Alert rules',
     intro:
-      'With every sensor reading, the system checks the rules below. When a rule’s condition is met, it opens an alert on the field; when the condition ends, it closes the alert. The time that counts is the time of the measurement. Without new readings, nothing opens or closes.',
+      'With every sensor reading, the system checks the rules below. When a rule’s condition is met, it opens an alert on the field; when the condition ends, it closes the alert. The time that counts is the time of the measurement. Without new readings, only the silent sensor alert opens.',
     loadFailed: 'We could not load the rules.',
     details: 'Technical details',
     key: 'Key',

@@ -18,7 +18,8 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | `compose.yaml` | Runs the whole system locally, without Azure; `start.cmd` starts it on Windows and opens the browser |
 | `Observability/Prometheus/` | Prometheus image and configuration |
 | `.github/workflows/ci.yml` | Current CI: builds and tests every service and the front end, and smoke-checks `docker compose up` |
-| `docs/` | Architecture, Azure infrastructure, hybrid connection of version 1, decisions, alert engine, CI/CD, observability |
+| `LoadTests/` | k6 load test, run on a separate copy of the system by `run.sh`; results in `docs/performance.md` |
+| `docs/` | Architecture, Azure infrastructure, hybrid connection of version 1, decisions, alert engine, CI/CD, observability, performance |
 
 ## Key code
 
@@ -26,6 +27,8 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 |---|---|
 | Transactional outbox | `SensorIngestion/src/*.Application/Services/ReadingService.cs`, `Farm/src/*.Infrastructure/Persistence/FarmDbContext.cs`, `Shared/FIAP.AgroSolutions.Messaging/Outbox/` |
 | Rule engine | `Alerts/src/*.Application/Services/AlertEngineService.cs` |
+| Silent sensor alert | `Alerts/src/*.Application/Services/SilentSensorService.cs`, `*.Infrastructure/Monitoring/SilentSensorMonitor.cs` |
+| Resent readings | `SensorIngestion/src/*.Application/Services/ReadingService.cs`, unique index in `*.Infrastructure/Persistence/IngestionDbContext.cs` |
 | Message consumer, retries and dead letters | `Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs`, `Alerts/src/*.Infrastructure/Consumers/SensorReadingHandler.cs` |
 | Traces | `Shared/FIAP.AgroSolutions.Messaging/MessagingTelemetry.cs` (message spans), `Shared/FIAP.AgroSolutions.ServiceDefaults/ServiceDefaults.cs` (setup and export) |
 | Copy of the fields in other services | `Shared/FIAP.AgroSolutions.Messaging/Fields/KnownField.cs` |
@@ -101,6 +104,7 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 - GitHub Actions does not start any job because of account billing, which only the owner can fix. Until then, run every test locally.
 - Build the solutions one after the other. Tests can then run in parallel with `--no-build`.
 - `npm install` drops two `@emnapi/*` entries from the lock file. Keep them, or `npm ci` fails on Node 24.
+- `RedeliveryTests.A_message_that_fails_again_returns_to_the_dead_queue_and_the_command_ends` failed once, on 24 December 2026, with every suite running in parallel. It passed in the next 11 runs, 9 of them under load. The cause is unknown: if it fails again, keep the message.
 - `docker compose up --wait` returns before the APIs are ready; allow a few seconds.
 - Preserve the line endings and BOM of existing files.
 - On the owner's machine, containers named `supabase_*` belong to another project. Do not stop Docker or prune.

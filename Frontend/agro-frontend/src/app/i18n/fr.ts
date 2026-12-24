@@ -125,6 +125,7 @@ export const fr: Messages = {
       `${value} de pluie en ${days} jours, moins que le minimum de ${limit}.`,
     disease: (limit, min, max, hours, value, second) =>
       `Humidité du sol de ${limit} ou plus et température de ${min} à ${max} pendant ${hours} h, avec un risque de maladie. Mesure qui a ouvert l’alerte : ${value} et ${second}.`,
+    silent: (hours) => `Le capteur n’envoie plus de mesures depuis ${hours} h ou plus.`,
   },
   rules: {
     metrics: {
@@ -152,6 +153,7 @@ export const fr: Messages = {
       `${subject} ${condition} avec ${second} de ${min} à ${max} pendant ${time}`,
     single: (subject, condition) => `${subject} ${condition} en une seule mesure`,
     rainSum: (condition, time) => `Cumul de pluie ${condition} en ${time}`,
+    silence: (time) => `Aucune mesure reçue pendant ${time}`,
     reached: {
       LessThan: (v) => `atteint ${v} ou plus`,
       LessOrEqual: (v) => `dépasse ${v}`,
@@ -161,6 +163,7 @@ export const fr: Messages = {
     closes: (name, reached) => `Se ferme quand ${name} ${reached}`,
     orLeaves: (sentence, name, min, max) =>
       `${sentence} ou quand ${name} sort de la plage de ${min} à ${max}`,
+    closesOnReading: 'Se ferme quand le capteur envoie de nouveau des mesures.',
     closesAtMargin: (points) =>
       `Se ferme quand l’humidité atteint ${points} points au-dessus de la limite.`,
     closesAtCropLimit: 'Se ferme quand l’humidité revient à la limite de la culture.',
@@ -389,7 +392,7 @@ export const fr: Messages = {
   rulesPage: {
     title: 'Règles d’alerte',
     intro:
-      'À chaque mesure d’un capteur, le système vérifie les règles ci-dessous. Quand la condition de l’une d’elles est remplie, il ouvre une alerte sur la parcelle ; quand la condition prend fin, il ferme l’alerte. Le temps qui compte est celui de la mesure. Sans nouvelles mesures, rien ne s’ouvre ni ne se ferme.',
+      'À chaque mesure d’un capteur, le système vérifie les règles ci-dessous. Quand la condition de l’une d’elles est remplie, il ouvre une alerte sur la parcelle ; quand la condition prend fin, il ferme l’alerte. Le temps qui compte est celui de la mesure. Sans nouvelles mesures, seule l’alerte de capteur sans mesures s’ouvre.',
     loadFailed: 'Impossible de charger les règles.',
     details: 'Détails techniques',
     key: 'Clé',

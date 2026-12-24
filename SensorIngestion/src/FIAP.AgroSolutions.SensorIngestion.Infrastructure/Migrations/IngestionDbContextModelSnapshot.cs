@@ -135,7 +135,8 @@ namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FieldId", "MeasuredAtUtc");
+                    b.HasIndex("FieldId", "MeasuredAtUtc", "SoilMoisturePercent", "TemperatureC", "RainMm")
+                        .IsUnique();
 
                     b.ToTable("SensorReadings", (string)null);
                 });

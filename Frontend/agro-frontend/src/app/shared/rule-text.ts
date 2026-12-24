@@ -31,6 +31,9 @@ const unknownRule = (rule: RuleEngineRule) => (language() === 'pt' ? rule.name :
 export function describeRule(rule: RuleEngineRule): string {
   const texts = t().rules;
   const unknown = unknownRule(rule);
+  // Falta de leituras: não há medida, o limite é o tempo em horas.
+  if (rule.kind === 'Silence') return texts.silence(timeText(rule.thresholdValue * 60));
+
   const { metric, operator } = rule;
   if (!isMetric(metric) || !isOperator(operator)) return unknown;
 
@@ -77,6 +80,8 @@ export function describeRule(rule: RuleEngineRule): string {
 /** Quando o motor fecha o alerta sozinho. Nulo para o que a tela não conhece. */
 export function describeClosing(rule: RuleEngineRule): string | null {
   const texts = t().rules;
+  if (rule.kind === 'Silence') return texts.closesOnReading;
+
   const { metric, operator } = rule;
   if (!isMetric(metric) || !isOperator(operator) || describeRule(rule) === unknownRule(rule)) {
     return null;

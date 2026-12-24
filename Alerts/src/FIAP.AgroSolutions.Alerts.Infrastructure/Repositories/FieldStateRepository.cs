@@ -29,8 +29,21 @@ public class FieldStateRepository : IFieldStateRepository
             .Where(x => x.OwnerUserId == ownerUserId && !x.Deleted)
             .ToDictionaryAsync(x => x.FieldId, x => x.Crop, ct);
 
+    public Task<List<FieldState>> GetSilentAsync(DateTime lastReadingUpToUtc, CancellationToken ct) =>
+        _db.FieldStates.AsNoTracking()
+            .Where(x => x.LastReadingAtUtc <= lastReadingUpToUtc
+                && _db.KnownFields.Any(f => f.FieldId == x.FieldId && !f.Deleted))
+            .ToListAsync(ct);
+
     public async Task UpsertAsync(FieldState state, CancellationToken ct)
     {
+        // O estado vindo do GetAsync já é rastreado: o commit grava o que mudou, sem consultar de novo.
+        // Só as regras novas da lista precisam ser notadas, o que o EF faz no SaveChanges.
+        if (_db.Entry(state).State != EntityState.Detached)
+        {
+            return;
+        }
+
         var existing = await _db.FieldStates
             .Include(x => x.Rules)
             .FirstOrDefaultAsync(x => x.FieldId == state.FieldId, ct);

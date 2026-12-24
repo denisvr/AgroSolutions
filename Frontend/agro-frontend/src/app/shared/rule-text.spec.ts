@@ -15,7 +15,7 @@ const rule = (over: Partial<RuleEngineRule>): RuleEngineRule => ({
   ...over,
 });
 
-// As 8 regras do RulesSeeder.
+// As 9 regras do RulesSeeder.
 const SEEDED: [string, Partial<RuleEngineRule>, string, string][] = [
   [
     'drought',
@@ -98,6 +98,17 @@ const SEEDED: [string, Partial<RuleEngineRule>, string, string][] = [
     },
     'Umidade do solo a partir de 70% com temperatura entre 20 e 32 °C por 12 h',
     'Fecha quando a umidade fica abaixo de 65% ou a temperatura sai da faixa de 20 a 32 °C.',
+  ],
+  [
+    'silent sensor',
+    {
+      kind: 'Silence',
+      metric: 'HoursSinceLastReading',
+      operator: 'GreaterOrEqual',
+      thresholdValue: 24,
+    },
+    'Nenhuma leitura recebida por 24 h',
+    'Fecha quando o sensor volta a enviar leituras.',
   ],
 ];
 

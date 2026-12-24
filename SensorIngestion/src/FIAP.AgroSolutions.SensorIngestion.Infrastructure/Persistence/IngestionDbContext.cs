@@ -22,6 +22,8 @@ public class IngestionDbContext : DbContext, IUnitOfWork
         return base.SaveChangesAsync(ct);
     }
 
+    public void DiscardChanges() => ChangeTracker.Clear();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SensorReading>(b =>
@@ -35,7 +37,9 @@ public class IngestionDbContext : DbContext, IUnitOfWork
             b.Property(x => x.MeasuredAtUtc).IsRequired();
             b.Property(x => x.ReceivedAtUtc).IsRequired();
 
-            b.HasIndex(x => new { x.FieldId, x.MeasuredAtUtc });
+            // Uma leitura repetida não entra duas vezes, mesmo com envios em paralelo.
+            b.HasIndex(x => new { x.FieldId, x.MeasuredAtUtc, x.SoilMoisturePercent, x.TemperatureC, x.RainMm })
+                .IsUnique();
         });
 
         modelBuilder.Entity<SensorKey>(b =>

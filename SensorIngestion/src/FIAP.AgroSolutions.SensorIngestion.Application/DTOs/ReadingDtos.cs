@@ -37,3 +37,6 @@ public record CreateReadingRequest(
 }
 
 public record ReadingResponse(Guid Id, Guid FieldId, decimal SoilMoisturePercent, decimal TemperatureC, decimal RainMm, DateTime MeasuredAtUtc, DateTime ReceivedAtUtc);
+
+/// <param name="Repeated">A leitura já estava gravada: é um reenvio, e nada foi salvo.</param>
+public record ReadingResult(ReadingResponse Reading, bool Repeated);

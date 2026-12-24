@@ -40,6 +40,23 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
     }
 
     [Fact]
+    public async Task A_resent_reading_is_answered_with_200_and_the_stored_one()
+    {
+        var reading = Valid;
+        await api.AnnounceFieldAsync(reading.FieldId, UserId);
+        var first = await _client.PostAsJsonAsync("/api/readings", reading);
+
+        var again = await _client.PostAsJsonAsync("/api/readings", reading);
+
+        first.StatusCode.Should().Be(HttpStatusCode.Created);
+        again.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await again.Content.ReadFromJsonAsync<ReadingResponse>())!.Id
+            .Should().Be((await first.Content.ReadFromJsonAsync<ReadingResponse>())!.Id);
+        (await _client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}"))
+            .Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Times_are_written_as_utc()
     {
         var reading = Valid with { MeasuredAtUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc) };

@@ -68,6 +68,17 @@ export interface paths {
                 };
             };
             responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ReadingResponse"];
+                        "application/json": components["schemas"]["ReadingResponse"];
+                        "text/json": components["schemas"]["ReadingResponse"];
+                    };
+                };
                 /** @description Created */
                 201: {
                     headers: {
