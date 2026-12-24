@@ -83,12 +83,12 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 
 | Non-blank lines | Version 1 | Version 2.0 |
 |---|---:|---:|
-| C# | 5,013 | 5,029 |
-| Front end | 6,277 | 5,959 |
+| C# | 5,013 | 5,070 |
+| Front end | 6,277 | 8,093 |
 | YAML | 2,880 | 275 |
-| Tests, C# and front end | 1,101 | 6,817 |
+| Tests, C# and front end | 1,101 | 7,200 |
 
-<div align="center"><sub>Same filter for both. Not counted: EF Core migrations and, in version 2.0, 1,606 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
+<div align="center"><sub>Same filter for both. The front end of version 2.0 includes 1,770 lines of texts in four languages. Not counted: EF Core migrations and, in version 2.0, 1,623 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
 
 ## Version 1: built within real limits
 
