@@ -4,7 +4,7 @@ Factual map of the repository, for code assistants and automated reviewers.
 
 ## What this is
 
-An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front end, RabbitMQ and SQL Server. It was a postgraduate final project, delivered in February 2026. The `hackathon-final` tag is the unmodified delivery; later commits add documentation and the work on version 2.0. Its current state and next steps are in [`docs/handoff.md`](docs/handoff.md).
+An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front end, RabbitMQ and SQL Server. It was a postgraduate final project, delivered in February 2026. The `hackathon-final` tag is the unmodified delivery; later commits add documentation and the work on version 2.0.
 
 ## Layout
 
@@ -76,3 +76,25 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 - There is no user service. Identity comes from Entra ID tokens, or from the development sign-in when running locally. The Users service, its Kubernetes manifests and its Azure Function exist only in the `hackathon-final` tag.
 - Nothing is deployed today. The original Azure DevOps pipelines are also only in that tag.
 - Known limitations are listed in the README.
+
+## How we work
+
+- Talk to Denis in Portuguese. Documentation and commits are in English.
+- One branch and one pull request per step. **Denis decides every merge.**
+- A fix comes with a test that failed before it. Documentation changes in the same pull request.
+- State only what was verified, and say what was not tested.
+- Three models share the work, all at medium effort:
+  - **Claude Opus 5.6** plans, reviews, tests in the browser and opens the pull request.
+  - **Claude Sonnet 5.6** implements, as a subagent.
+  - **Codex Sol** (`gpt-6.2-sol`) reviews the diff independently, read-only, when the Codex CLI is available. If it is not, say so in the pull request. Opus checks each finding before acting on it.
+- Ask before making the repository public, creating paid resources or touching accounts. Never move the `hackathon-final` tag, and never add the course material in `../docs`.
+- Decided: keep three microservices without Users, Angular with PrimeNG, Leaflet with OpenStreetMap. Out of scope: Kubernetes or infrastructure as code without a real environment, API gateway, MediatR, MassTransit, Aspire, and AI or a DSL in the rule engine.
+
+## Traps
+
+- GitHub Actions does not start any job because of account billing, which only Denis can fix. Until then, run every test locally.
+- Build the solutions one after the other. Tests can then run in parallel with `--no-build`.
+- `npm install` drops two `@emnapi/*` entries from the lock file. Keep them, or `npm ci` fails on Node 24.
+- `docker compose up --wait` returns before the APIs are ready; allow a few seconds.
+- Preserve the line endings and BOM of existing files.
+- On Denis's machine, containers named `supabase_*` belong to another project. Do not stop Docker or prune.
