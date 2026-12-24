@@ -179,6 +179,8 @@ public class SensorSimulatorService
 
         var now = DateTime.UtcNow;
         decimal soil = 65m;
+        // Chuva das horas puladas pelo intervalo, entregue à próxima leitura.
+        decimal skippedRain = 0m;
 
         for (int i = 0; i < times.Length; i++)
         {
@@ -204,11 +206,13 @@ public class SensorSimulatorService
 
             if (diffMinutes % stepMinutes != 0)
             {
+                skippedRain += precs[i];
                 continue;
             }
 
             var temp = temps[i];
-            var rain = precs[i];
+            var rain = skippedRain + precs[i];
+            skippedRain = 0m;
 
             var evap = Math.Max(0.2m, (temp - 18m) * 0.15m);
             soil = Clamp(soil + (rain * 0.8m) - evap, 10m, 95m);

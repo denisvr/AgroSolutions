@@ -21,10 +21,9 @@ export const routes: Routes = [
                     import('./features/map/map.page').then(m => m.MapPage),
             },
             {
-                path: 'dashboard',
+                path: 'fields/:fieldId',
                 loadComponent: () =>
-                    import('./features/dashboard/pages/overview/overview.page')
-                        .then(m => m.OverviewPage),
+                    import('./features/field/field.page').then(m => m.FieldPage),
             },
             { path: '', pathMatch: 'full', redirectTo: 'map' },
             {

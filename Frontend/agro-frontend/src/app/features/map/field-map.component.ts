@@ -15,7 +15,8 @@ import {
   DOCUMENT,
 } from '@angular/core';
 import * as L from 'leaflet';
-import { MapPoint, STATE_INFO, nextSelection } from './map-model';
+import { STATE_INFO } from '../../shared/field-state';
+import { MapPoint, nextSelection } from './map-model';
 
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTRIBUTION =

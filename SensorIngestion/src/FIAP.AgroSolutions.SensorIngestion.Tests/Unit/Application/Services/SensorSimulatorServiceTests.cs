@@ -80,6 +80,30 @@ public class SensorSimulatorServiceTests
     }
 
     [Fact]
+    public async Task Weather_history_keeps_the_rain_of_the_hours_it_skips()
+    {
+        var yesterday = DateTime.UtcNow.Date.AddDays(-1);
+        var archive = new OpenMeteoArchiveResponse
+        {
+            Hourly = new Hourly
+            {
+                Time = Enumerable.Range(0, 4).Select(h => yesterday.AddHours(h).ToString("yyyy-MM-ddTHH:mm")).ToArray(),
+                Temperature_2m = [20m, 20m, 20m, 20m],
+                Precipitation = [0m, 10m, 0m, 0m]
+            }
+        };
+        var repo = new CapturingRepo();
+        var sim = new SensorSimulatorService(new ReadingService(repo, new NoopOutbox(), new NoopUow()), new StubWeather(archive));
+
+        await sim.GenerateWeatherHistoryAsync(Guid.NewGuid(), 10m, 10m, days: 2, TimeSpan.FromHours(3), CancellationToken.None);
+
+        repo.Added.Should().HaveCount(2);
+        repo.Added[1].RainMm.Should().BeApproximately(10m, 0.1m);
+        // 10 mm somam 8 pontos ao solo; o ruído é de no máximo 1,5 por leitura.
+        (repo.Added[1].SoilMoisturePercent - repo.Added[0].SoilMoisturePercent).Should().BeGreaterThan(4m);
+    }
+
+    [Fact]
     public async Task GenerateWeatherHistoryAsync_ShouldRespectStepMinutes_AndKeepValidRanges()
     {
         // Arrange

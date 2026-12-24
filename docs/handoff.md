@@ -14,29 +14,24 @@ Version 2.0 is a portfolio project: **simpler, more correct and easy to run**. A
 
 ## Now
 
-- `main` has steps 1 to 10. **Step 11a, the map page, is in [PR 14](https://github.com/denisvr/AgroSolutions/pull/14)**, branch `feat/map-screen`, reviewed and waiting for Denis to approve the merge.
-- Last local run: 180 back-end tests (Alerts 83, Farm 44, Sensor Ingestion 42, Shared 11) and 34 front-end tests pass.
+- `main` has steps 1 to 11a (the map page). **Step 11b, the field page, is in [PR 15](https://github.com/denisvr/AgroSolutions/pull/15)**, branch `feat/field-page`, reviewed and waiting for Denis to approve the merge. It replaces the dashboard and generates the API types.
+- Last local run: 189 back-end tests (Alerts 85, Farm 47, Sensor Ingestion 46, Shared 11) and 68 front-end tests pass.
 - **GitHub Actions does not start any job** because of account billing. Only Denis can fix it. Until then, run every test locally.
 - Never tested: sign-in with a real Entra ID tenant, Apple Silicon, CI on GitHub, and the pages in a browser set to a Brazilian time zone.
 
 ## Next
 
-1. Merge PR 14, after Denis approves.
-2. **Field page** (Angular), which replaces the dashboard (`overview.page.ts`, 1,314 lines). Generate the API types instead of writing them by hand. Do not carry over these faults:
-   - failed calls become empty lists, so an error looks like "no data";
-   - changing the field while a reload is running can show data of the previous one;
-   - a field without readings appeared with risk 100;
-   - errors are read from `error.message`, but the APIs answer with `problem+json`.
-3. **Alerts page**, replacing the current one. Then remove PrimeFlex once no page uses it, and add one end-to-end test.
-4. **Finish:** trace one reading from arrival to alert across the services, update the README, and publish code and YAML numbers against `hackathon-final`.
+1. Merge PR 15, after Denis approves.
+2. **Alerts page**, replacing the current one. Then remove PrimeFlex once no page uses it, and add one end-to-end test.
+3. **Finish:** trace one reading from arrival to alert across the services, update the README, and publish code and YAML numbers against `hackathon-final`.
 
-Numbers so far, for step 4: YAML went from 3,218 to 226 lines. C# without tests and migrations was 5,951 lines in the tag; measure it again at the end, with the same filter for both.
+Numbers so far, for step 3: YAML went from 3,218 to 226 lines. C# without tests and migrations was 5,951 lines in the tag; measure it again at the end, with the same filter for both.
 
 ## Small findings, not fixed
 
-- Dead code: the root file `file`, the three `.http` files, and `loginRequest`, `getClaims` and `consumeReturnUrl` in the front end.
+- Dead code: the root file `file`, the three `.http` files, and `loginRequest`, `getClaims`, `consumeReturnUrl` and `getReadingsByFieldFromAlertsAsArray` in the front end.
 - An Open-Meteo failure becomes a 500 in Farm (`WeatherQueryService`).
-- Chart buckets longer than 60 minutes are grouped as 60 (`SensorsQueryService.TruncateToBucket`, in Alerts).
+- Chart buckets longer than 60 minutes are grouped as 60 (`SensorsQueryService.TruncateToBucket`, in Alerts). The field page avoids it by asking for 15, which also fits time zones with a half-hour offset.
 - `DatabaseInitializer` in Sensor Ingestion logs through Serilog, which is not configured.
 - Swagger does not accept the development sign-in.
 - `prometheus.yml`, `environment.prod.ts` and the CORS settings still name Azure hosts that no longer exist.

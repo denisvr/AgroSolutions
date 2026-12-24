@@ -87,4 +87,46 @@ public class WeatherQueryServiceTests
         res2.Should().NotBeNull();
         handler.CallCount.Should().Be(1);
     }
+
+    [Theory]
+    [InlineData(-55.721, "latitude=-12.542&longitude=-55.721")]
+    [InlineData(null, null)]
+    public async Task A_field_with_half_a_position_never_mixes_it_with_the_farm(double? farmLongitude, string? expected)
+    {
+        await using var db = new SqliteInMemoryDb();
+        using var ctx = FarmDbContextFactory.Create(db.Connection);
+        var owner = Guid.NewGuid();
+        var farm = new Domain.Entities.Farm
+        {
+            OwnerUserId = owner,
+            Name = "Fazenda",
+            Latitude = -12.542m,
+            Longitude = (decimal?)farmLongitude
+        };
+        var field = new Field { OwnerUserId = owner, FarmId = farm.Id, Name = "Talhão", Crop = "Soja", Latitude = -1m };
+        ctx.Farms.Add(farm);
+        ctx.Fields.Add(field);
+        await ctx.SaveChangesAsync();
+
+        string? asked = null;
+        var handler = new StubHttpMessageHandler(req =>
+        {
+            asked = req.RequestUri!.Query;
+            return StubHttpMessageHandler.Json(OkForecastJson(-12.542, -55.721));
+        });
+        var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.open-meteo.com/") };
+        var sut = new WeatherQueryService(ctx, new StubHttpClientFactory(client), new MemoryCache(new MemoryCacheOptions()));
+
+        var result = await sut.GetForecastByFieldAsync(owner, field.Id, CancellationToken.None);
+
+        if (expected is null)
+        {
+            result.Should().BeNull();
+            handler.CallCount.Should().Be(0);
+        }
+        else
+        {
+            asked.Should().Contain(expected);
+        }
+    }
 }

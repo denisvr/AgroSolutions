@@ -46,6 +46,7 @@ jobs:
           cache: npm
           cache-dependency-path: Frontend/agro-frontend/package-lock.json
       - run: npm ci
+      - run: npm run api:check
       - run: npm run build
       - run: npm test -- --watch=false
 

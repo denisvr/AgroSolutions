@@ -52,8 +52,7 @@
       @if (row.fieldId === selectedId()) {
         <a
           class="open"
-          routerLink="/dashboard"
-          [queryParams]="{ farmId: row.farmId, fieldId: row.fieldId }"
+          [routerLink]="['/fields', row.fieldId]"
           [attr.aria-label]="'Ver talhão ' + row.name"
         >
           Ver talhão <i class="pi pi-arrow-right" aria-hidden="true"></i>

@@ -92,3 +92,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** the home page has to show where the fields that need attention are. A field has only a pair of coordinates, and nothing is deployed that could hold a map service key.
 - **Decision:** Leaflet with the OpenStreetMap standard tiles, which need no account or key. Each field is a point, not a boundary: no boundary data exists, and collecting it would need drawing tools.
 - **Consequence:** the browser contacts openstreetmap.org, whose tile usage policy is meant for light use and offers no guarantee of service. A heavier or commercial use would need another tile provider. The map does not show the size or shape of a field.
+
+## 15. Generate the front-end types from the APIs and drop the risk score
+
+- **Context:** the front end declared the API types by hand, so a change in an API showed up only when a page broke. The dashboard also computed a risk score whose weights had no source and could contradict the rule engine.
+- **Decision:** a test in each API compares its OpenAPI document with a committed copy, and `openapi-typescript` generates the types from the copies. The field page shows what the rules decided and no score of its own.
+- **Consequence:** changing an API means updating two generated files, and CI fails otherwise. Only the types are generated; the URLs and query parameters are still written by hand.

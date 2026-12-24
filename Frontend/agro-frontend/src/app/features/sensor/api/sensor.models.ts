@@ -1,23 +1,11 @@
-export interface ReadingResponse {
-  id: string;
-  fieldId: string;
-  soilMoisturePercent: number;
-  temperatureC: number;
-  rainMm: number;
-  measuredAtUtc: string;
-  receivedAtUtc: string; 
-}
+import type { components } from '../../../api/alerts';
 
-export interface ReadingVm extends ReadingResponse {
-  delaySeconds: number;
-}
+type Schemas = components['schemas'];
 
-export interface PagedResult<T> {
-  items: T[];
-  page: number;
-  pageSize: number;
-  total: number;
-}
+export type ReadingResponse = Schemas['ReadingResponse'];
+export type PagedResult = Schemas['ReadingResponsePagedResult'];
+export type SensorSeriesResponse = Schemas['SensorSeriesResponse'];
+export type SensorSeriesPoint = Schemas['SensorSeriesPoint'];
 
 export type SimulationScenario =
   | 'normal'
@@ -26,10 +14,3 @@ export type SimulationScenario =
   | 'heavyrain'
   | 'norain'
   | 'disease';
-
-export interface SimulationAcceptedResponse {
-  fieldId: string;
-  count: number;
-  stepSeconds: number;
-  scenario: string;
-}

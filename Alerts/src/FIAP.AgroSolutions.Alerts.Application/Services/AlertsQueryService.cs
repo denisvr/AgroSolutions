@@ -93,7 +93,8 @@ public class AlertsQueryService
             state?.LastReadingAtUtc,
             state?.UpdatedAtUtc ?? DateTime.UtcNow,
             activeItems,
-            droughtLimit
+            droughtLimit,
+            state?.LastTemperatureC
         );
     }
 

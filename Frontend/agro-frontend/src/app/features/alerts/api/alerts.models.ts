@@ -1,34 +1,8 @@
-export type AlertsApiSeverity = 'Info' | 'Warning' | 'Critical';
+import type { components } from '../../../api/alerts';
 
-export interface AlertResponse {
-  id: string;
-  fieldId: string;
-  type: string;
-  severity: string;
-  message: string;
-  triggeredAtUtc: string;
-  resolvedAtUtc: string | null;
-}
+type Schemas = components['schemas'];
 
-export interface ActiveAlertItem {
-  id: string;
-  type: string;
-  severity: string;
-  message: string;
-  triggeredAtUtc: string;
-}
-
-export interface FieldStatusResponse {
-  fieldId: string;
-  status: string;
-  lastSoilMoisturePercent: number | null;
-  lastReadingAtUtc: string | null;
-  updatedAtUtc: string;
-  activeAlerts: ActiveAlertItem[];
-  droughtLimitPercent: number | null;
-}
-
-export interface ResolveResponse {
-  resolvedCount: number;
-  resolvedAtUtc: string;
-}
+export type AlertResponse = Schemas['AlertResponse'];
+export type ActiveAlertItem = Schemas['ActiveAlertItem'];
+export type FieldStatusResponse = Schemas['FieldStatusResponse'];
+export type ResolveResponse = Schemas['ResolveResponse'];

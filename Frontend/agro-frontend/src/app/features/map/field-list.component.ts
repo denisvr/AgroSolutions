@@ -8,7 +8,8 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FieldRow, STATE_INFO, moistureText, timeAgo } from './map-model';
+import { STATE_INFO, moistureText, timeAgo } from '../../shared/field-state';
+import { FieldRow } from './map-model';
 
 @Component({
   selector: 'app-field-list',

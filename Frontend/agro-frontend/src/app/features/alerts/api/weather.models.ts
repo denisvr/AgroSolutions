@@ -1,23 +1,6 @@
-export type WeatherForecastResponse = {
-  location: string;
-  latitude: number;
-  longitude: number;
-  current: WeatherCurrent;
-  daily: WeatherDaily[];
-};
+import type { components } from '../../../api/farm';
 
-export type WeatherCurrent = {
-  timeUtc: string;
-  temperatureC: number;
-  windSpeedKmh: number;
-  precipitationMm: number;
-  weatherCode: number;
-};
+type Schemas = components['schemas'];
 
-export type WeatherDaily = {
-  dateUtc: string;
-  tempMaxC: number;
-  tempMinC: number;
-  precipSumMm: number;
-  weatherCodeMax: number;
-};
+export type WeatherForecastResponse = Schemas['WeatherForecastResponse'];
+export type WeatherDaily = Schemas['WeatherDaily'];

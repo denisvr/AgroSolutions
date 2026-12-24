@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Identity.Web;
 using Microsoft.OpenApi.Models;
+using Swashbuckle.AspNetCore.SwaggerGen;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 
@@ -135,6 +136,10 @@ public static class ServiceDefaults
         {
             c.SwaggerDoc("v1", new OpenApiInfo { Title = $"AgroSolutions {title}", Version = "v1" });
 
+            // Os tipos do front-end são gerados deste documento: o que nunca é nulo precisa estar dito.
+            c.SupportNonNullableReferenceTypes();
+            c.SchemaFilter<RequireNonNullableProperties>();
+
             c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
             {
                 Type = SecuritySchemeType.OAuth2,
@@ -164,4 +169,18 @@ public static class ServiceDefaults
 
     private static string Required(IConfiguration config, string key) =>
         config[key] ?? throw new InvalidOperationException($"Missing configuration: {key}");
+
+    private sealed class RequireNonNullableProperties : ISchemaFilter
+    {
+        public void Apply(OpenApiSchema schema, SchemaFilterContext context)
+        {
+            foreach (var (name, property) in schema.Properties)
+            {
+                if (!property.Nullable)
+                {
+                    schema.Required.Add(name);
+                }
+            }
+        }
+    }
 }
