@@ -21,6 +21,7 @@ import {
   Tooltip,
 } from 'chart.js';
 
+import { language, t } from '../../i18n/i18n';
 import { numberText } from '../../shared/field-state';
 import { ThemeService } from '../../shared/theme/theme.service';
 
@@ -61,6 +62,8 @@ export class TimeChartComponent {
     effect(() => {
       // Lido para redesenhar com as cores do novo tema.
       this.theme();
+      // E com os números do novo idioma.
+      language();
       const canvas = this.canvas().nativeElement;
       const config = this.config(canvas);
 
@@ -108,7 +111,7 @@ export class TimeChartComponent {
             ? []
             : [
                 {
-                  label: 'Limite de seca',
+                  label: t().field.droughtLimit,
                   data: values.map(() => limit),
                   borderColor: css('--critical'),
                   borderDash: [6, 6],

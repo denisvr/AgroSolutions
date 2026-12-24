@@ -1,3 +1,6 @@
+import { numberText } from '../../shared/field-state';
+import { t } from '../../i18n/i18n';
+
 // Regras da aba de leituras, sem Angular. As datas são as do relógio de quem olha a tela.
 
 const localDay = (day: string, addDays = 0) => {
@@ -25,5 +28,5 @@ export function delayText(measuredAtUtc: string, receivedAtUtc: string): string 
   if (minutes < 60) return `${minutes} min`;
 
   const hours = Math.floor(minutes / 60);
-  return hours < 48 ? `${hours} h` : `${Math.floor(hours / 24)} dias`;
+  return hours < 48 ? `${hours} h` : t().time.days(numberText(Math.floor(hours / 24)));
 }

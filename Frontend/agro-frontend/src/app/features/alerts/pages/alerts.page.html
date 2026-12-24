@@ -1,15 +1,15 @@
 <div class="page">
   @if (unknown()) {
     <header class="page-header">
-      <h1>Talhão não encontrado</h1>
+      <h1>{{ t().common.fieldNotFound }}</h1>
     </header>
     <p class="empty">
-      Este talhão não existe ou não é seu. <a routerLink="/map">Voltar para a visão geral</a>.
+      {{ t().common.fieldNotYours }} <a routerLink="/map">{{ t().common.backToOverview }}</a>.
     </p>
   } @else {
     <header class="page-header">
       <div>
-        <h1>Alertas</h1>
+        <h1>{{ t().nav.alerts }}</h1>
         @if (current(); as c) {
           <p class="muted">
             <a [routerLink]="['/fields', fieldId()]">{{ c.field }}</a> · {{ c.farm }}
@@ -20,9 +20,9 @@
       <div class="controls">
         @if (farms.data(); as list) {
           <label class="field-picker">
-            Talhão
+            {{ t().common.field }}
             <select #picker (change)="selectField(picker.value)">
-              <option value="" [selected]="!fieldId()">Todos os talhões</option>
+              <option value="" [selected]="!fieldId()">{{ t().alerts.allFields }}</option>
               @for (farm of list; track farm.id) {
                 <optgroup [label]="farm.name">
                   @for (field of farm.fields; track field.id) {
@@ -37,15 +37,15 @@
         }
 
         @if (fieldId()) {
-          <div class="segmented" role="group" aria-label="Situação">
-            @for (option of filters; track option.value) {
+          <div class="segmented" role="group" [attr.aria-label]="t().alerts.status">
+            @for (option of filters; track option) {
               <button
                 type="button"
                 class="button"
-                [attr.aria-pressed]="filter() === option.value"
-                (click)="selectFilter(option.value)"
+                [attr.aria-pressed]="filter() === option"
+                (click)="selectFilter(option)"
               >
-                {{ option.label }}
+                {{ t().alerts.filters[option].label }}
               </button>
             }
           </div>
@@ -53,14 +53,13 @@
 
         <button type="button" class="button refresh-button" (click)="refresh()">
           <i class="pi pi-refresh" aria-hidden="true"></i>
-          Atualizar
+          {{ t().common.refresh }}
         </button>
       </div>
     </header>
 
     <p class="muted help">
-      Resolver um alerta não muda o talhão: se a condição continuar, uma nova leitura pode abrir
-      outro, passado o intervalo da regra.
+      {{ t().alerts.help }}
     </p>
 
     <p class="announcement" role="status" aria-live="polite">{{ announcement() }}</p>
@@ -71,8 +70,8 @@
 
     @if (farms.error(); as message) {
       <div class="notice farms-error" role="alert">
-        <span>Não foi possível carregar as fazendas. {{ message }}</span>
-        <button type="button" class="button" (click)="loadFarms()">Tentar novamente</button>
+        <span>{{ t().common.loadFarmsFailed }} {{ message }}</span>
+        <button type="button" class="button" (click)="loadFarms()">{{ t().common.retry }}</button>
       </div>
     }
 
@@ -86,15 +85,15 @@
             [attr.aria-disabled]="resolvingAll()"
             (click)="resolveAll($event)"
           >
-            Resolver todos
+            {{ t().alerts.resolveAll }}
           </button>
         }
       </div>
 
       @if (list.error(); as message) {
         <div class="notice list-error" role="alert">
-          <span>Não foi possível carregar os alertas. {{ message }}</span>
-          <button type="button" class="button" (click)="loadList()">Tentar novamente</button>
+          <span>{{ t().alerts.loadFailed }} {{ message }}</span>
+          <button type="button" class="button" (click)="loadList()">{{ t().common.retry }}</button>
         </div>
       }
 
@@ -110,49 +109,53 @@
               <strong>{{ typeName(alert.type) }}</strong>
               @if (!fieldId()) {
                 <span>
-                  <a [routerLink]="['/fields', alert.fieldId]">{{ name?.field ?? 'Talhão' }}</a>
+                  <a [routerLink]="['/fields', alert.fieldId]">{{ name?.field ?? t().common.field }}</a>
                   @if (name) {
                     · {{ name.farm }}
                   }
                 </span>
               }
-              <span class="message">{{ alert.message }}</span>
+              <span class="message">{{ alertText(alert) }}</span>
               @if (alert.resolvedAtUtc) {
                 <span class="muted small">
-                  Aberto em {{ alert.triggeredAtUtc | date: 'dd/MM HH:mm' }} · Resolvido em
-                  {{ alert.resolvedAtUtc | date: 'dd/MM HH:mm' }}
+                  {{
+                    t().alerts.openedResolved(
+                      dayTime(alert.triggeredAtUtc),
+                      dayTime(alert.resolvedAtUtc)
+                    )
+                  }}
                 </span>
               } @else {
                 <span
                   class="muted small since"
-                  [title]="'Desde ' + (alert.triggeredAtUtc | date: 'dd/MM/yyyy HH:mm')"
+                  [title]="t().alerts.since(dateTime(alert.triggeredAtUtc))"
                 >
-                  Aberto {{ timeAgo(alert.triggeredAtUtc, now()) }}
+                  {{ t().alerts.open(timeAgo(alert.triggeredAtUtc, now())) }}
                 </span>
                 <button
                   type="button"
                   class="button resolve"
                   [attr.aria-disabled]="resolving().has(alert.id) || resolvingAll()"
                   [attr.aria-label]="
-                    'Resolver: ' + typeName(alert.type) + (name ? ', ' + name.field : '')
+                    t().alerts.resolveNamed(typeName(alert.type) + (name ? ', ' + name.field : ''))
                   "
                   (click)="resolve(alert)"
                 >
-                  Resolver
+                  {{ t().alerts.resolve }}
                 </button>
               }
             </li>
           }
         </ul>
         @if (hasMore()) {
-          <button type="button" class="button more" (click)="showMore()">Mostrar mais</button>
+          <button type="button" class="button more" (click)="showMore()">{{ t().alerts.more }}</button>
         }
       } @else if (list.data() && !list.error()) {
         <p>{{ view().empty }}</p>
       } @else if (list.loading()) {
-        <p class="muted">Carregando alertas...</p>
+        <p class="muted">{{ t().alerts.loading }}</p>
       }
     </section>
   }
 </div>
-<p-confirmDialog [style]="{ width: 'min(480px, 96vw)' }" />
+<p-confirmDialog [style]="{ width: 'min(480px, 96vw)' }" [closeAriaLabel]="t().common.close" />

@@ -22,6 +22,8 @@ import {
   Validators,
 } from '@angular/forms';
 
+import { cropName, storedCrop } from '../../i18n/crops';
+import { t } from '../../i18n/i18n';
 import { describeError } from '../../shared/api-error';
 import { cropLimitText } from '../../shared/crop-limit';
 import { positionOf } from '../../shared/field-state';
@@ -89,7 +91,12 @@ export class PlaceFormComponent implements OnInit {
 
   private readonly picker = viewChild(LocationPickerComponent);
   readonly saving = signal(false);
-  protected readonly error = signal<string | null>(null);
+  private readonly failure = signal<unknown>(null);
+  protected readonly error = computed(() =>
+    this.failure() === null ? null : describeError(this.failure()),
+  );
+  protected readonly t = t;
+  protected readonly cropName = cropName;
   private readonly submitted = signal(false);
 
   protected readonly form = new FormGroup({
@@ -129,7 +136,7 @@ export class PlaceFormComponent implements OnInit {
     );
     latitude.setValue(current?.latitude ?? null);
     longitude.setValue(current?.longitude ?? null);
-    crop.setValue(target.kind === 'field' ? (target.field?.crop ?? '') : '');
+    crop.setValue(target.kind === 'field' ? cropName(target.field?.crop ?? '') : '');
   }
 
   /** O mapa nasce antes de o diálogo terminar de abrir. */
@@ -140,8 +147,8 @@ export class PlaceFormComponent implements OnInit {
   protected errorOf(name: 'name' | 'crop' | 'place'): string | null {
     const control = this.form.controls[name];
     if (!control.errors || !(control.touched || this.submitted())) return null;
-    if (control.errors['required']) return 'Preencha este campo.';
-    return `Use no máximo ${control.errors['maxlength'].requiredLength} caracteres.`;
+    if (control.errors['required']) return t().placeForm.required;
+    return t().placeForm.maxLength(control.errors['maxlength'].requiredLength);
   }
 
   protected incompletePosition(): boolean {
@@ -153,7 +160,7 @@ export class PlaceFormComponent implements OnInit {
     if (this.saving()) return;
 
     this.submitted.set(true);
-    this.error.set(null);
+    this.failure.set(null);
     this.form.markAllAsTouched();
     if (this.form.invalid || this.incompletePosition()) {
       const first =
@@ -173,7 +180,7 @@ export class PlaceFormComponent implements OnInit {
         },
         error: (error: unknown) => {
           this.saving.set(false);
-          this.error.set(describeError(error));
+          this.failure.set(error);
         },
       });
   }
@@ -192,7 +199,7 @@ export class PlaceFormComponent implements OnInit {
 
     const body = {
       name,
-      crop: value.crop.trim(),
+      crop: storedCrop(value.crop),
       boundaryDescription: place,
       latitude,
       longitude,

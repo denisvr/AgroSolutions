@@ -1,11 +1,15 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { describeError } from './api-error';
 
 /** Uma consulta da tela: dados, erro e carregamento. Um pedido novo cancela o anterior. */
 export class Loader<T> {
   readonly data = signal<T | null>(null);
-  readonly error = signal<string | null>(null);
+  private readonly failure = signal<unknown>(undefined);
+  /** Traduzido na leitura, para acompanhar a troca de idioma. */
+  readonly error = computed(() =>
+    this.failure() === undefined ? null : describeError(this.failure()),
+  );
   readonly loading = signal(false);
   private subscription?: Subscription;
 
@@ -18,17 +22,17 @@ export class Loader<T> {
     this.cancel();
     if (!keep) {
       this.data.set(null);
-      this.error.set(null);
+      this.failure.set(undefined);
     }
     this.loading.set(true);
 
     this.subscription = request.subscribe({
       next: (data) => {
         this.data.set(data);
-        this.error.set(null);
+        this.failure.set(undefined);
       },
       error: (err: unknown) => {
-        this.error.set(describeError(err));
+        this.failure.set(err ?? null);
         this.loading.set(false);
       },
       complete: () => this.loading.set(false),
@@ -43,6 +47,6 @@ export class Loader<T> {
   reset() {
     this.cancel();
     this.data.set(null);
-    this.error.set(null);
+    this.failure.set(undefined);
   }
 }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { t } from '../i18n/i18n';
 import { percentText } from './field-state';
 
 const clamp = (value: number) => Math.min(100, Math.max(0, value));
@@ -8,16 +9,16 @@ const clamp = (value: number) => Math.min(100, Math.max(0, value));
   selector: 'app-moisture-bar',
   template: `
     @if (value() === null) {
-      <span class="missing">Sem leitura</span>
+      <span class="missing">{{ t().moisture.noReading }}</span>
     } @else {
       <span class="text">
-        <span class="visually-hidden">Umidade do solo: </span>
+        <span class="visually-hidden">{{ t().moisture.soilMoisture }}: </span>
         <strong class="value">{{ percent(value()!) }}</strong>
         @if (below()) {
-          <span class="visually-hidden">, abaixo do limite</span>
+          <span class="visually-hidden">, {{ t().moisture.belowLimit }}</span>
         }
         @if (limit() !== null) {
-          <span class="limit"><span class="visually-hidden">, </span>limite {{ percent(limit()!) }}</span>
+          <span class="limit"><span class="visually-hidden">, </span>{{ t().moisture.limit(percent(limit()!)) }}</span>
         }
       </span>
       <span class="track" aria-hidden="true">
@@ -90,6 +91,7 @@ const clamp = (value: number) => Math.min(100, Math.max(0, value));
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MoistureBarComponent {
+  protected readonly t = t;
   readonly value = input.required<number | null>();
   readonly limit = input.required<number | null>();
   readonly size = input<'small' | 'large'>('small');

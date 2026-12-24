@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -18,9 +17,12 @@ import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Observable, catchError, distinctUntilChanged, forkJoin, map, of, tap } from 'rxjs';
 
 import { OpenAlerts } from '../../../core/open-alerts';
+import { alertText } from '../../../i18n/alert-text';
+import { t } from '../../../i18n/i18n';
 import { describeError } from '../../../shared/api-error';
 import { autoRefresh } from '../../../shared/auto-refresh';
 import { fieldNames } from '../../../shared/field-data';
+import { dateTime, dayTime } from '../../../shared/format';
 import { bySeverity, severityOf, timeAgo } from '../../../shared/field-state';
 import { Loader } from '../../../shared/loader';
 import { FarmWithFieldsResponse } from '../../farm/api/farm.models';
@@ -33,31 +35,15 @@ type Filter = 'open' | 'resolved' | 'all';
 
 const PAGE_SIZE = 50;
 
-const FILTERS: { value: Filter; label: string; title: string; empty: string }[] = [
-  {
-    value: 'open',
-    label: 'Abertos',
-    title: 'Alertas abertos',
-    empty: 'Nenhum alerta aberto.',
-  },
-  {
-    value: 'resolved',
-    label: 'Resolvidos',
-    title: 'Alertas resolvidos',
-    empty: 'Nenhum alerta resolvido.',
-  },
-  {
-    value: 'all',
-    label: 'Todos',
-    title: 'Todos os alertas',
-    empty: 'Nenhum alerta neste talhão.',
-  },
-];
+const FILTERS: Filter[] = ['open', 'resolved', 'all'];
+
+/** Um aviso guardado como função, para acompanhar a troca de idioma. */
+type Text = () => string;
 
 /** Sem talhão no endereço: os alertas abertos de todos, com os críticos e os mais recentes antes. */
 @Component({
   selector: 'app-alerts-page',
-  imports: [DatePipe, RouterLink, ConfirmDialog],
+  imports: [RouterLink, ConfirmDialog],
   providers: [ConfirmationService],
   templateUrl: './alerts.page.html',
   styleUrl: './alerts.page.scss',
@@ -80,8 +66,10 @@ export class AlertsPage {
   /** Alertas com a resolução pedida. */
   protected readonly resolving = signal<ReadonlySet<string>>(new Set());
   protected readonly resolvingAll = signal(false);
-  protected readonly resolveError = signal<string | null>(null);
-  protected readonly announcement = signal('');
+  private readonly failure = signal<Text | null>(null);
+  protected readonly resolveError = computed(() => this.failure()?.() ?? null);
+  private readonly said = signal<Text>(() => '');
+  protected readonly announcement = computed(() => this.said()());
 
   private readonly names = computed(() => fieldNames(this.farms.data()));
   protected readonly current = computed(() => this.names().get(this.fieldId()));
@@ -89,9 +77,10 @@ export class AlertsPage {
     () => this.fieldId() !== '' && this.farms.data() !== null && !this.current(),
   );
 
-  protected readonly view = computed(
-    () => FILTERS.find((f) => f.value === (this.fieldId() ? this.filter() : 'open'))!,
-  );
+  protected readonly view = computed(() => {
+    const value: Filter = this.fieldId() ? this.filter() : 'open';
+    return { value, ...t().alerts.filters[value] };
+  });
   private readonly matching = computed(() => {
     const alerts = this.list.data() ?? [];
     const filter = this.view().value;
@@ -114,6 +103,10 @@ export class AlertsPage {
   });
 
   protected readonly filters = FILTERS;
+  protected readonly t = t;
+  protected readonly alertText = alertText;
+  protected readonly dayTime = dayTime;
+  protected readonly dateTime = dateTime;
   protected readonly timeAgo = timeAgo;
   protected readonly severityOf = severityOf;
   protected readonly typeName = alertTypeName;
@@ -200,9 +193,9 @@ export class AlertsPage {
 
     this.resolving.update((ids) => new Set(ids).add(alert.id));
     const name = this.fieldId() ? '' : this.nameOf(alert.fieldId)?.field;
-    const what = `${alertTypeName(alert.type)}${name ? `, ${name}` : ''}`;
+    const what = () => `${alertTypeName(alert.type)}${name ? `, ${name}` : ''}`;
 
-    this.send([alert], () => `Alerta resolvido: ${what}.`, `[data-alert="${alert.id}"]`);
+    this.send([alert], () => t().alerts.resolvedOne(what()), `[data-alert="${alert.id}"]`);
   }
 
   protected resolveAll(event: Event) {
@@ -211,33 +204,28 @@ export class AlertsPage {
 
     // Só os que estão na tela: um alerta aberto depois da lista não foi visto.
     const open = (this.list.data() ?? []).filter((a) => !a.resolvedAtUtc);
-    const what = open.length === 1 ? 'o alerta aberto' : `os ${open.length} alertas abertos`;
     const trigger = event.currentTarget as HTMLElement;
 
     this.confirmation.confirm({
-      header: 'Resolver todos',
-      message: `Resolver ${what} do talhão "${current.field}" da fazenda "${current.farm}"?`,
-      acceptLabel: 'Resolver',
-      rejectLabel: 'Cancelar',
+      header: t().alerts.resolveAll,
+      message: t().alerts.confirmAll(open.length, current.field, current.farm),
+      acceptLabel: t().alerts.resolve,
+      rejectLabel: t().common.cancel,
       rejectButtonProps: { severity: 'secondary', outlined: true },
       reject: () => trigger.focus(),
       accept: () => {
         if (this.resolvingAll()) return;
         trigger.focus();
         this.resolvingAll.set(true);
-        this.send(
-          open,
-          (count) => (count === 1 ? '1 alerta resolvido.' : `${count} alertas resolvidos.`),
-          '.resolve-all',
-        );
+        this.send(open, (count) => t().alerts.resolvedMany(count), '.resolve-all');
       },
     });
   }
 
   private send(alerts: AlertResponse[], done: (count: number) => string, focused: string) {
     const generation = this.generation;
-    this.resolveError.set(null);
-    this.announcement.set('');
+    this.failure.set(null);
+    this.said.set(() => '');
 
     const requests = alerts.map((alert) =>
       this.alertsApi.resolveById(alert.id).pipe(
@@ -268,14 +256,12 @@ export class AlertsPage {
       this.resolving.update((ids) => new Set([...ids].filter((id) => !released.has(id))));
 
       if (failed.length) {
-        const which = alerts.length === 1 ? '' : ` ${failed.length} de ${alerts.length} alertas`;
-        this.resolveError.set(
-          `Não foi possível resolver${which}. ${describeError(failed[0].error)}`,
-        );
+        const [count, total, error] = [failed.length, alerts.length, failed[0].error];
+        this.failure.set(() => t().alerts.resolveFailed(count, total, describeError(error)));
       }
       if (!resolved.length) return;
 
-      this.announcement.set(done(resolved.length));
+      this.said.set(() => done(resolved.length));
       // A linha ou o botão vai sumir: o foco não pode cair no <body>.
       const active = document.activeElement;
       if (!failed.length && (active === document.body || active?.closest(focused))) {
@@ -316,8 +302,8 @@ export class AlertsPage {
     this.limit.set(PAGE_SIZE);
     this.resolving.set(new Set());
     this.resolvingAll.set(false);
-    this.resolveError.set(null);
-    this.announcement.set('');
+    this.failure.set(null);
+    this.said.set(() => '');
 
     this.list.reset();
     this.loadList(false);

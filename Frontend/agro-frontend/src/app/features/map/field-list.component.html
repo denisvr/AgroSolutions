@@ -1,4 +1,4 @@
-<ul class="list" aria-label="Talhões, do que mais precisa de atenção ao que menos precisa">
+<ul class="list" [attr.aria-label]="t().map.listLabel">
   @for (row of rows(); track row.fieldId) {
     <li
       class="item"
@@ -19,9 +19,9 @@
           </span>
         </span>
         <span class="small muted">
-          {{ row.crop }} · {{ row.farmName }}
+          {{ cropName(row.crop) }} · {{ row.farmName }}
           @if (!row.position) {
-            · <i class="pi pi-map-marker" aria-hidden="true"></i> Sem localização
+            · <i class="pi pi-map-marker" aria-hidden="true"></i> {{ t().map.noLocation }}
           }
         </span>
 
@@ -32,7 +32,7 @@
           <span class="small">
             {{ row.reason }}
             @if (row.otherAlerts) {
-              <strong>+{{ row.otherAlerts }} {{ row.otherAlerts === 1 ? 'alerta' : 'alertas' }}</strong>
+              <strong>+{{ row.otherAlerts }} {{ t().map.moreAlerts(row.otherAlerts) }}</strong>
             }
           </span>
         }
@@ -41,15 +41,15 @@
       <div class="foot small">
         <span class="muted">
           @if (row.state !== 'unavailable' && row.lastReadingAt) {
-            Última leitura {{ timeAgo(row.lastReadingAt, now()) }}
+            {{ t().map.lastReading(timeAgo(row.lastReadingAt, now())) }}
           }
         </span>
         <a
           class="open"
           [routerLink]="['/fields', row.fieldId]"
-          [attr.aria-label]="'Ver talhão ' + row.name"
+          [attr.aria-label]="t().map.openNamed(row.name)"
         >
-          Ver talhão <i class="pi pi-arrow-right" aria-hidden="true"></i>
+          {{ t().map.open }} <i class="pi pi-arrow-right" aria-hidden="true"></i>
         </a>
       </div>
     </li>

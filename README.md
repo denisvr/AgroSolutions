@@ -32,7 +32,7 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 | **Backend** | 3 independent .NET 10 microservices, each with its own database |
 | **Messaging** | RabbitMQ with a transactional outbox |
 | **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
-| **Front end** | Angular 21: an overview that puts the field that needs attention first, a page per field with charts, forecast and readings, alerts, farms with a map to pick locations, and the rules in plain words |
+| **Front end** | Angular 21: an overview that puts the field that needs attention first, a page per field with charts, forecast and readings, alerts, farms with a map to pick locations, and the rules in plain words. In Portuguese, English, Spanish and French |
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
 | **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
 | **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
@@ -77,6 +77,7 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 | **Drought rule** | One limit for every crop | A limit per crop, from FAO-56 |
 | **Alerts** | Stayed open until someone resolved them | Also close by themselves, once the value is safely back |
 | **Front end** | A dashboard of numbers and a page per kind of data | Starts with the field that needs attention, says why, and explains each rule in plain words |
+| **Languages** | Portuguese | Portuguese, English, Spanish and French, chosen in the app |
 | **Tracing** | Metrics only | One reading can be followed from its arrival to its alert |
 | **Pipelines** | 6 in Azure DevOps | 1 in GitHub Actions |
 
@@ -206,9 +207,9 @@ One end-to-end test drives the running system in a browser, from a simulated dro
 
 ## Status and what comes next
 
-The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**, except for a database password that was removed. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The UI and code comments are in Portuguese.
+The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**, except for a database password that was removed. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The code comments are in Portuguese.
 
-Not verified yet in version 2.0: sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
+Not verified yet in version 2.0: the English, Spanish and French texts by a native speaker, sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
 
 The main gap is reproducibility: there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
 

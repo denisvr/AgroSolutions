@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 
+import { t } from '../../i18n/i18n';
 import { severityOf } from '../../shared/field-state';
 import { Loader } from '../../shared/loader';
 import { describeRule } from '../../shared/rule-text';
@@ -44,8 +45,8 @@ export class RulesTabComponent {
   /** As regras sem nada a mostrar, em listas curtas. */
   protected readonly quiet = computed(() =>
     [
-      { status: 'nodata', title: 'Sem dados suficientes' },
-      { status: 'unmet', title: 'Condição não atendida' },
+      { status: 'nodata', title: t().watch.noData },
+      { status: 'unmet', title: t().watch.unmet },
     ]
       .map((group) => ({
         ...group,
@@ -54,6 +55,7 @@ export class RulesTabComponent {
       .filter((group) => group.items.length),
   );
   protected readonly describe = describeRule;
+  protected readonly t = t;
   protected readonly severityOf = severityOf;
 
   private shown = '';

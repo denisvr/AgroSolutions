@@ -1,8 +1,10 @@
 # Product tour
 
-The pages of the application. The screenshots show version 2.0 with simulated data. Version 1, on Azure in February 2026, is in the [recorded demo](https://www.youtube.com/watch?v=s24TW8aGrFE) (13 minutes, in Portuguese).
+The pages of the application. The screenshots show version 2.0 in English, with simulated data. Version 1, on Azure in February 2026, is in the [recorded demo](https://www.youtube.com/watch?v=s24TW8aGrFE) (13 minutes, in Portuguese).
 
 The front end was rewritten for version 2.0 around the question a farmer has when opening it: which field needs me now, and why? Every page has a light and a dark theme, works on a phone, and refreshes by itself while it is visible.
+
+The app speaks Portuguese, English, Spanish and French. It opens in the language of the browser, or in English when that is another one, and the selector in the menu and on the sign-in page changes it at once, with dates and numbers. The names of farms and fields stay as they were typed. Alerts opened before this feature, and the details some errors bring from the API, exist only in Portuguese; in the other languages, an error is explained by its status.
 
 There are no physical sensors. For the weather history simulation, the temperature and rainfall are **real hourly history from Open-Meteo** for the coordinates of the field, with slight noise added. Soil moisture is estimated from them: rain adds water, heat evaporates it.
 

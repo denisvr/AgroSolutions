@@ -1,11 +1,11 @@
 <section class="panel" aria-labelledby="sensor-key-title">
-  <h2 id="sensor-key-title">Chave do sensor</h2>
-  <p class="muted">Os sensores deste talhão usam a chave para enviar leituras.</p>
+  <h2 id="sensor-key-title">{{ t().sensorKey.title }}</h2>
+  <p class="muted">{{ t().sensorKey.help }}</p>
 
   @if (status.error(); as message) {
     <div class="notice" role="alert">
-      <span>Não foi possível consultar a chave. {{ message }}</span>
-      <button type="button" class="button" (click)="load()">Tentar novamente</button>
+      <span>{{ t().sensorKey.statusFailed }} {{ message }}</span>
+      <button type="button" class="button" (click)="load()">{{ t().common.retry }}</button>
     </div>
   }
   @if (failure(); as message) {
@@ -15,18 +15,18 @@
   @if (status.data(); as key) {
     @if (key.exists) {
       <p>
-        Criada em {{ key.createdAtUtc | date: 'dd/MM/yyyy HH:mm' }} ·
+        {{ t().sensorKey.createdAt(dateTime(key.createdAtUtc!)) }} ·
         @if (key.lastUsedAtUtc) {
-          último uso em {{ key.lastUsedAtUtc | date: 'dd/MM/yyyy HH:mm' }}
+          {{ t().sensorKey.lastUsed(dateTime(key.lastUsedAtUtc)) }}
         } @else {
-          nunca usada
+          {{ t().sensorKey.neverUsed }}
         }
       </p>
     }
 
     @if (created(); as value) {
       <div class="form-field">
-        <label for="sensor-key">Nova chave</label>
+        <label for="sensor-key">{{ t().sensorKey.newKey }}</label>
         <div class="row">
           <input
             #field
@@ -38,28 +38,32 @@
             [value]="value"
             (focus)="field.select()"
           />
-          <button type="button" class="button" (click)="copy(value)">Copiar</button>
+          <button type="button" class="button" (click)="copy(value)">{{ t().sensorKey.copy }}</button>
         </div>
       </div>
-      <p class="notice">Copie agora: a chave não será mostrada de novo.</p>
-      <p class="small" role="status">{{ copied() }}</p>
+      <p class="notice">{{ t().sensorKey.copyNow }}</p>
+      <p class="small" role="status">
+        {{
+          copied() === null ? '' : copied() ? t().sensorKey.copied : t().sensorKey.copyFailed
+        }}
+      </p>
     }
 
     <div class="row">
       @if (key.exists) {
         <button type="button" class="button" [disabled]="busy()" (click)="replace()">
-          Trocar chave
+          {{ t().sensorKey.replace }}
         </button>
         <button type="button" class="button quiet" [disabled]="busy()" (click)="remove()">
-          Apagar chave
+          {{ t().sensorKey.remove }}
         </button>
       } @else {
         <button type="button" class="button" [disabled]="busy()" (click)="create()">
-          Criar chave
+          {{ t().sensorKey.create }}
         </button>
       }
     </div>
   } @else if (status.loading()) {
-    <p class="muted" role="status">Carregando chave...</p>
+    <p class="muted" role="status">{{ t().sensorKey.loading }}</p>
   }
 </section>

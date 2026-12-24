@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
+import { t } from '../../i18n/i18n';
 import type { AuthService, AuthUser, SignInOption } from './auth.service';
 
 // Os mesmos usuários dos dados de exemplo da Farm API (SeedData.cs).
@@ -18,9 +19,14 @@ export class LocalAuthService implements LocalAuth {
   private readonly storageKey = 'agro.localUser';
   private readonly router = inject(Router);
 
-  readonly signInHint = 'Escolha um usuário de desenvolvimento para continuar.';
+  get signInHint(): string {
+    return t().login.devHint;
+  }
+
   readonly signInOptions: SignInOption[] = USERS.map((user) => ({
-    label: `Entrar como ${user.firstName}`,
+    get label() {
+      return t().login.devUser(user.firstName);
+    },
     icon: 'pi pi-user',
     signIn: (returnUrl: string) => {
       localStorage.setItem(this.storageKey, user.id);

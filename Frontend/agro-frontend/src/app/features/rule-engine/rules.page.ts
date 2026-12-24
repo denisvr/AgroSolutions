@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 
+import { cropName } from '../../i18n/crops';
+import { t } from '../../i18n/i18n';
 import { percentText, severityOf } from '../../shared/field-state';
 import { Loader } from '../../shared/loader';
 import { describeClosing, describeRule } from '../../shared/rule-text';
@@ -25,6 +27,8 @@ export class RulesPage {
   protected readonly closing = describeClosing;
   protected readonly severityOf = severityOf;
   protected readonly percent = percentText;
+  protected readonly t = t;
+  protected readonly cropName = cropName;
 
   constructor() {
     this.loadRules();

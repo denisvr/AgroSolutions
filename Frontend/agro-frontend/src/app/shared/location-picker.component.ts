@@ -6,6 +6,8 @@ import {
   ElementRef,
   ViewEncapsulation,
   afterNextRender,
+  effect,
+  Injector,
   inject,
   input,
   viewChild,
@@ -13,8 +15,9 @@ import {
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { merge } from 'rxjs';
+import { t } from '../i18n/i18n';
 import { Position } from './field-state';
-import { BRAZIL, FIELD_ZOOM, addTiles, loadLeafletCss } from './leaflet';
+import { BRAZIL, FIELD_ZOOM, addTiles, loadLeafletCss, translateZoom } from './leaflet';
 
 /** Precisão que o banco guarda. */
 const round = (value: number) => Math.round(value * 1e6) / 1e6;
@@ -24,12 +27,12 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
   selector: 'app-location-picker',
   imports: [ReactiveFormsModule],
   template: `
-    <div #map class="picker-map" role="region" aria-label="Mapa para escolher o local"></div>
-    <p class="muted small">Clique no mapa ou arraste o marcador. Também dá para digitar.</p>
+    <div #map class="picker-map" role="region" [attr.aria-label]="t().map.pickerLabel"></div>
+    <p class="muted small">{{ t().picker.hint }}</p>
 
     <div class="picker-coordinates">
       <div class="form-field">
-        <label for="latitude">Latitude</label>
+        <label for="latitude">{{ t().picker.latitude }}</label>
         <input
           id="latitude"
           type="number"
@@ -39,11 +42,11 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
           [attr.aria-describedby]="latitude().invalid ? 'latitude-error' : null"
         />
         @if (latitude().invalid) {
-          <span class="form-error" id="latitude-error">Use um valor entre -90 e 90.</span>
+          <span class="form-error" id="latitude-error">{{ t().picker.between(90) }}</span>
         }
       </div>
       <div class="form-field">
-        <label for="longitude">Longitude</label>
+        <label for="longitude">{{ t().picker.longitude }}</label>
         <input
           id="longitude"
           type="number"
@@ -53,7 +56,7 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
           [attr.aria-describedby]="longitude().invalid ? 'longitude-error' : null"
         />
         @if (longitude().invalid) {
-          <span class="form-error" id="longitude-error">Use um valor entre -180 e 180.</span>
+          <span class="form-error" id="longitude-error">{{ t().picker.between(180) }}</span>
         }
       </div>
     </div>
@@ -61,10 +64,10 @@ const round = (value: number) => Math.round(value * 1e6) / 1e6;
     <div class="picker-actions">
       @if (farm(); as position) {
         <button type="button" class="button use-farm" (click)="set(position)">
-          Usar a localização da fazenda
+          {{ t().picker.useFarm }}
         </button>
       }
-      <button type="button" class="button quiet clear" (click)="set(null)">Limpar</button>
+      <button type="button" class="button quiet clear" (click)="set(null)">{{ t().picker.clear }}</button>
     </div>
   `,
   styles: `
@@ -110,6 +113,7 @@ export class LocationPickerComponent {
   /** Onde centralizar enquanto não há posição, e o que o botão da fazenda copia. */
   readonly farm = input<Position | null>(null);
 
+  protected readonly t = t;
   private readonly host = viewChild.required<ElementRef<HTMLElement>>('map');
   private map?: L.Map;
   private marker?: L.Marker;
@@ -117,6 +121,7 @@ export class LocationPickerComponent {
   constructor() {
     loadLeafletCss(inject(DOCUMENT));
     const destroyRef = inject(DestroyRef);
+    const injector = inject(Injector);
 
     afterNextRender(() => {
       const element = this.host().nativeElement;
@@ -127,6 +132,7 @@ export class LocationPickerComponent {
       );
       this.map = map;
       addTiles(map);
+      effect(() => translateZoom(element), { injector });
       map.on('click', (event) => this.pick(event.latlng));
 
       const observer =

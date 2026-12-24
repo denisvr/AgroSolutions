@@ -1,17 +1,13 @@
 <div class="page">
   <header class="page-header">
-    <h1>Regras de alerta</h1>
+    <h1>{{ t().rulesPage.title }}</h1>
   </header>
-  <p>
-    A cada leitura de um sensor, o sistema confere as regras abaixo. Quando a condição de uma delas
-    é atendida, abre um alerta no talhão; quando a condição acaba, fecha o alerta. O tempo que conta
-    é o da medição. Sem leituras novas, nada abre nem fecha.
-  </p>
+  <p>{{ t().rulesPage.intro }}</p>
 
   @if (rules.error(); as message) {
     <div class="notice rules-error" role="alert">
-      <span>Não foi possível carregar as regras. {{ message }}</span>
-      <button type="button" class="button" (click)="loadRules()">Tentar novamente</button>
+      <span>{{ t().rulesPage.loadFailed }} {{ message }}</span>
+      <button type="button" class="button" (click)="loadRules()">{{ t().common.retry }}</button>
     </div>
   }
 
@@ -27,18 +23,18 @@
                 <i [class]="severity.icon" aria-hidden="true"></i> {{ severity.label }}
               </span>
               @if (!rule.isEnabled) {
-                <span class="chip">Desativada</span>
+                <span class="chip">{{ t().common.disabled }}</span>
               }
             </div>
             @if (closing(rule); as sentence) {
               <p class="muted">{{ sentence }}</p>
             }
             <details>
-              <summary class="small">Detalhes técnicos</summary>
+              <summary class="small">{{ t().rulesPage.details }}</summary>
               <dl class="small">
-                <dt>Chave</dt>
+                <dt>{{ t().rulesPage.key }}</dt>
                 <dd>{{ rule.ruleKey }}</dd>
-                <dt>Tipo de cálculo</dt>
+                <dt>{{ t().rulesPage.kind }}</dt>
                 <dd>{{ rule.kind }}</dd>
               </dl>
             </details>
@@ -46,20 +42,20 @@
         }
       </ul>
     } @else {
-      <p class="empty">Nenhuma regra cadastrada.</p>
+      <p class="empty">{{ t().rulesPage.none }}</p>
     }
   } @else if (rules.loading()) {
-    <p class="empty" role="status">Carregando regras...</p>
+    <p class="empty" role="status">{{ t().rulesPage.loading }}</p>
   }
 
   <section class="panel limits" aria-labelledby="limits-title">
-    <h2 id="limits-title">Limite de seca por cultura</h2>
-    <p class="muted">Umidade do solo, em % da água disponível, abaixo da qual conta como seca.</p>
+    <h2 id="limits-title">{{ t().rulesPage.limitsTitle }}</h2>
+    <p class="muted">{{ t().rulesPage.limitsHelp }}</p>
 
     @if (limits.error(); as message) {
       <div class="notice limits-error" role="alert">
-        <span>Não foi possível carregar os limites. {{ message }}</span>
-        <button type="button" class="button" (click)="loadLimits()">Tentar novamente</button>
+        <span>{{ t().rulesPage.limitsFailed }} {{ message }}</span>
+        <button type="button" class="button" (click)="loadLimits()">{{ t().common.retry }}</button>
       </div>
     }
 
@@ -67,7 +63,7 @@
       <ul class="bars">
         @for (item of crops(); track item.crop) {
           <li>
-            <span>{{ item.crop }}</span>
+            <span>{{ cropName(item.crop) }}</span>
             <span class="track" aria-hidden="true">
               <span [style.width.%]="item.limitPercent"></span>
             </span>
@@ -76,10 +72,10 @@
         }
       </ul>
       @if (data.defaultLimitPercent !== null && data.defaultLimitPercent !== undefined) {
-        <p>Outras culturas: {{ percent(data.defaultLimitPercent) }}.</p>
+        <p>{{ t().rulesPage.otherCrops(percent(data.defaultLimitPercent)) }}</p>
       }
     } @else if (limits.loading()) {
-      <p class="muted" role="status">Carregando limites...</p>
+      <p class="muted" role="status">{{ t().rulesPage.loadingLimits }}</p>
     }
   </section>
 </div>

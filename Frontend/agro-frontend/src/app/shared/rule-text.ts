@@ -1,75 +1,88 @@
 import { RuleEngineRule } from '../features/rule-engine/api/rule-engine.models';
-import { numberText } from './field-state';
+import { language, t } from '../i18n/i18n';
+import { numberText, percentText } from './field-state';
 
 // As regras do motor em frases, na tela de regras e na tela do talhão. Sem Angular.
 
-const METRICS: Record<string, { subject: string; name: string; unit: string }> = {
-  SoilMoisturePercent: { subject: 'Umidade do solo', name: 'a umidade', unit: '%' },
-  TemperatureC: { subject: 'Temperatura', name: 'a temperatura', unit: ' °C' },
-  RainMm: { subject: 'Chuva', name: 'a chuva', unit: ' mm' },
+type Metric = keyof ReturnType<typeof t>['rules']['metrics'];
+type Operator = keyof ReturnType<typeof t>['rules']['conditions'];
+
+const UNITS: Record<Metric, (value: number) => string> = {
+  SoilMoisturePercent: percentText,
+  TemperatureC: (value) => `${numberText(value)} °C`,
+  RainMm: (value) => `${numberText(value)} mm`,
 };
 
-const OPERATORS: Record<string, (value: string) => string> = {
-  LessThan: (v) => `abaixo de ${v}`,
-  LessOrEqual: (v) => `até ${v}`,
-  GreaterThan: (v) => `acima de ${v}`,
-  GreaterOrEqual: (v) => `a partir de ${v}`,
-};
+const isMetric = (name: string): name is Metric => Object.hasOwn(UNITS, name);
+const isOperator = (name: string): name is Operator =>
+  Object.hasOwn(t().rules.conditions, name);
 
 const DURATION_KINDS = ['ThresholdDuration', 'DualMetricDuration'];
 
 function timeText(minutes: number): string {
-  if (minutes >= 2880 && minutes % 1440 === 0) return `${numberText(minutes / 1440)} dias`;
+  if (minutes >= 2880 && minutes % 1440 === 0) return t().time.days(numberText(minutes / 1440));
   return minutes % 60 === 0 ? `${numberText(minutes / 60)} h` : `${numberText(minutes)} min`;
 }
 
-/** O que dispara a regra. Para um tipo ou medida que a tela não conhece, o nome que veio da API. */
-export function describeRule(rule: RuleEngineRule): string {
-  const metric = METRICS[rule.metric];
-  const operator = OPERATORS[rule.operator];
-  if (!metric || !operator) return rule.name;
+/** O nome que veio da API é em português: nos outros idiomas, só a chave da regra. */
+const unknownRule = (rule: RuleEngineRule) => (language() === 'pt' ? rule.name : rule.ruleKey);
 
-  const amount = (value: number) => `${numberText(value)}${metric.unit}`;
-  const limit = amount(rule.thresholdValue);
+/** O que dispara a regra. Para um tipo ou medida que a tela não conhece, o nome ou a chave. */
+export function describeRule(rule: RuleEngineRule): string {
+  const texts = t().rules;
+  const unknown = unknownRule(rule);
+  const { metric, operator } = rule;
+  if (!isMetric(metric) || !isOperator(operator)) return unknown;
+
+  const subject = texts.metrics[metric].subject;
   // Na seca, o motor troca o limite da regra pelo da cultura do talhão.
   const condition =
-    rule.type === 'Drought' && rule.operator === 'LessThan'
-      ? 'abaixo do limite da cultura'
-      : operator(limit);
+    rule.type === 'Drought' && operator === 'LessThan'
+      ? texts.belowCropLimit
+      : texts.conditions[operator](UNITS[metric](rule.thresholdValue));
   const duration = rule.durationMinutes;
 
   switch (rule.kind) {
     case 'ThresholdDuration':
-      return duration ? `${metric.subject} ${condition} por ${timeText(duration)}` : rule.name;
+      return duration ? texts.during(subject, condition, timeText(duration)) : unknown;
 
     case 'DualMetricDuration': {
-      const second = METRICS[rule.secondaryMetric ?? ''];
+      const second = rule.secondaryMetric ?? '';
       const { secondaryMinValue: min, secondaryMaxValue: max } = rule;
-      if (!duration || !second || min == null || max == null) return rule.name;
-      const range = `${numberText(min)} e ${numberText(max)}${second.unit}`;
-      return `${metric.subject} ${condition} com ${second.subject.toLowerCase()} entre ${range} por ${timeText(duration)}`;
+      if (!duration || !isMetric(second) || min == null || max == null) return unknown;
+      return texts.dual(
+        subject,
+        condition,
+        texts.metrics[second].companion,
+        numberText(min),
+        UNITS[second](max),
+        timeText(duration),
+      );
     }
 
     case 'ThresholdInstantCooldown':
-      return `${metric.subject} ${condition} em uma única leitura`;
+      return texts.single(subject, condition);
 
     case 'WindowSumThreshold':
       // Só a chuva é somada pelo motor.
-      return duration && rule.metric === 'RainMm'
-        ? `Chuva somada ${condition} em ${timeText(duration)}`
-        : rule.name;
+      return duration && metric === 'RainMm'
+        ? texts.rainSum(condition, timeText(duration))
+        : unknown;
 
     default:
-      return rule.name;
+      return unknown;
   }
 }
 
 /** Quando o motor fecha o alerta sozinho. Nulo para o que a tela não conhece. */
 export function describeClosing(rule: RuleEngineRule): string | null {
-  const metric = METRICS[rule.metric];
-  if (!metric || !OPERATORS[rule.operator] || describeRule(rule) === rule.name) return null;
+  const texts = t().rules;
+  const { metric, operator } = rule;
+  if (!isMetric(metric) || !isOperator(operator) || describeRule(rule) === unknownRule(rule)) {
+    return null;
+  }
 
-  const amount = (value: number) => `${numberText(value)}${metric.unit}`;
+  const amount = UNITS[metric];
   const limit = rule.thresholdValue;
   const cooldown = rule.cooldownMinutes ?? 0;
 
@@ -78,36 +91,30 @@ export function describeClosing(rule: RuleEngineRule): string | null {
     if (cooldown) return null;
 
     const margin = Math.max(rule.clearMargin ?? 0, 0);
-    if (rule.type === 'Drought' && rule.operator === 'LessThan') {
-      return margin
-        ? `Fecha quando a umidade chega a ${numberText(margin)} pontos acima do limite.`
-        : 'Fecha quando a umidade volta ao limite da cultura.';
+    if (rule.type === 'Drought' && operator === 'LessThan') {
+      return margin ? texts.closesAtMargin(numberText(margin)) : texts.closesAtCropLimit;
     }
 
-    const lower = rule.operator === 'LessThan' || rule.operator === 'LessOrEqual';
+    const lower = operator === 'LessThan' || operator === 'LessOrEqual';
     const end = lower ? limit + margin : limit - margin;
-    const reached = {
-      LessThan: `chega a ${amount(end)} ou mais`,
-      LessOrEqual: `passa de ${amount(end)}`,
-      GreaterThan: `cai para ${amount(end)} ou menos`,
-      GreaterOrEqual: `fica abaixo de ${amount(end)}`,
-    }[rule.operator]!;
-    const sentence = `Fecha quando ${metric.name} ${reached}`;
+    const sentence = texts.closes(texts.metrics[metric].name, texts.reached[operator](amount(end)));
     if (rule.kind !== 'DualMetricDuration') return `${sentence}.`;
 
-    const second = METRICS[rule.secondaryMetric!];
-    const range = `${numberText(rule.secondaryMinValue!)} a ${numberText(rule.secondaryMaxValue!)}${second.unit}`;
-    return `${sentence} ou ${second.name} sai da faixa de ${range}.`;
+    const second = rule.secondaryMetric as Metric;
+    return `${texts.orLeaves(
+      sentence,
+      texts.metrics[second].name,
+      numberText(rule.secondaryMinValue!),
+      UNITS[second](rule.secondaryMaxValue!),
+    )}.`;
   }
 
   // Chuva: o intervalo conta desde a última vez em que a condição valeu.
-  if (cooldown) {
-    return `Fecha na primeira leitura sem essa condição, ${timeText(cooldown)} depois da última vez em que ela valeu.`;
+  if (cooldown) return texts.closesAfter(timeText(cooldown));
+
+  if (rule.kind === 'WindowSumThreshold' && operator === 'LessThan') {
+    return texts.closesRainSum(timeText(rule.durationMinutes!), amount(limit));
   }
 
-  if (rule.kind === 'WindowSumThreshold' && rule.operator === 'LessThan') {
-    return `Fecha quando a chuva somada em ${timeText(rule.durationMinutes!)} chega a ${amount(limit)}.`;
-  }
-
-  return 'Fecha na primeira leitura sem essa condição.';
+  return texts.closesFirst;
 }

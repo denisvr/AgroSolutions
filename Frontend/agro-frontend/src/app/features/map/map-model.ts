@@ -8,6 +8,7 @@ import {
   reasonOf,
   stateOf,
 } from '../../shared/field-state';
+import { locale, t } from '../../i18n/i18n';
 
 // Regras da tela do mapa, sem Angular e sem Leaflet.
 
@@ -71,8 +72,8 @@ export function buildRows(
   return rows.sort(
     (a, b) =>
       rank(a.state) - rank(b.state) ||
-      a.name.localeCompare(b.name, 'pt-BR') ||
-      a.farmName.localeCompare(b.farmName, 'pt-BR'),
+      a.name.localeCompare(b.name, locale()) ||
+      a.farmName.localeCompare(b.farmName, locale()),
   );
 }
 
@@ -94,8 +95,11 @@ export function groupByPosition(rows: FieldRow[]): MapPoint[] {
     label:
       group.length === 1
         ? `${group[0].name}, ${group[0].farmName}: ${STATE_INFO[group[0].state].label}`
-        : `${group.length} talhões no mesmo ponto (${group.map((r) => r.name).join(', ')}). ` +
-          `Pior estado: ${STATE_INFO[group[0].state].label}`,
+        : t().map.markerMany(
+            group.length,
+            group.map((r) => r.name).join(', '),
+            STATE_INFO[group[0].state].label,
+          ),
   }));
 }
 
@@ -107,23 +111,16 @@ export function nextSelection(fieldIds: string[], selectedId: string | null): st
 /** A conclusão no alto da tela. */
 export function finding(rows: FieldRow[]): string {
   const count = (...states: FieldState[]) => rows.filter((r) => states.includes(r.state)).length;
-  if (count('unavailable')) return 'Estado dos talhões indisponível';
+  const texts = t().map;
+  if (count('unavailable')) return texts.unavailableTitle;
 
   const attention = count('critical', 'warning');
-  if (attention) {
-    return attention === 1
-      ? '1 talhão precisa de atenção'
-      : `${attention} talhões precisam de atenção`;
-  }
-  if (hasNoReadings(rows)) return 'Nenhum talhão enviou dados ainda';
+  if (attention) return texts.attention(attention);
+  if (hasNoReadings(rows)) return texts.noData;
 
   const stale = count('noData');
-  if (stale) {
-    return stale === 1
-      ? '1 talhão está sem leituras recentes'
-      : `${stale} talhões estão sem leituras recentes`;
-  }
-  return rows.length === 1 ? 'Tudo certo no talhão' : `Tudo certo nos ${rows.length} talhões`;
+  if (stale) return texts.stale(stale);
+  return texts.allFine(rows.length);
 }
 
 /** Nenhum talhão recebeu leitura até hoje: é o primeiro uso. */
@@ -134,20 +131,12 @@ export function hasNoReadings(rows: FieldRow[]): boolean {
 export function summarize(rows: FieldRow[]): string {
   const count = (state: FieldState) => rows.filter((r) => r.state === state).length;
   const unavailable = count('unavailable');
-  if (unavailable) {
-    return `Estado indisponível para ${unavailable} ${unavailable === 1 ? 'talhão' : 'talhões'}`;
-  }
+  if (unavailable) return t().map.unavailableCount(unavailable);
 
-  const parts: [number, string, string][] = [
-    [count('critical'), 'crítico', 'críticos'],
-    [count('warning'), 'em atenção', 'em atenção'],
-    [count('noData'), 'sem dados', 'sem dados'],
-    [count('normal'), 'normal', 'normais'],
-  ];
-
-  return parts
-    .filter(([n]) => n > 0)
-    .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
+  const { counts } = t().map;
+  return (['critical', 'warning', 'noData', 'normal'] as const)
+    .filter((state) => count(state) > 0)
+    .map((state) => counts[state](count(state)))
     .join(', ');
 }
 

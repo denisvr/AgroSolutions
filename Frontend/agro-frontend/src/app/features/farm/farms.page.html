@@ -1,17 +1,17 @@
 <div class="page">
   <header class="page-header">
-    <h1 #heading tabindex="-1">Fazendas</h1>
+    <h1 #heading tabindex="-1">{{ t().nav.farms }}</h1>
     @if (farms.data()) {
       <button type="button" class="button primary new-farm" (click)="open({ kind: 'farm' }, $event)">
-        <i class="pi pi-plus" aria-hidden="true"></i> Nova fazenda
+        <i class="pi pi-plus" aria-hidden="true"></i> {{ t().farms.newFarm }}
       </button>
     }
   </header>
 
   @if (farms.error(); as message) {
     <div class="notice load-error" role="alert">
-      <span>Não foi possível carregar as fazendas. {{ message }}</span>
-      <button type="button" class="button" (click)="load()">Tentar novamente</button>
+      <span>{{ t().common.loadFarmsFailed }} {{ message }}</span>
+      <button type="button" class="button" (click)="load()">{{ t().common.retry }}</button>
     </div>
   }
   @if (deleteError(); as message) {
@@ -20,7 +20,7 @@
 
   @if (searchable()) {
     <label class="search">
-      Buscar fazenda
+      {{ t().farms.search }}
       <input #query type="search" (input)="search.set(query.value)" />
     </label>
   }
@@ -28,11 +28,10 @@
   @if (farms.data(); as all) {
     @if (!all.length) {
       <p class="empty">
-        Comece cadastrando uma fazenda, no botão Nova fazenda. Depois cadastre os talhões dela: é
-        deles que vêm as leituras e os alertas.
+        {{ t().farms.empty }}
       </p>
     } @else if (!shown().length) {
-      <p class="empty">Nenhuma fazenda encontrada.</p>
+      <p class="empty">{{ t().farms.noneFound }}</p>
     }
 
     @for (farm of shown(); track farm.id) {
@@ -40,25 +39,25 @@
         <div class="farm-header">
           <div>
             <h2 [id]="'farm-' + farm.id">{{ farm.name }}</h2>
-            <p class="muted">{{ farm.locationDescription || 'Local não informado' }}</p>
+            <p class="muted">{{ farm.locationDescription || t().farms.noPlace }}</p>
           </div>
           <div class="actions">
             <button
               type="button"
               class="button quiet edit-farm"
-              [attr.aria-label]="'Editar fazenda ' + farm.name"
+              [attr.aria-label]="t().farms.editFarmNamed(farm.name)"
               (click)="open({ kind: 'farm', farm }, $event)"
             >
-              Editar
+              {{ t().farms.edit }}
             </button>
             <button
               type="button"
               class="button quiet delete-farm"
-              [attr.aria-label]="'Excluir fazenda ' + farm.name"
+              [attr.aria-label]="t().farms.removeFarmNamed(farm.name)"
               [attr.aria-disabled]="deleting().has(farm.id)"
               (click)="deleteFarm(farm, $event)"
             >
-              Excluir
+              {{ t().farms.remove }}
             </button>
           </div>
         </div>
@@ -70,9 +69,9 @@
                 <div class="field-name">
                   <a [routerLink]="['/fields', field.id]">{{ field.name }}</a>
                   <span class="muted small">
-                    {{ field.crop }}
+                    {{ cropName(field.crop) }}
                     @if (field.latitude === null || field.longitude === null) {
-                      · sem localização
+                      · {{ t().farms.noLocation }}
                     }
                   </span>
                 </div>
@@ -80,40 +79,40 @@
                   <button
                     type="button"
                     class="button quiet edit-field"
-                    [attr.aria-label]="'Editar talhão ' + field.name"
+                    [attr.aria-label]="t().farms.editFieldNamed(field.name)"
                     (click)="open({ kind: 'field', farm, field }, $event)"
                   >
-                    Editar
+                    {{ t().farms.edit }}
                   </button>
                   <button
                     type="button"
                     class="button quiet delete-field"
-                    [attr.aria-label]="'Excluir talhão ' + field.name"
+                    [attr.aria-label]="t().farms.removeFieldNamed(field.name)"
                     [attr.aria-disabled]="deleting().has(field.id)"
                     (click)="deleteField(field, $event)"
                   >
-                    Excluir
+                    {{ t().farms.remove }}
                   </button>
                 </div>
               </li>
             }
           </ul>
         } @else {
-          <p class="muted">Nenhum talhão nesta fazenda.</p>
+          <p class="muted">{{ t().farms.noFields }}</p>
         }
 
         <button
           type="button"
           class="button new-field"
-          [attr.aria-label]="'Novo talhão em ' + farm.name"
+          [attr.aria-label]="t().farms.newFieldIn(farm.name)"
           (click)="open({ kind: 'field', farm }, $event)"
         >
-          <i class="pi pi-plus" aria-hidden="true"></i> Novo talhão
+          <i class="pi pi-plus" aria-hidden="true"></i> {{ t().farms.newField }}
         </button>
       </section>
     }
   } @else if (farms.loading()) {
-    <p class="empty" role="status">Carregando fazendas...</p>
+    <p class="empty" role="status">{{ t().farms.loading }}</p>
   }
 </div>
 
@@ -126,7 +125,7 @@
   [closable]="!form()?.saving()"
   [closeOnEscape]="!form()?.saving()"
   [style]="{ width: 'min(560px, 96vw)' }"
-  closeAriaLabel="Fechar"
+  [closeAriaLabel]="t().common.close"
   (onShow)="form()?.resize()"
 >
   @if (editing(); as target) {
@@ -138,5 +137,5 @@
     />
   }
 </p-dialog>
-<p-confirmDialog [style]="{ width: 'min(480px, 96vw)' }" />
+<p-confirmDialog [style]="{ width: 'min(480px, 96vw)' }" [closeAriaLabel]="t().common.close" />
 <p-toast />
