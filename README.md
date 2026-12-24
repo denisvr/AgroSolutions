@@ -92,12 +92,12 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 
 | Non-blank lines | Version 1 | Version 2.0 |
 |---|---:|---:|
-| C# | 5,013 | 5,071 |
-| Front end | 6,277 | 8,510 |
-| YAML | 2,880 | 280 |
-| Tests, C# and front end | 1,101 | 7,550 |
+| C# | 5,013 | 5,269 |
+| Front end | 6,277 | 8,527 |
+| YAML | 2,880 | 351 |
+| Tests, C# and front end | 1,101 | 8,025 |
 
-<div align="center"><sub>Same filter for both. The front end of version 2.0 includes 1,823 lines of texts in four languages. Not counted: EF Core migrations and, in version 2.0, 1,623 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
+<div align="center"><sub>Same filter for both. The front end of version 2.0 includes 1,835 lines of texts in four languages. Not counted: EF Core migrations and, in version 2.0, 1,634 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
 
 ## What I got wrong, and what I would do today
 
