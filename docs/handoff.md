@@ -47,7 +47,10 @@ Numbers so far, for step 4: YAML went from 3,218 to 226 lines. C# without tests 
 - One branch and one pull request per step. **Denis decides every merge.**
 - A fix comes with a test that failed before it. Documentation changes in the same pull request.
 - State only what was verified, and say what was not tested.
-- Since step 8, Sonnet implements, and Opus plans, reviews, tests in the browser and opens the pull request.
+- Three models share the work, all at medium effort:
+  - **Claude Opus 5.6** plans, reviews, tests in the browser and opens the pull request.
+  - **Claude Sonnet 5.6** implements, as a subagent (since step 8).
+  - **Codex Sol** (`gpt-6.2-sol`) reviews the diff independently, read-only, when the Codex CLI is available. If it is not, say so in the pull request. Opus checks each finding before acting on it.
 - Ask before making the repository public, creating paid resources or touching accounts. Never move the `hackathon-final` tag, and never add the course material in `../docs`.
 - Decided: keep three microservices without Users, Angular with PrimeNG, Leaflet with OpenStreetMap. Out of scope: Kubernetes or infrastructure as code without a real environment, API gateway, MediatR, MassTransit, Aspire, and AI or a DSL in the rule engine.
 
