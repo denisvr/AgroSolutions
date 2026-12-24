@@ -28,7 +28,19 @@ public class WeatherApiTests(ApiFactory<Program, FarmDbContext> api) : IClassFix
 
     private readonly Guid _userId = Guid.NewGuid();
 
-    public static TheoryData<string> Failures => new() { "http error", "network", "timeout" };
+    private const string Current = """
+        "current":{"time":"2026-02-23T00:00:00Z","temperature_2m":25.5,"precipitation":0,"weather_code":3,"wind_speed_10m":10}
+        """;
+
+    public static TheoryData<string> Failures => new()
+    {
+        "http error", "network", "timeout",
+        "{}", "null", "{\"current\":",
+        // A daily array shorter than the days, and only one of them there.
+        "{" + Current + ",\"daily\":{\"time\":[\"2026-02-23\",\"2026-02-24\"],\"temperature_2m_max\":[30],"
+            + "\"temperature_2m_min\":[20,20],\"precipitation_sum\":[5,5],\"weather_code\":[3,3]}}",
+        "{" + Current + ",\"daily\":{\"time\":[\"2026-02-23\"]}}"
+    };
 
     [Theory]
     [MemberData(nameof(Failures))]
@@ -42,7 +54,8 @@ public class WeatherApiTests(ApiFactory<Program, FarmDbContext> api) : IClassFix
                 "http error" => StubHttpMessageHandler.Json("{}", HttpStatusCode.InternalServerError),
                 "network" => throw new HttpRequestException("unreachable"),
                 // What HttpClient throws when its own timeout expires.
-                _ => throw new TaskCanceledException("timeout", new TimeoutException())
+                "timeout" => throw new TaskCanceledException("timeout", new TimeoutException()),
+                _ => StubHttpMessageHandler.Json(failure)
             });
         using var app = api.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
             s.AddHttpClient("openmeteo").ConfigurePrimaryHttpMessageHandler(() => provider)));

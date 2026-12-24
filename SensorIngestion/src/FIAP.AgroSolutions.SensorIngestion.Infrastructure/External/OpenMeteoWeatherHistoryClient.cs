@@ -1,4 +1,5 @@
-﻿using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
+﻿using FIAP.AgroSolutions.SensorIngestion.Application;
+using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
 using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
 using System.Globalization;
 using System.Text.Json;
@@ -25,6 +26,13 @@ public sealed class OpenMeteoWeatherHistoryClient : IWeatherHistoryClient
 
         var json = await resp.Content.ReadAsStringAsync(ct);
 
-        return JsonSerializer.Deserialize<OpenMeteoArchiveResponse>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new OpenMeteoArchiveResponse();
+        try
+        {
+            return JsonSerializer.Deserialize<OpenMeteoArchiveResponse>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new OpenMeteoArchiveResponse();
+        }
+        catch (JsonException ex)
+        {
+            throw new WeatherProviderException("The weather history is not valid JSON.", ex);
+        }
     }
 }

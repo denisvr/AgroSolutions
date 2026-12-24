@@ -128,8 +128,8 @@ public class SensorSimulatorServiceTests
             .ToArray();
 
         // Temperatura e precipitação do mesmo tamanho do time[]
-        var temps = Enumerable.Range(0, points).Select(i => 20m + (i % 5)).ToArray();     // 20..24
-        var precs = Enumerable.Range(0, points).Select(i => (i % 50 == 0) ? 5m : 0m).ToArray(); // chuva ocasional
+        var temps = Enumerable.Range(0, points).Select(i => (decimal?)(20m + (i % 5))).ToArray();     // 20..24
+        var precs = Enumerable.Range(0, points).Select(i => (decimal?)((i % 50 == 0) ? 5m : 0m)).ToArray(); // chuva ocasional
 
         var archive = new OpenMeteoArchiveResponse
         {

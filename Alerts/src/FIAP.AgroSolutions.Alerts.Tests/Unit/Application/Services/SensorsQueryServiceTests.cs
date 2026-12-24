@@ -17,9 +17,17 @@ public class SensorsQueryServiceTests
     [InlineData(120, "2026-01-02T02:00:00Z")]
     [InlineData(180, "2026-01-02T03:00:00Z")]
     [InlineData(240, "2026-01-02T00:00:00Z")]
-    public async Task Buckets_are_counted_from_the_unix_epoch(int bucketMinutes, string expected)
+    public Task Buckets_are_counted_from_the_unix_epoch(int bucketMinutes, string expected) =>
+        ShouldStartAt(new DateTime(2026, 1, 2, 3, 47, 31, DateTimeKind.Utc), bucketMinutes, expected);
+
+    [Theory]
+    [InlineData(15, "1969-12-31T23:45:00Z")]
+    [InlineData(240, "1969-12-31T20:00:00Z")]
+    public Task Buckets_before_1970_start_before_the_reading_too(int bucketMinutes, string expected) =>
+        ShouldStartAt(new DateTime(1969, 12, 31, 23, 47, 31, DateTimeKind.Utc), bucketMinutes, expected);
+
+    private static async Task ShouldStartAt(DateTime measuredAt, int bucketMinutes, string expected)
     {
-        var measuredAt = new DateTime(2026, 1, 2, 3, 47, 31, DateTimeKind.Utc);
         var readings = new Mock<ISensorReadingsQuery>();
         readings.Setup(r => r.GetRangeAsync(It.IsAny<Guid>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new SensorReading { MeasuredAtUtc = measuredAt }]);

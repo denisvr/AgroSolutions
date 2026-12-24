@@ -100,8 +100,8 @@ public sealed class SimulationTests : IAsyncDisposable
                     Hourly = new Hourly
                     {
                         Time = (hours ?? []).Select(x => x.ToString("yyyy-MM-ddTHH:mm")).ToArray(),
-                        Temperature_2m = (hours ?? []).Select(_ => 25m).ToArray(),
-                        Precipitation = (hours ?? []).Select(_ => 0m).ToArray()
+                        Temperature_2m = (hours ?? []).Select(_ => (decimal?)25m).ToArray(),
+                        Precipitation = (hours ?? []).Select(_ => (decimal?)0m).ToArray()
                     }
                 });
     }

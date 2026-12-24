@@ -1,4 +1,5 @@
-﻿using FIAP.AgroSolutions.Farm.Application.Abstractions;
+﻿using FIAP.AgroSolutions.Farm.Application;
+using FIAP.AgroSolutions.Farm.Application.Abstractions;
 using FIAP.AgroSolutions.Farm.Application.DTOs;
 using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
@@ -31,8 +32,9 @@ public sealed class WeatherController : ControllerBase
         {
             data = await _service.GetForecastByFieldAsync(userId, fieldId, ct);
         }
-        // Erro HTTP, rede ou timeout do provedor. Cancelamento pelo chamador não entra aqui.
-        catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException && !ct.IsCancellationRequested)
+        // Erro HTTP, rede, timeout ou resposta inútil do provedor. Cancelamento pelo chamador não entra aqui.
+        catch (Exception ex) when (ex is HttpRequestException or WeatherProviderException
+            || ex is TaskCanceledException && !ct.IsCancellationRequested)
         {
             _logger.LogWarning(ex, "O Open-Meteo não respondeu.");
             return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,

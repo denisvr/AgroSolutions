@@ -50,7 +50,8 @@ internal static class DevelopmentSignIn
             Type = SecuritySchemeType.ApiKey,
             In = ParameterLocation.Header,
             Name = "Authorization",
-            Description = "The whole value: Development <user id>"
+            // Swagger shows it as Markdown, which drops anything between < and >.
+            Description = "The whole value, such as `Development 11111111-1111-4111-8111-111111111111`"
         });
         options.AddSecurityRequirement(new OpenApiSecurityRequirement
         {

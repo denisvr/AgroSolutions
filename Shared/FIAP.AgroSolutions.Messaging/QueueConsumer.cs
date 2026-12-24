@@ -142,7 +142,24 @@ public sealed class QueueConsumer<TMessage>(
             ["x-failed-at"] = DateTime.UtcNow.ToString("O")
         };
 
-        channel.BasicPublish(exchange: "", Topology.DeadLetter(queue), mandatory: true, properties, body);
-        channel.WaitForConfirmsOrDie(TimeSpan.FromSeconds(10));
+        // The broker confirms even a message that no queue received, but returns it first.
+        var returned = false;
+        EventHandler<BasicReturnEventArgs> onReturn = (_, _) => returned = true;
+        channel.BasicReturn += onReturn;
+        try
+        {
+            channel.BasicPublish(exchange: "", Topology.DeadLetter(queue), mandatory: true, properties, body);
+            channel.WaitForConfirmsOrDie(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            channel.BasicReturn -= onReturn;
+        }
+
+        // Throwing leaves the message unacknowledged. Reconnecting declares the queue again.
+        if (returned)
+        {
+            throw new InvalidOperationException($"{Topology.DeadLetter(queue)} did not receive the message.");
+        }
     }
 }

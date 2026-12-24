@@ -118,6 +118,8 @@ public class SensorsQueryService
         // Assume UTC já. Os blocos são contados a partir da época Unix, então valem para qualquer tamanho.
         var size = TimeSpan.FromMinutes(bucketMinutes).Ticks;
         var sinceEpoch = utc.Ticks - DateTime.UnixEpoch.Ticks;
-        return DateTime.UnixEpoch.AddTicks(sinceEpoch - sinceEpoch % size);
+        // Antes de 1970 o resto é negativo, e o bloco começa um tamanho antes.
+        var intoBucket = (sinceEpoch % size + size) % size;
+        return DateTime.UnixEpoch.AddTicks(sinceEpoch - intoBucket);
     }
 }

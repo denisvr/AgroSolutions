@@ -114,7 +114,38 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
     [InlineData("http error")]
     [InlineData("network")]
     [InlineData("timeout")]
+    [InlineData("empty object")]
+    [InlineData("empty arrays")]
+    [InlineData("mismatched arrays")]
+    [InlineData("unparsable time")]
+    [InlineData("no usable hour")]
+    [InlineData("malformed json")]
     public async Task A_failure_of_the_weather_provider_is_a_503_and_keeps_the_readings(string failure)
+    {
+        var (response, readings, events) = await SimulateWeather(failure);
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString()
+            .Should().Be("O serviço de previsão do tempo não respondeu.");
+        readings.Should().ContainSingle();
+        events.Should().NotContain("SensorReadingsCleared");
+    }
+
+    [Fact]
+    public async Task An_hour_without_a_value_is_skipped()
+    {
+        var (response, readings, _) = await SimulateWeather("null value");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var reading = readings.Should().ContainSingle().Subject;
+        reading.MeasuredAtUtc.Should().Be(DateTime.UtcNow.Date.AddDays(-1).AddHours(2));
+        // The rain of the hour without a temperature is not lost: 3 + 4 mm, with up to 0.1 of noise.
+        reading.RainMm.Should().BeApproximately(7m, 0.1m);
+    }
+
+    /// <summary>Stores one reading and asks for the weather history of a provider that answers badly.</summary>
+    private async Task<(HttpResponseMessage, List<ReadingResponse>, List<string>)> SimulateWeather(string failure)
     {
         using var app = api.WithWebHostBuilder(b => b.ConfigureTestServices(s => s
             .AddHttpClient<IWeatherHistoryClient, OpenMeteoWeatherHistoryClient>()
@@ -128,12 +159,13 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
         var response = await client.PostAsync(
             $"/api/simulate/weather-history?fieldId={reading.FieldId}&latitude=0&longitude=0", null);
 
-        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
-        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
-        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString()
-            .Should().Be("O serviço de previsão do tempo não respondeu.");
-        (await client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}"))
-            .Should().ContainSingle();
+        var readings = await client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}");
+        using var scope = app.Services.CreateScope();
+        var events = scope.ServiceProvider.GetRequiredService<IngestionDbContext>().OutboxMessages
+            .Where(m => m.Payload.Contains(reading.FieldId.ToString()))
+            .Select(m => m.Type)
+            .ToList();
+        return (response, readings!, events);
     }
 
     private sealed class FailingProvider(string failure) : HttpMessageHandler
@@ -144,8 +176,31 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
                 "http error" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway)),
                 "network" => throw new HttpRequestException("unreachable"),
                 // What HttpClient throws when its own timeout expires.
-                _ => throw new TaskCanceledException("timeout", new TimeoutException())
+                "timeout" => throw new TaskCanceledException("timeout", new TimeoutException()),
+                _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(Body(failure), Encoding.UTF8, "application/json")
+                })
             };
+
+        private static string Body(string failure)
+        {
+            var hour = $"\"{DateTime.UtcNow.Date.AddDays(-1):yyyy-MM-dd}T00:00\"";
+            static string Hourly(string time, string temperature, string rain) =>
+                $$$"""{"hourly":{"time":[{{{time}}}],"temperature_2m":[{{{temperature}}}],"precipitation":[{{{rain}}}]}}""";
+
+            return failure switch
+            {
+                "empty object" => "{}",
+                "empty arrays" => Hourly("", "", ""),
+                "mismatched arrays" => Hourly($"{hour},{hour}", "20", "0,0"),
+                "unparsable time" => Hourly($"{hour},\"yesterday\"", "20,20", "0,0"),
+                "no usable hour" => Hourly("\"2999-01-01T00:00\"", "20", "0"),
+                "malformed json" => "{\"hourly\":",
+                "null value" => Hourly($"{hour},{hour.Replace("T00", "T01")},{hour.Replace("T00", "T02")}", "20,null,20", "null,3,4"),
+                _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, null)
+            };
+        }
     }
 
     private static CreateReadingRequest Valid => new(Guid.NewGuid(), 55m, 26.5m, 1.2m, DateTime.UtcNow);
