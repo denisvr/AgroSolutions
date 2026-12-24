@@ -532,6 +532,7 @@ export interface components {
             message: string;
             /** Format: date-time */
             triggeredAtUtc: string;
+            values?: components["schemas"]["AlertValues"] | null;
         };
         AlertResponse: {
             /** Format: uuid */
@@ -545,12 +546,28 @@ export interface components {
             triggeredAtUtc: string;
             /** Format: date-time */
             resolvedAtUtc?: string | null;
+            values?: components["schemas"]["AlertValues"] | null;
         };
         /**
          * Format: int32
          * @enum {integer}
          */
         AlertType: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+        AlertValues: {
+            /** Format: double */
+            limit: number;
+            /** Format: double */
+            measured: number;
+            /** Format: int32 */
+            minutes?: number | null;
+            /** Format: double */
+            secondary?: number | null;
+            /** Format: double */
+            secondaryMin?: number | null;
+            /** Format: double */
+            secondaryMax?: number | null;
+            crop?: string | null;
+        };
         CropDroughtLimitResponse: {
             crop: string;
             /** Format: double */

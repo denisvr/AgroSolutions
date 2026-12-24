@@ -19,6 +19,8 @@ if (RedeliverCommand.TryRun(args, builder.Configuration))
 }
 
 builder.AddServiceDefaults("Alerts API", "agro-alerts", "AlertsDb");
+// Sem isto, um objeto que pode ser nulo (values) sai como obrigatório no documento OpenAPI.
+builder.Services.AddSwaggerGen(c => c.UseAllOfToExtendReferenceSchemas());
 
 builder.Services.AddDbContext<AlertsDbContext>(o =>
     o.UseSqlServer(builder.Configuration.GetConnectionString("AlertsDb")));

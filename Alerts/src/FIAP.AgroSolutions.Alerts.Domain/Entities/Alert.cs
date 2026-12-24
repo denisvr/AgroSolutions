@@ -22,6 +22,9 @@ public class Alert
 
     public string Message { get; set; } = string.Empty;
 
+    /// <summary>Nulo em alertas criados antes deste campo.</summary>
+    public AlertValues? Values { get; set; }
+
     public DateTime TriggeredAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime? ResolvedAtUtc { get; set; }
 
