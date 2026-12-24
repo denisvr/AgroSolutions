@@ -25,6 +25,7 @@ export interface FieldStatusResponse {
   lastReadingAtUtc: string | null;
   updatedAtUtc: string;
   activeAlerts: ActiveAlertItem[];
+  droughtLimitPercent: number | null;
 }
 
 export interface ResolveResponse {

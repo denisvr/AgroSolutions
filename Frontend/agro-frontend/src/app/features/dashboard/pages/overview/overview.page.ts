@@ -146,7 +146,9 @@ export class OverviewPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
 
-  readonly SOIL_DROUGHT_THRESHOLD = 30; // %
+  // Limite de seca do talhão (%), vindo do status. 30 só enquanto nada foi carregado; null sem regra de seca.
+  private readonly defaultDroughtLimit = 30;
+  droughtLimit = signal<number | null>(this.defaultDroughtLimit);
 
   private reloadTimer: ReturnType<typeof setTimeout> | null = null;
   private inReload = false;
@@ -477,11 +479,13 @@ export class OverviewPage implements OnInit {
 
   onFarmChange(farmId: string) {
     this.selectedFarmId.set(farmId);
+    this.droughtLimit.set(this.defaultDroughtLimit);
     const farm = this.farms().find((f) => f.id === farmId);
     this.selectedFieldId.set(farm?.fields?.[0]?.id ?? null);
   }
 
   onFieldChange(fieldId: string) {
+    this.droughtLimit.set(this.defaultDroughtLimit);
     this.selectedFieldId.set(fieldId);
   }
 
@@ -532,6 +536,7 @@ export class OverviewPage implements OnInit {
       .subscribe({
         next: ({ alerts, status, readings, weather }) => {
           this.lastSync.set(new Date());
+          this.droughtLimit.set(status ? status.droughtLimitPercent : this.defaultDroughtLimit);
 
           const active = (alerts ?? []).filter((a) => !a.resolvedAtUtc);
           this.activeAlerts.set(
@@ -597,7 +602,7 @@ export class OverviewPage implements OnInit {
           this.kpiTrends.set(this.computeTrends(rawSorted));
           this.crossInsights.set(this.computeCrossInsights());
 
-          const threshold = this.SOIL_DROUGHT_THRESHOLD;
+          const threshold = this.droughtLimit();
 
           this.soilMoistureChartData.set({
             labels: agg.labels,
@@ -612,18 +617,22 @@ export class OverviewPage implements OnInit {
                   borderColor: (ctx: any) => {
                     const y = ctx?.p1?.parsed?.y;
                     if (typeof y !== 'number') return undefined;
-                    return y < threshold ? 'var(--red-500)' : 'var(--primary-color)';
+                    return threshold !== null && y < threshold ? 'var(--red-500)' : 'var(--primary-color)';
                   },
                 },
               },
-              {
-                label: `Limite (${threshold}%)`,
-                data: agg.labels.map(() => threshold),
-                tension: 0,
-                pointRadius: 0,
-                borderDash: [6, 6],
-                borderColor: 'var(--yellow-500)',
-              },
+              ...(threshold === null
+                ? []
+                : [
+                    {
+                      label: `Limite (${threshold}%)`,
+                      data: agg.labels.map(() => threshold),
+                      tension: 0,
+                      pointRadius: 0,
+                      borderDash: [6, 6],
+                      borderColor: 'var(--yellow-500)',
+                    },
+                  ]),
             ],
           });
 
@@ -684,6 +693,12 @@ export class OverviewPage implements OnInit {
       });
   }
 
+  /** Abaixo do limite de seca deslocado por `offset` pontos; falso quando não há regra de seca. */
+  private belowDroughtLimit(soil: number, offset = 0): boolean {
+    const limit = this.droughtLimit();
+    return limit !== null && soil < limit + offset;
+  }
+
   private computeRisk(): RiskVm {
     const factors: string[] = [];
     let score = 0;
@@ -712,10 +727,10 @@ export class OverviewPage implements OnInit {
       factors.push('Alertas de atenção ativos');
     }
 
-    if (soil < 25) {
+    if (this.belowDroughtLimit(soil, -5)) {
       score += 40;
       factors.push('Umidade muito baixa');
-    } else if (soil < this.SOIL_DROUGHT_THRESHOLD) {
+    } else if (this.belowDroughtLimit(soil)) {
       score += 25;
       factors.push('Umidade abaixo do limite');
     }
@@ -725,10 +740,10 @@ export class OverviewPage implements OnInit {
     );
 
     if (w) {
-      if (rain3d < 1 && soil < this.SOIL_DROUGHT_THRESHOLD) {
+      if (rain3d < 1 && this.belowDroughtLimit(soil)) {
         score += 30;
         factors.push('Sem chuva prevista (3 dias)');
-      } else if (rain3d < 3 && soil < 40) {
+      } else if (rain3d < 3 && this.belowDroughtLimit(soil, 10)) {
         score += 20;
         factors.push('Pouca chuva prevista (3 dias)');
       }
@@ -738,7 +753,7 @@ export class OverviewPage implements OnInit {
         factors.push('Chuva intensa prevista');
       }
 
-      if (!hasHydricCritical && soil >= 40 && rain3d >= 5) {
+      if (!hasHydricCritical && !this.belowDroughtLimit(soil, 10) && rain3d >= 5) {
         score -= 10;
         factors.push('Condições externas favoráveis');
       } else if (hasHydricCritical) {
@@ -815,8 +830,8 @@ export class OverviewPage implements OnInit {
     }
 
     if (rain3d !== null) {
-      if (soil < this.SOIL_DROUGHT_THRESHOLD && rain3d < 3) {
-        const tone = soil < 25 && rain3d < 1 ? 'bad' : 'warn';
+      if (this.belowDroughtLimit(soil) && rain3d < 3) {
+        const tone = this.belowDroughtLimit(soil, -5) && rain3d < 1 ? 'bad' : 'warn';
         insights.push({
           tone,
           icon: 'pi pi-sun',
@@ -825,9 +840,9 @@ export class OverviewPage implements OnInit {
               ? 'Risco crítico de seca: solo muito seco e quase sem chuva prevista (3 dias).'
               : 'Risco de estresse hídrico: solo abaixo do limite e pouca chuva prevista (3 dias).',
         });
-      } else if (soil >= this.SOIL_DROUGHT_THRESHOLD && rain3d >= 3) {
+      } else if (!this.belowDroughtLimit(soil) && rain3d >= 3) {
         insights.push({ tone: 'ok', icon: 'pi pi-check-circle', text: 'Condição hídrica estável: umidade ok e chuva prevista.' });
-      } else if (soil < this.SOIL_DROUGHT_THRESHOLD && rain3d >= 8) {
+      } else if (this.belowDroughtLimit(soil) && rain3d >= 8) {
         insights.push({ tone: 'info', icon: 'pi pi-cloud-download', text: 'Solo seco, mas há boa chuva prevista: tendência de recuperação.' });
       }
     } else {
@@ -881,8 +896,8 @@ export class OverviewPage implements OnInit {
 
   kpiSoilClass(): string {
     const v = Number(this.kpis().soilMoistureNowPct ?? 0);
-    if (v < 25) return 'kpi-bad';
-    if (v < this.SOIL_DROUGHT_THRESHOLD) return 'kpi-warn';
+    if (this.belowDroughtLimit(v, -5)) return 'kpi-bad';
+    if (this.belowDroughtLimit(v)) return 'kpi-warn';
     return 'kpi-ok';
   }
 

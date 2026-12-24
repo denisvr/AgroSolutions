@@ -86,6 +86,7 @@ public class AlertsDbContext : DbContext, IUnitOfWork
             b.Property(x => x.Operator).HasConversion<int>().IsRequired();
 
             b.Property(x => x.ThresholdValue).HasColumnType("decimal(10,2)").IsRequired();
+            b.Property(x => x.ClearMargin).HasColumnType("decimal(10,2)");
             b.Property(x => x.MessageTemplate).IsRequired().HasMaxLength(500);
 
             b.Property(x => x.CreatedAtUtc).IsRequired();

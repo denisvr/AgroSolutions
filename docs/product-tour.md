@@ -17,7 +17,7 @@ There are no physical sensors. The temperature and rainfall are **real hourly hi
 | Field status | Overall state, and the rule that caused it |
 | Device health | Whether the sensor is still reporting |
 | Field risk | A score from 0 to 100, with its main reasons |
-| Charts | Soil moisture against the 30% limit, temperature and rainfall |
+| Charts | Soil moisture against the drought limit (30% in the screenshot; today it depends on the crop), temperature and rainfall |
 | Active alerts | What fired, when, why and how severe it is |
 | Weather | Forecast for the exact coordinates of the field |
 

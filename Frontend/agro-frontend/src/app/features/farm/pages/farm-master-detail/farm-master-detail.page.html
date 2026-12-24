@@ -238,8 +238,18 @@
         (ngModelChange)="fieldForm.set({ ...fieldForm(), name: $event })" />
 
       <label>Cultura</label>
-      <input pInputText [ngModel]="fieldForm().crop"
+      <input pInputText list="crop-options" [ngModel]="fieldForm().crop"
         (ngModelChange)="fieldForm.set({ ...fieldForm(), crop: $event })" />
+      <datalist id="crop-options">
+        <option value="Soja"></option>
+        <option value="Milho"></option>
+        <option value="Algodão"></option>
+        <option value="Café"></option>
+        <option value="Feijão"></option>
+        <option value="Cana-de-açúcar"></option>
+        <option value="Milheto"></option>
+        <option value="Pastagem"></option>
+      </datalist>
 
       <label>Descrição / Limites (opcional)</label>
       <textarea pTextarea rows="3" [ngModel]="fieldForm().boundaryDescription"

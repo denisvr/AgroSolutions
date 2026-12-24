@@ -77,9 +77,15 @@ public class AlertEngineService
             state.LastRainMm = evt.RainMm;
             state.UpdatedAtUtc = receivedAtUtc;
 
-            foreach (var rule in await _rules.GetEnabledAsync(ct))
+            var rules = await _rules.GetEnabledAsync(ct);
+            // Lida a cada leitura: uma troca de cultura vale já na próxima.
+            var crop = rules.Any(r => r.Type == AlertType.Drought)
+                ? await _states.GetCropAsync(evt.FieldId, ct)
+                : null;
+
+            foreach (var rule in rules)
             {
-                await ApplyRuleAsync(rule, state, evt, measuredAtUtc, ct);
+                await ApplyRuleAsync(rule, state, evt, measuredAtUtc, crop, ct);
             }
         }
 
@@ -87,31 +93,32 @@ public class AlertEngineService
         await _uow.SaveChangesAsync(ct);
     }
 
-    private async Task ApplyRuleAsync(AlertRule rule, FieldState state, SensorReadingReceivedEvent evt, DateTime measuredAtUtc, CancellationToken ct)
+    private async Task ApplyRuleAsync(AlertRule rule, FieldState state, SensorReadingReceivedEvent evt, DateTime measuredAtUtc, string? crop, CancellationToken ct)
     {
         var ruleState = GetOrCreateRuleState(state, rule.RuleKey);
         ruleState.UpdatedAtUtc = measuredAtUtc;
 
         var value = GetMetricValue(rule.Metric, evt);
+        var limit = CropDroughtLimits.LimitFor(rule, crop);
 
         // true: dispara; false: a condição acabou; null: ainda não dá para concluir.
         bool? met;
         switch (rule.Kind)
         {
             case RuleKind.ThresholdInstantCooldown:
-                met = Compare(value, rule.Operator, rule.ThresholdValue);
+                met = Compare(value, rule.Operator, limit);
                 break;
 
             case RuleKind.ThresholdDuration:
             case RuleKind.DualMetricDuration:
-                met = EvaluateDuration(rule, ruleState, state.ContinuousSinceUtc, evt, measuredAtUtc);
+                met = EvaluateDuration(rule, limit, ruleState, state.ContinuousSinceUtc, evt, measuredAtUtc);
                 break;
 
             case RuleKind.WindowSumThreshold when rule.DurationMinutes > 0:
                 var from = measuredAtUtc - TimeSpan.FromMinutes(rule.DurationMinutes.Value);
                 // A leitura atual ainda não foi salva, então a consulta não a inclui.
                 value = evt.RainMm + await _readings.SumRainAsync(state.FieldId, from, measuredAtUtc, ct);
-                met = Compare(value, rule.Operator, rule.ThresholdValue);
+                met = Compare(value, rule.Operator, limit);
 
                 // Um total acima do limite vale mesmo com falhas; abaixo, só com a janela inteira de dados.
                 var lowerLimit = rule.Operator is ComparisonOp.GreaterThan or ComparisonOp.GreaterOrEqual;
@@ -128,7 +135,7 @@ public class AlertEngineService
 
         if (met == true)
         {
-            await FireAsync(rule, ruleState, state.FieldId, measuredAtUtc, value, ct);
+            await FireAsync(rule, ruleState, state.FieldId, measuredAtUtc, () => RenderMessage(rule, limit, crop, evt, measuredAtUtc, value), ct);
         }
         else if (met == false)
         {
@@ -137,14 +144,16 @@ public class AlertEngineService
     }
 
     /// <summary>A condição precisa se manter pela duração da regra, sem falhas nos dados.</summary>
-    private static bool? EvaluateDuration(AlertRule rule, RuleState ruleState, DateTime? continuousSinceUtc, SensorReadingReceivedEvent evt, DateTime measuredAtUtc)
+    private static bool? EvaluateDuration(AlertRule rule, decimal limit, RuleState ruleState, DateTime? continuousSinceUtc, SensorReadingReceivedEvent evt, DateTime measuredAtUtc)
     {
         if (rule.DurationMinutes is null or <= 0)
         {
             return null;
         }
 
-        var met = Compare(GetMetricValue(rule.Metric, evt), rule.Operator, rule.ThresholdValue);
+        var value = GetMetricValue(rule.Metric, evt);
+        var met = Compare(value, rule.Operator, limit);
+        var secondInRange = true;
 
         if (rule.Kind == RuleKind.DualMetricDuration)
         {
@@ -154,13 +163,19 @@ public class AlertEngineService
             }
 
             var second = GetMetricValue(rule.SecondaryMetric.Value, evt);
-            met = met
-                && second >= (rule.SecondaryMinValue ?? decimal.MinValue)
+            secondInRange = second >= (rule.SecondaryMinValue ?? decimal.MinValue)
                 && second <= (rule.SecondaryMaxValue ?? decimal.MaxValue);
+            met = met && secondInRange;
         }
 
         if (!met)
         {
+            // Dentro da folga, um alerta ativo nem fecha nem dispara de novo.
+            if (ruleState.AlertActive && secondInRange && IsWithinMargin(rule, value, limit))
+            {
+                return null;
+            }
+
             ruleState.WindowStartUtc = null;
             return false;
         }
@@ -173,8 +188,21 @@ public class AlertEngineService
         return measuredAtUtc - ruleState.WindowStartUtc >= TimeSpan.FromMinutes(rule.DurationMinutes.Value) ? true : null;
     }
 
+    /// <summary>O valor ainda vale para o limite afrouxado pela folga da regra.</summary>
+    private static bool IsWithinMargin(AlertRule rule, decimal value, decimal limit)
+    {
+        if (rule.ClearMargin is not > 0)
+        {
+            return false;
+        }
+
+        var upperLimit = rule.Operator is ComparisonOp.LessThan or ComparisonOp.LessOrEqual;
+        var relaxed = upperLimit ? limit + rule.ClearMargin.Value : limit - rule.ClearMargin.Value;
+        return Compare(value, rule.Operator, relaxed);
+    }
+
     /// <summary>Abre o alerta da regra, se ela não tiver um aberto.</summary>
-    private async Task FireAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, decimal value, CancellationToken ct)
+    private async Task FireAsync(AlertRule rule, RuleState ruleState, Guid fieldId, DateTime measuredAtUtc, Func<string> message, CancellationToken ct)
     {
         ruleState.LastMetAtUtc = measuredAtUtc;
 
@@ -197,7 +225,7 @@ public class AlertEngineService
             RuleKey = rule.RuleKey,
             Type = rule.Type,
             Severity = rule.Severity,
-            Message = RenderMessage(rule, measuredAtUtc, value),
+            Message = message(),
             TriggeredAtUtc = measuredAtUtc
         }, ct);
 
@@ -268,15 +296,20 @@ public class AlertEngineService
 
     /// <summary>
     /// Monta a mensagem do alerta substituindo placeholders:
-    /// {threshold}, {hours}, {minutes}, {value}, {measuredAt}.
+    /// {threshold}, {hours}, {minutes}, {value}, {secondary}, {limitOrigin}, {measuredAt}.
     /// </summary>
-    private static string RenderMessage(AlertRule rule, DateTime measuredAtUtc, decimal metricValue)
+    private static string RenderMessage(AlertRule rule, decimal limit, string? crop, SensorReadingReceivedEvent evt, DateTime measuredAtUtc, decimal metricValue)
     {
+        var limitOrigin = CropDroughtLimits.For(crop) is null ? "Limite geral." : $"Limite para {crop!.Trim()}.";
+        var secondary = rule.SecondaryMetric is { } metric ? GetMetricValue(metric, evt) : (decimal?)null;
+
         return (rule.MessageTemplate ?? string.Empty)
-            .Replace("{threshold}", rule.ThresholdValue.ToString("0.##"))
+            .Replace("{threshold}", limit.ToString("0.##"))
             .Replace("{hours}", ((rule.DurationMinutes ?? 0) / 60m).ToString("0.##"))
             .Replace("{minutes}", (rule.DurationMinutes ?? 0).ToString())
             .Replace("{value}", metricValue.ToString("0.##"))
+            .Replace("{secondary}", secondary?.ToString("0.##"))
+            .Replace("{limitOrigin}", limitOrigin)
             .Replace("{measuredAt}", measuredAtUtc.ToString("O"));
     }
 

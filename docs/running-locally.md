@@ -69,7 +69,7 @@ Each API also serves Swagger at `/swagger`, but its **Authorize** button signs i
 docker compose down --volumes
 ```
 
-This removes the containers and the data. The next start creates the databases and the sample data again. A database created by an earlier version keeps its old alert rules until it is reset this way. To keep the data, stop with `docker compose stop` instead.
+This removes the containers and the data. The next start creates the databases and the sample data again. A database created by an earlier version keeps its old alert rules, without the margins and the current messages, until it is reset this way. To keep the data, stop with `docker compose stop` instead.
 
 After changing code, run `docker compose up --build` again.
 

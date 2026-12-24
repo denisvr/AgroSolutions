@@ -57,7 +57,8 @@ public class SensorSimulatorService
         {
             "drought" => 28m,
             "waterlogging" => 85m,
-            _ => 55m
+            // Acima do maior limite de seca por cultura (café, 60%) e abaixo do risco de doença (70%).
+            _ => 65m
         };
 
         decimal baseTemp = scenario switch
@@ -76,7 +77,7 @@ public class SensorSimulatorService
             var (m, t, r) = scenario switch
             {
                 // SECA:
-                // - Umidade sempre baixa (< 30)
+                // - Umidade sempre baixa (< 30), abaixo do limite de qualquer cultura
                 // - Sem chuva
                 "drought" => (
                     Clamp(baseMoisture + Noise(-2, 2), 5, 29.5m),
@@ -122,15 +123,15 @@ public class SensorSimulatorService
                 // SEM CHUVA:
                 // - Nenhuma chuva ao longo do tempo
                 "norain" => (
-                   Clamp(55m + Noise(-3m, 3m), 40m, 70m),
+                   Clamp(baseMoisture + Noise(-3m, 3m), 40m, 70m),
                    Clamp(26m + Noise(-2m, 2m), 20m, 35m),
                    0m
                 ),
 
                 // 🌱 NORMAL:
-                // - Valores variados, sem forçar alertas
+                // - Valores saudáveis para qualquer cultura, sem forçar alertas
                 _ => (
-                    Clamp(baseMoisture + Noise(-5, 5), 20, 90),
+                    Clamp(baseMoisture + Noise(-4, 4), 20, 90),
                     Clamp(baseTemp + Noise(-3, 3), 5, 40),
                     Clamp(Noise(0m, 0.5m), 0m, 0.5m)
                 )
@@ -177,7 +178,7 @@ public class SensorSimulatorService
         await _readings.ClearFieldAsync(fieldId, ct);
 
         var now = DateTime.UtcNow;
-        decimal soil = 55m;
+        decimal soil = 65m;
 
         for (int i = 0; i < times.Length; i++)
         {

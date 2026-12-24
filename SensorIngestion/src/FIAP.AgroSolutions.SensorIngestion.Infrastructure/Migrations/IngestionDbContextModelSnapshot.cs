@@ -27,6 +27,10 @@ namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Migrations
                     b.Property<Guid>("FieldId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Crop")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
 

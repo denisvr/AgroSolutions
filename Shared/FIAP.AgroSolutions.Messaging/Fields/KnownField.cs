@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FIAP.AgroSolutions.Messaging.Fields;
 
-/// <summary>Published by Farm when a field is created or deleted.</summary>
-public sealed record FieldChanged(Guid FieldId, Guid OwnerUserId, bool Deleted);
+/// <summary>Published by Farm when a field is created or deleted, or its crop changes.</summary>
+public sealed record FieldChanged(Guid FieldId, Guid OwnerUserId, bool Deleted, string? Crop = null);
 
 /// <summary>
 /// The copy of a field kept by the services that receive its readings. Farm owns the original.
@@ -15,15 +15,22 @@ public class KnownField
     public Guid OwnerUserId { get; set; }
     public bool Deleted { get; set; }
 
+    /// <summary>Null until an event brings it.</summary>
+    public string? Crop { get; set; }
+
     public static void Configure(ModelBuilder modelBuilder) => modelBuilder.Entity<KnownField>(b =>
     {
         b.ToTable("KnownFields");
         b.HasKey(x => x.FieldId);
         b.Property(x => x.FieldId).ValueGeneratedNever();
+        b.Property(x => x.Crop).HasMaxLength(80);
     });
 }
 
-/// <summary>Gives the same result whatever the order of the events and however often they repeat.</summary>
+/// <summary>
+/// Safe to repeat. A deletion wins in any order. For the crop the last event wins: the events of a field
+/// are published and consumed in order, and a repeated batch repeats in the same order.
+/// </summary>
 public sealed class FieldChangedHandler<TDbContext>(TDbContext db) : IMessageHandler<FieldChanged>
     where TDbContext : DbContext
 {
@@ -37,6 +44,7 @@ public sealed class FieldChangedHandler<TDbContext>(TDbContext db) : IMessageHan
         }
 
         field.Deleted |= message.Deleted;
+        field.Crop = message.Crop ?? field.Crop;
         await db.SaveChangesAsync(ct);
     }
 }

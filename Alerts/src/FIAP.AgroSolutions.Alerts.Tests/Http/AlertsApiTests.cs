@@ -1,7 +1,11 @@
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
+using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Testing;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Alerts.Tests.Http;
 
@@ -56,6 +60,19 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
     public async Task Requires_a_field(string path)
     {
         await ShouldBeInvalid(path, "fieldId");
+    }
+
+    [Fact]
+    public async Task Field_status_gives_the_drought_limit()
+    {
+        using (var scope = api.Services.CreateScope())
+        {
+            await RulesSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AlertsDbContext>());
+        }
+
+        var status = await _client.GetFromJsonAsync<JsonElement>($"/api/fields/{FieldId}/status");
+
+        status.GetProperty("droughtLimitPercent").GetDecimal().Should().Be(30m);
     }
 
     private async Task ShouldBeInvalid(string path, string parameter)

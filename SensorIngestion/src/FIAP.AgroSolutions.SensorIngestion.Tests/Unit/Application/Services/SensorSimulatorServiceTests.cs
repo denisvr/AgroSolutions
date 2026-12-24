@@ -67,6 +67,19 @@ public class SensorSimulatorServiceTests
     }
 
     [Fact]
+    public async Task Normal_readings_are_healthy_for_every_crop()
+    {
+        var repo = new CapturingRepo();
+        var sim = new SensorSimulatorService(new ReadingService(repo, new NoopOutbox(), new NoopUow()),
+            new StubWeather(new OpenMeteoArchiveResponse()));
+
+        await sim.GenerateBurstAsync(Guid.NewGuid(), count: 500, step: TimeSpan.FromSeconds(60), scenario: "normal", ct: CancellationToken.None);
+
+        // O maior limite de seca é o do café (60%) e o risco de doença começa em 70%.
+        repo.Added.Should().OnlyContain(x => x.SoilMoisturePercent >= 60m && x.SoilMoisturePercent < 70m);
+    }
+
+    [Fact]
     public async Task GenerateWeatherHistoryAsync_ShouldRespectStepMinutes_AndKeepValidRanges()
     {
         // Arrange

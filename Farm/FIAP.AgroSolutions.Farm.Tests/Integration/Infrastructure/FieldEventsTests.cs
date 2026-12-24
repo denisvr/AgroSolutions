@@ -18,11 +18,24 @@ public sealed class FieldEventsTests : IAsyncDisposable
     {
         var field = await CreateField(await CreateFarm());
 
-        (await Events()).Should().Equal(new FieldChanged(field.Id, Owner, Deleted: false));
+        (await Events()).Should().Equal(new FieldChanged(field.Id, Owner, Deleted: false, "Soy"));
     }
 
     [Fact]
-    public async Task Updating_a_field_saves_no_event()
+    public async Task Changing_the_crop_announces_the_field_again()
+    {
+        var field = await CreateField(await CreateFarm());
+
+        await using var ctx = FarmDbContextFactory.Create(_db.Connection);
+        field.Crop = "Coffee";
+        await new FieldRepository(ctx).UpdateAsync(field, default);
+
+        (await Events()).Should().HaveCount(2)
+            .And.Contain(new FieldChanged(field.Id, Owner, Deleted: false, "Coffee"));
+    }
+
+    [Fact]
+    public async Task Renaming_a_field_saves_no_event()
     {
         var field = await CreateField(await CreateFarm());
 
@@ -41,7 +54,7 @@ public sealed class FieldEventsTests : IAsyncDisposable
         await using var ctx = FarmDbContextFactory.Create(_db.Connection);
         await new FieldRepository(ctx).DeleteAsync(field, default);
 
-        (await Events()).Should().Contain(new FieldChanged(field.Id, Owner, Deleted: true));
+        (await Events()).Should().Contain(new FieldChanged(field.Id, Owner, Deleted: true, "Soy"));
     }
 
     [Fact]

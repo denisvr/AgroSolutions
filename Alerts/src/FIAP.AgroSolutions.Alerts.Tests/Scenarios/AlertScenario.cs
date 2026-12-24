@@ -7,6 +7,7 @@ using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Queries;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Repositories;
 using FIAP.AgroSolutions.Alerts.Tests.TestCommon.Db;
+using FIAP.AgroSolutions.Messaging.Fields;
 
 namespace FIAP.AgroSolutions.Alerts.Tests.Scenarios;
 
@@ -32,6 +33,14 @@ public sealed class AlertScenario : IAsyncDisposable
     }
 
     public AlertsDbContext Context() => AlertsDbContextFactory.Create(_db.Connection);
+
+    /// <summary>Tells the service the crop of the field, the way the queue does.</summary>
+    public async Task SetCrop(string crop)
+    {
+        await using var ctx = Context();
+        await new FieldChangedHandler<AlertsDbContext>(ctx)
+            .HandleAsync(new FieldChanged(FieldId, Guid.NewGuid(), Deleted: false, crop), CancellationToken.None);
+    }
 
     public async Task Read(double hour, decimal soil = 55m, decimal temp = 26m, decimal rain = 0m, Guid? fieldId = null)
     {

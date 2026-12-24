@@ -225,9 +225,9 @@
           <div class="panel-hint">média por {{ bucketUnitLabel() }} • {{ chartPointsLabel() }}</div>
         </div>
         <div class="panel-right">
-          <span class="panel-meta">
+          <span class="panel-meta" *ngIf="droughtLimit() !== null">
             <i class="pi pi-info-circle"></i>
-            limite: <b>{{ SOIL_DROUGHT_THRESHOLD }}%</b>
+            limite: <b>{{ droughtLimit() }}%</b>
           </span>
         </div>
       </div>

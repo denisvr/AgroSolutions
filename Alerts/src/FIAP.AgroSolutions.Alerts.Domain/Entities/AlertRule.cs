@@ -67,6 +67,12 @@ public class AlertRule
     public decimal ThresholdValue { get; set; }
 
     /// <summary>
+    /// Só nas regras de duração: com o alerta ativo, a condição só acaba quando a métrica principal
+    /// passa do limite por esta folga. Evita abrir e fechar em torno do limite.
+    /// </summary>
+    public decimal? ClearMargin { get; set; }
+
+    /// <summary>
     /// Tempo mínimo (em minutos) que a condição deve permanecer verdadeira
     /// para que o alerta seja disparado.
     /// Utilizado em regras do tipo ThresholdDuration e similares.

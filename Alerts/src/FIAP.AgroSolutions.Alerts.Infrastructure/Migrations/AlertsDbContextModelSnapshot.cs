@@ -72,6 +72,9 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal?>("ClearMargin")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<int?>("CooldownMinutes")
                         .HasColumnType("int");
 
@@ -240,6 +243,10 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Migrations
                 {
                     b.Property<Guid>("FieldId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Crop")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
 
                     b.Property<bool>("Deleted")
                         .HasColumnType("bit");
