@@ -2,13 +2,9 @@
   display: block;
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 6px;
-  min-height: 40px;
-  font-weight: 600;
+// O painel do talhão usa a largura de telas grandes; as outras telas mantêm a delas.
+.page {
+  max-width: 1648px;
 }
 
 .controls,
@@ -21,25 +17,79 @@
   max-width: 100%;
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 16px;
-}
-
-.main,
-.tab-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
+.filters {
+  flex-basis: 100%;
 }
 
 .state-panel {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.verdict .updated {
+  margin-left: auto;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 16px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+
+  app-moisture-bar {
+    align-self: stretch;
+  }
+
+  .value {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.charts,
+.columns {
+  display: grid;
+  gap: 16px;
+}
+
+// Três gráficos lado a lado quando cada um tem pelo menos 320px; senão dois, depois um.
+.charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+}
+
+// No celular, a umidade ocupa a linha e os outros cartões vão de dois em dois.
+@media (max-width: 599px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .kpi:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  align-items: start;
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
 .reason {
@@ -48,7 +98,6 @@
   overflow-wrap: anywhere;
 }
 
-.values,
 .days {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -56,12 +105,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-
-  dd {
-    margin: 0;
-    font-size: 17px;
-    font-weight: 650;
-  }
 }
 
 .alerts-panel {
@@ -156,21 +199,5 @@ table {
 
   th:first-child {
     text-align: left;
-  }
-}
-
-@media (min-width: 1200px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr) 320px;
-  }
-
-  .days {
-    grid-template-columns: minmax(0, 1fr);
-
-    li {
-      flex-direction: row;
-      justify-content: space-between;
-      gap: 8px;
-    }
   }
 }

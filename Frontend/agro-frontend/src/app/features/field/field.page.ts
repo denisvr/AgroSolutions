@@ -14,13 +14,14 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MenuModule } from 'primeng/menu';
 import { Observable, combineLatest, distinctUntilChanged, map, tap } from 'rxjs';
 
+import { LastField } from '../../core/last-field';
 import { OpenAlerts } from '../../core/open-alerts';
 import { alertText } from '../../i18n/alert-text';
 import { cropName } from '../../i18n/crops';
 import { t } from '../../i18n/i18n';
 import { describeError } from '../../shared/api-error';
 import { findField } from '../../shared/field-data';
-import { clock, dayTime } from '../../shared/format';
+import { clock, dateTime, dayTime } from '../../shared/format';
 import {
   STATE_INFO,
   bySeverity,
@@ -39,6 +40,7 @@ import { WeatherForecastResponse } from '../alerts/api/weather.models';
 import { WeatherApiService } from '../alerts/api/weather.service';
 import { FarmWithFieldsResponse } from '../farm/api/farm.models';
 import { FarmApiService } from '../farm/api/farm.service';
+import { buildRows } from '../map/map-model';
 import { SimulationScenario } from '../sensor/api/sensor.models';
 import { SensorApiService } from '../sensor/api/sensor.service';
 import { formatDayLabel } from './day-label';
@@ -51,7 +53,9 @@ import {
   describeLine,
   describeRain,
   parseRange,
+  peak,
   slotStarts,
+  stats,
   total,
 } from './field-model';
 import { ReadingsTabComponent } from './readings-tab.component';
@@ -62,7 +66,7 @@ import { TimeChartComponent } from './time-chart.component';
 /** Depois de uma simulação, as leituras são processadas aos poucos. */
 const REFRESH_AFTER_MS = [1000, 3000, 6000, 10_000];
 
-const TABS = ['graficos', 'regras', 'leituras'] as const;
+const TABS = ['regras', 'leituras'] as const;
 type Tab = (typeof TABS)[number];
 
 @Component({
@@ -90,6 +94,7 @@ export class FieldPage {
   private readonly sensorApi = inject(SensorApiService);
   private readonly weatherApi = inject(WeatherApiService);
   private readonly openAlerts = inject(OpenAlerts);
+  private readonly lastField = inject(LastField);
   private readonly confirmation = inject(ConfirmationService);
 
   protected readonly farms = new Loader<FarmWithFieldsResponse[]>();
@@ -101,9 +106,9 @@ export class FieldPage {
   protected readonly range = signal<Range>('7d');
   protected readonly tab = toSignal(
     this.route.queryParamMap.pipe(
-      map((q): Tab => TABS.find((tab) => tab === q.get('tab')) ?? 'graficos'),
+      map((q): Tab => TABS.find((tab) => tab === q.get('tab')) ?? 'regras'),
     ),
-    { initialValue: 'graficos' as Tab },
+    { initialValue: 'regras' as Tab },
   );
   /** Muda quando as abas de regras e de leituras devem carregar de novo. */
   protected readonly version = signal(0);
@@ -121,6 +126,9 @@ export class FieldPage {
 
   protected readonly current = computed(() => findField(this.farms.data(), this.fieldId()));
   protected readonly unknown = computed(() => this.farms.data() !== null && !this.current());
+  protected readonly farmsWithFields = computed(
+    () => this.farms.data()?.filter((farm) => farm.fields.length) ?? [],
+  );
 
   protected readonly state = computed(() => {
     const status = this.status.data();
@@ -138,10 +146,36 @@ export class FieldPage {
   protected readonly openAlertList = computed(() =>
     this.status.error() ? null : (this.status.data()?.value.activeAlerts ?? null),
   );
-  protected readonly rainTotal = computed(() => {
-    // Depois de uma falha, o total guardado é o de antes: não aparece como o de agora.
-    const series = this.series.error() ? null : this.series.data();
-    return series ? total(series.rain) : null;
+  /** Depois de uma falha, os números do período são os de antes: não aparecem como os de agora. */
+  private readonly periodSeries = computed(() =>
+    this.series.error() ? null : this.series.data(),
+  );
+  protected readonly period = computed(() => {
+    const series = this.periodSeries();
+    if (!series) return null;
+
+    const rainPeak = peak(series.rain);
+    return {
+      hourly: series.range === '24h',
+      moisture: stats(series.moisture),
+      temperature: stats(series.temperature),
+      rain: total(series.rain),
+      rainPeak:
+        rainPeak && rainPeak.value > 0
+          ? { value: rainPeak.value, label: series.labels[rainPeak.index] }
+          : null,
+    };
+  });
+  /** Nulo quando a contagem não é conhecida: nunca zero nesse caso. */
+  protected readonly alertCounts = computed(() => {
+    const alerts = this.openAlertList();
+    return (
+      alerts && {
+        total: alerts.length,
+        critical: alerts.filter((a) => a.severity === 'Critical').length,
+        warning: alerts.filter((a) => a.severity === 'Warning').length,
+      }
+    );
   });
   protected readonly rainLabel = computed(
     () => t().field.rainIn(RANGES.find((r) => r.value === this.range())!.label),
@@ -174,7 +208,9 @@ export class FieldPage {
     {
       label: t().field.menuHeader,
       items: [
+        { label: t().field.scenarios.normal, command: () => this.simulate('normal') },
         { label: t().field.scenarios.drought, command: () => this.simulate('drought') },
+        { label: t().field.scenarios.heat, command: () => this.simulate('heat') },
         { label: t().field.scenarios.heavyrain, command: () => this.simulate('heavyrain') },
         { label: t().field.scenarios.disease, command: () => this.simulate('disease') },
         {
@@ -198,6 +234,8 @@ export class FieldPage {
   protected readonly cropName = cropName;
   protected readonly clock = clock;
   protected readonly dayTime = dayTime;
+  protected readonly dateTime = dateTime;
+  protected readonly percent = percentText;
 
   /** Muda a cada talhão: respostas e prazos de uma simulação anterior são ignorados. */
   private simulation = 0;
@@ -227,6 +265,12 @@ export class FieldPage {
       });
     this.loadFarms();
 
+    // O painel volta ao último talhão aberto.
+    effect(() => {
+      const found = this.current();
+      if (found) this.lastField.id = found.field.id;
+    });
+
     effect(() => {
       if (this.phase() === 'last' && !this.status.loading() && !this.series.loading()) {
         this.phase.set('sent');
@@ -244,12 +288,20 @@ export class FieldPage {
     this.router.navigate(['/fields', fieldId], { queryParamsHandling: 'preserve' });
   }
 
+  /** Abre o talhão que mais precisa de atenção, na mesma ordem do mapa. */
+  protected selectFarm(farmId: string) {
+    const farm = this.farmsWithFields().find((f) => f.id === farmId);
+    if (!farm) return;
+
+    this.selectField(buildRows([farm], this.openAlerts.statuses(), new Date())[0].fieldId);
+  }
+
   protected selectRange(range: Range) {
     this.setQuery({ range });
   }
 
   protected selectTab(tab: Tab) {
-    this.setQuery({ tab: tab === 'graficos' ? null : tab });
+    this.setQuery({ tab: tab === 'regras' ? null : tab });
   }
 
   /** Setas, Home e End trocam de aba, como num grupo de abas comum. */

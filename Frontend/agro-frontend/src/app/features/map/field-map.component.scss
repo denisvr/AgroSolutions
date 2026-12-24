@@ -1,6 +1,15 @@
 app-field-map {
   display: block;
+  position: relative;
   height: 100%;
+}
+
+// Sobre o mapa, no canto que o Leaflet deixa livre.
+.button.field-map__all {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
 }
 
 // Seletores com duas classes: o leaflet.css pode carregar depois e não deve ganhar.

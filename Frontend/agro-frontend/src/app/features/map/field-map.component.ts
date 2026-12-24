@@ -24,7 +24,10 @@ import { MapPoint, nextSelection } from './map-model';
 /** Único ponto do app que conhece o Leaflet. */
 @Component({
   selector: 'app-field-map',
-  template: `<div #host class="field-map" role="region" [attr.aria-label]="t().map.mapLabel"></div>`,
+  template: `<button type="button" class="button field-map__all" (click)="showAll()">
+      {{ t().map.showAll }}
+    </button>
+    <div #host class="field-map" role="region" [attr.aria-label]="t().map.mapLabel"></div>`,
   styleUrl: './field-map.component.scss',
   // O Leaflet cria os próprios elementos, que o estilo encapsulado não alcança.
   encapsulation: ViewEncapsulation.None,
@@ -35,6 +38,8 @@ export class FieldMapComponent {
   readonly selectedId = input<string | null>(null);
   /** Um objeto novo a cada pedido para centralizar, mesmo no talhão já selecionado. */
   readonly focus = input<{ fieldId: string } | null>(null);
+  /** Quando muda (o filtro de fazenda), o mapa enquadra de novo as marcas. */
+  readonly refit = input('');
   readonly fieldSelected = output<string>();
 
   protected readonly t = t;
@@ -75,6 +80,12 @@ export class FieldMapComponent {
     });
 
     effect(() => {
+      this.refit();
+      const map = this.map();
+      if (map) untracked(() => this.fitAll(map));
+    });
+
+    effect(() => {
       this.selectedId();
       untracked(() => this.highlight());
     });
@@ -90,6 +101,21 @@ export class FieldMapComponent {
       // Sem animação: durante uma, o Leaflet ignora o próximo pedido, e o mapa ficaria no talhão errado.
       map.setView([found.lat, found.lng], Math.max(map.getZoom(), FIELD_ZOOM), { animate: false });
     });
+  }
+
+  /** Volta a mostrar todas as marcas, depois de aproximar de um talhão. */
+  protected showAll() {
+    const map = this.map();
+    if (map) this.fitAll(map);
+  }
+
+  private fitAll(map: L.Map) {
+    const points = this.points();
+    if (!points.length) return;
+
+    this.fitted = true;
+    const bounds = L.latLngBounds(points.map((p): L.LatLngTuple => [p.lat, p.lng]));
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false });
   }
 
   private draw(map: L.Map, points: MapPoint[]) {
@@ -118,11 +144,7 @@ export class FieldMapComponent {
     this.highlight();
 
     // Só no começo: atualizar os dados não muda o que o usuário está vendo.
-    if (!this.fitted && points.length > 0) {
-      this.fitted = true;
-      const bounds = L.latLngBounds(points.map((p): L.LatLngTuple => [p.lat, p.lng]));
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false });
-    }
+    if (!this.fitted) this.fitAll(map);
   }
 
   private highlight() {

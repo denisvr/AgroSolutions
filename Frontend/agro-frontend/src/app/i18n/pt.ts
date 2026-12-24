@@ -10,9 +10,10 @@ export const pt = {
     refresh: 'Atualizar',
     language: 'Idioma',
     field: 'Talhão',
+    farm: 'Fazenda',
     fieldNotFound: 'Talhão não encontrado',
     fieldNotYours: 'Este talhão não existe ou não é seu.',
-    backToOverview: 'Voltar para a visão geral',
+    backToMap: 'Voltar para o mapa',
     loadFarmsFailed: 'Não foi possível carregar as fazendas.',
     updatedAt: (time: string) => `Atualizado às ${time}`,
     disabled: 'Desativada',
@@ -27,7 +28,8 @@ export const pt = {
     range: (min: string, max: string) => `${min} a ${max}`,
   },
   nav: {
-    overview: 'Visão geral',
+    dashboard: 'Dashboard',
+    map: 'Mapa',
     alerts: 'Alertas',
     farms: 'Fazendas',
     rules: 'Regras',
@@ -189,6 +191,8 @@ export const pt = {
     zoomIn: 'Aproximar',
     zoomOut: 'Afastar',
     mapLabel: 'Mapa dos talhões',
+    allFarms: 'Todas as fazendas',
+    showAll: 'Mostrar todos',
     pickerLabel: 'Mapa para escolher o local',
     markerMany: (n: number, names: string, state: string) =>
       `${n} talhões no mesmo ponto (${names}). Pior estado: ${state}`,
@@ -267,7 +271,7 @@ export const pt = {
       `Não foi possível resolver${total === 1 ? '' : ` ${failed} de ${total} alertas`}. ${message}`,
   },
   field: {
-    tabs: { graficos: 'Gráficos', regras: 'Regras', leituras: 'Leituras' },
+    tabs: { regras: 'Regras', leituras: 'Leituras' },
     tabsLabel: 'Detalhes do talhão',
     periodLabel: 'Período',
     ranges: {
@@ -282,7 +286,9 @@ export const pt = {
     simulationFailed: (message: string) => `A simulação falhou. ${message}`,
     menuHeader: 'Substitui as leituras deste talhão',
     scenarios: {
+      normal: 'Condições normais',
       drought: 'Seca',
+      heat: 'Calor intenso',
       heavyrain: 'Chuva forte',
       disease: 'Risco de doença',
       weather: 'Histórico com clima real (30 dias)',
@@ -291,6 +297,14 @@ export const pt = {
     processing: 'Processando as leituras...',
     sent: 'Simulação enviada. Se faltarem leituras, clique em Atualizar.',
     stateLabel: 'Estado do talhão',
+    kpi: {
+      label: 'Resumo do talhão',
+      unavailable: 'Indisponível',
+      stats: (hourly: boolean, range: string, mean: string) =>
+        `${hourly ? 'Por hora' : 'Por dia'}: ${range} · média ${mean}`,
+      peak: (hourly: boolean, amount: string, when: string) =>
+        `${hourly ? 'Maior hora' : 'Maior dia'}: ${amount} (${when})`,
+    },
     statusFailed: 'Não foi possível consultar o estado do talhão.',
     readingsFailed: 'Não foi possível carregar as leituras.',
     loadingState: 'Carregando estado...',

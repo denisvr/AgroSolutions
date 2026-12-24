@@ -10,9 +10,10 @@ export const es: Messages = {
     refresh: 'Actualizar',
     language: 'Idioma',
     field: 'Lote',
+    farm: 'Finca',
     fieldNotFound: 'Lote no encontrado',
     fieldNotYours: 'Este lote no existe o no es suyo.',
-    backToOverview: 'Volver al resumen',
+    backToMap: 'Volver al mapa',
     loadFarmsFailed: 'No se pudieron cargar las fincas.',
     updatedAt: (time) => `Actualizado a las ${time}`,
     disabled: 'Desactivada',
@@ -26,7 +27,7 @@ export const es: Messages = {
     percent: (value) => `${value}%`,
     range: (min, max) => `${min} a ${max}`,
   },
-  nav: { overview: 'Resumen', alerts: 'Alertas', farms: 'Fincas', rules: 'Reglas' },
+  nav: { dashboard: 'Panel', map: 'Mapa', alerts: 'Alertas', farms: 'Fincas', rules: 'Reglas' },
   shell: {
     skip: 'Saltar al contenido',
     mainNav: 'Principal',
@@ -166,6 +167,8 @@ export const es: Messages = {
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     mapLabel: 'Mapa de los lotes',
+    allFarms: 'Todas las fincas',
+    showAll: 'Mostrar todos',
     pickerLabel: 'Mapa para elegir el lugar',
     markerMany: (n, names, state) =>
       `${n} lotes en el mismo punto (${names}). Peor estado: ${state}`,
@@ -240,7 +243,7 @@ export const es: Messages = {
       `${total === 1 ? 'No se pudo resolver' : `No se pudieron resolver ${failed} de ${total} alertas`}. ${message}`,
   },
   field: {
-    tabs: { graficos: 'Gráficos', regras: 'Reglas', leituras: 'Lecturas' },
+    tabs: { regras: 'Reglas', leituras: 'Lecturas' },
     tabsLabel: 'Detalles del lote',
     periodLabel: 'Período',
     ranges: {
@@ -255,7 +258,9 @@ export const es: Messages = {
     simulationFailed: (message) => `La simulación falló. ${message}`,
     menuHeader: 'Reemplaza las lecturas de este lote',
     scenarios: {
+      normal: 'Condiciones normales',
       drought: 'Sequía',
+      heat: 'Calor intenso',
       heavyrain: 'Lluvia fuerte',
       disease: 'Riesgo de enfermedad',
       weather: 'Historial con clima real (30 días)',
@@ -264,6 +269,14 @@ export const es: Messages = {
     processing: 'Procesando las lecturas...',
     sent: 'Simulación enviada. Si faltan lecturas, haga clic en Actualizar.',
     stateLabel: 'Estado del lote',
+    kpi: {
+      label: 'Resumen del lote',
+      unavailable: 'No disponible',
+      stats: (hourly, range, mean) =>
+        `${hourly ? 'Por hora' : 'Por día'}: ${range} · promedio ${mean}`,
+      peak: (hourly, amount, when) =>
+        `${hourly ? 'Hora con más lluvia' : 'Día con más lluvia'}: ${amount} (${when})`,
+    },
     statusFailed: 'No se pudo consultar el estado del lote.',
     readingsFailed: 'No se pudieron cargar las lecturas.',
     loadingState: 'Cargando estado...',

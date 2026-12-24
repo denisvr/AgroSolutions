@@ -25,6 +25,8 @@ export class FieldListComponent {
   readonly rows = input.required<FieldRow[]>();
   readonly now = input.required<Date>();
   readonly selectedId = input<string | null>(null);
+  /** Com mais de uma fazenda, o nome dela aparece em destaque. */
+  readonly manyFarms = input(false);
   /** Um objeto novo a cada pedido para rolar a lista até o talhão. */
   readonly reveal = input<{ fieldId: string } | null>(null);
   readonly fieldSelected = output<string>();

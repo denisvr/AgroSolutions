@@ -15,7 +15,7 @@
 
 </div>
 
-![Overview: three fields need attention; each field has its state, soil moisture against the limit of its crop, and a place on the map](docs/images/app-overview.png)
+![Dashboard of one field: farm, field and period selectors, the simulation, the state and its reason, five cards with numbers and three charts](docs/images/app-dashboard.png)
 
 <div align="center"><sub>Version 2.0 running locally with simulated readings. The engine raised the alerts.</sub></div>
 
@@ -32,7 +32,7 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 | **Backend** | 3 independent .NET 10 microservices, each with its own database |
 | **Messaging** | RabbitMQ with a transactional outbox |
 | **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
-| **Front end** | Angular 21: an overview that puts the field that needs attention first, a page per field with charts, forecast and readings, alerts, farms with a map to pick locations, and the rules in plain words. In Portuguese, English, Spanish and French |
+| **Front end** | Angular 21: a dashboard per field, opening on the one that needs attention, with numbers, charts, forecast, readings and simulation; a map of all the fields, alerts, farms with a map to pick locations, and the rules in plain words. In Portuguese, English, Spanish and French |
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
 | **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
 | **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
@@ -76,19 +76,19 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 | **Messages** | A failure could lose one | Confirmed, retried, kept in a dead-letter queue that raises an alert, and sent back with a command |
 | **Drought rule** | One limit for every crop | A limit per crop, from FAO-56 |
 | **Alerts** | Stayed open until someone resolved them | Also close by themselves, once the value is safely back |
-| **Front end** | A dashboard of numbers and a page per kind of data | Starts with the field that needs attention, says why, and explains each rule in plain words |
+| **Front end** | A dashboard of numbers and a page per kind of data | A dashboard that opens on the field that needs attention and says why, a map of every field, and each rule in plain words |
 | **Languages** | Portuguese | Portuguese, English, Spanish and French, chosen in the app |
 | **Tracing** | Metrics only | One reading can be followed from its arrival to its alert |
 | **Pipelines** | 6 in Azure DevOps | 1 in GitHub Actions |
 
 | Non-blank lines | Version 1 | Version 2.0 |
 |---|---:|---:|
-| C# | 5,013 | 5,070 |
-| Front end | 6,277 | 8,093 |
+| C# | 5,013 | 5,071 |
+| Front end | 6,277 | 8,510 |
 | YAML | 2,880 | 275 |
-| Tests, C# and front end | 1,101 | 7,200 |
+| Tests, C# and front end | 1,101 | 7,550 |
 
-<div align="center"><sub>Same filter for both. The front end of version 2.0 includes 1,770 lines of texts in four languages. Not counted: EF Core migrations and, in version 2.0, 1,623 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
+<div align="center"><sub>Same filter for both. The front end of version 2.0 includes 1,823 lines of texts in four languages. Not counted: EF Core migrations and, in version 2.0, 1,623 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
 
 ## Version 1: built within real limits
 

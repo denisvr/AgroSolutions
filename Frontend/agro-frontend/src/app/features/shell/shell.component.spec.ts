@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
+import { LastField } from '../../core/last-field';
 import { OpenAlerts } from '../../core/open-alerts';
 import { ShellComponent } from './shell.component';
 
@@ -33,7 +34,7 @@ describe('ShellComponent', () => {
     return { fixture, http, page, text };
   };
 
-  it('has the four places, the user and the number of open alerts', async () => {
+  it('has the five places, the user and the number of open alerts', async () => {
     const { fixture, http, page, text } = await setUp();
     expect(page.querySelector('.badge')).toBeNull();
 
@@ -41,6 +42,7 @@ describe('ShellComponent', () => {
     await fixture.whenStable();
 
     expect([...page.querySelectorAll('nav a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/dashboard',
       '/map',
       '/alerts',
       '/farms',
@@ -72,11 +74,53 @@ describe('ShellComponent', () => {
     page.remove();
   });
 
-  it('forgets the alerts when the user leaves', async () => {
+  it('marks the dashboard on its own address and on a field', async () => {
+    const { fixture, http, page } = await setUp();
+    http.expectOne(STATUS).flush([]);
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    const current = () => page.querySelector('nav a[href="/dashboard"]')!.getAttribute('aria-current');
+
+    for (const [url, expected] of [
+      ['/dashboard', 'page'],
+      ['/fields/soy?tab=leituras', 'page'],
+      ['/map', null],
+    ]) {
+      await router.navigateByUrl(url!);
+      await fixture.whenStable();
+      expect(current()).toBe(expected);
+    }
+  });
+
+  it('does not add to the history when the dashboard is opened from itself', async () => {
+    const { fixture, http, page } = await setUp();
+    http.expectOne(STATUS).flush([]);
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', children: [] }]);
+    const link = page.querySelector<HTMLElement>('nav a[href="/dashboard"]')!;
+
+    for (const [url, replaceUrl] of [
+      ['/fields/soy', true],
+      ['/map', false],
+    ] as const) {
+      await router.navigateByUrl(url);
+      await fixture.whenStable();
+      const navigate = vi.spyOn(router, 'navigateByUrl');
+      link.click();
+      expect(navigate.mock.lastCall![1]).toMatchObject({ replaceUrl });
+      navigate.mockRestore();
+      await fixture.whenStable();
+    }
+  });
+
+  it('forgets the alerts and the last field when the user leaves', async () => {
     const { fixture, http } = await setUp();
     http.expectOne(STATUS).flush([{ fieldId: 'a', activeAlerts: [{}] }]);
+    TestBed.inject(LastField).id = 'a';
 
     fixture.destroy();
+
+    expect(TestBed.inject(LastField).id).toBeNull();
 
     expect(TestBed.inject(OpenAlerts).statuses()).toBeNull();
   });

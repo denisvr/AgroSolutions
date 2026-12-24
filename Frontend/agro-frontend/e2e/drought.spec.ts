@@ -6,8 +6,9 @@ const FIELD = 'Talhão 01 - Soja';
 const signIn = async (page: Page, user: 'Ana' | 'Bruno') => {
   await page.goto('/');
   await page.getByRole('button', { name: `Entrar como ${user}` }).click();
-  // O título da visão geral é a conclusão sobre os talhões.
-  await expect(page.getByRole('heading', { level: 1, name: /talhões|talhão|Tudo certo/ })).toBeVisible();
+  // Depois de entrar, o Dashboard abre um talhão, ou o mapa se não há leituras.
+  await expect(page).toHaveURL(/\/(map|fields\/[^/]+)$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 };
 
 /** O botão de confirmar do diálogo aberto. */
@@ -32,6 +33,7 @@ test('a simulated drought raises an alert that only its owner can see and resolv
   browser,
 }) => {
   await signIn(page, 'Ana');
+  await page.goto('/map');
 
   const list = page.getByRole('list', { name: /Talhões, do que mais precisa de atenção/ });
   await list.getByRole('button', { name: FIELD }).click();
@@ -56,6 +58,11 @@ test('a simulated drought raises an alert that only its owner can see and resolv
     await expect(drought).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 60_000 });
 
+  // O menu volta ao Dashboard do último talhão aberto.
+  await page.getByRole('link', { name: 'Ver alertas' }).click();
+  await expect(page).toHaveURL(`/alerts?fieldId=${fieldId}`);
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page).toHaveURL(`/fields/${fieldId}`);
   await page.getByRole('link', { name: 'Ver alertas' }).click();
   await expect(page).toHaveURL(`/alerts?fieldId=${fieldId}`);
   await expect(page.getByRole('combobox', { name: 'Talhão' })).toHaveValue(fieldId);
@@ -79,7 +86,7 @@ test('a simulated drought raises an alert that only its owner can see and resolv
   await bruno.close();
 });
 
-test('a farm and a field placed on the map show on the overview until the farm is deleted', async ({
+test('a farm and a field placed on the map show on the map until the farm is deleted', async ({
   page,
 }) => {
   // Nomes próprios de cada execução: uma interrompida não atrapalha a seguinte.

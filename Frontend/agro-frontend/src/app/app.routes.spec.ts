@@ -14,11 +14,12 @@ describe('routes', () => {
   });
 
   it.each([
-    ['/', '/map', 'Visão geral'],
+    ['/', '/dashboard', 'Dashboard'],
+    ['/map', '/map', 'Mapa'],
     ['/farm', '/farms', 'Fazendas'],
     ['/rule-engine', '/rules', 'Regras'],
-    ['/sensor', '/map', 'Visão geral'],
-    ['/profile', '/map', 'Visão geral'],
+    ['/sensor', '/map', 'Mapa'],
+    ['/profile', '/map', 'Mapa'],
     ['/alerts?fieldId=soy', '/alerts?fieldId=soy', 'Alertas'],
     ['/fields/soy', '/fields/soy', 'Talhão'],
   ])('opens %s as %s, with its title', async (from, to, name) => {

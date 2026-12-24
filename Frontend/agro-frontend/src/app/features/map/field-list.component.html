@@ -18,8 +18,16 @@
             {{ states[row.state].label }}
           </span>
         </span>
+        @if (manyFarms()) {
+          <span class="farm small">
+            <i class="pi pi-th-large" aria-hidden="true"></i> {{ row.farmName }}
+          </span>
+        }
         <span class="small muted">
-          {{ cropName(row.crop) }} · {{ row.farmName }}
+          {{ cropName(row.crop) }}
+          @if (!manyFarms()) {
+            · {{ row.farmName }}
+          }
           @if (!row.position) {
             · <i class="pi pi-map-marker" aria-hidden="true"></i> {{ t().map.noLocation }}
           }

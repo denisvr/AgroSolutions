@@ -29,8 +29,9 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Message consumer, retries and dead letters | `Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs`, `Alerts/src/*.Infrastructure/Consumers/SensorReadingHandler.cs` |
 | Traces | `Shared/FIAP.AgroSolutions.Messaging/MessagingTelemetry.cs` (message spans), `Shared/FIAP.AgroSolutions.ServiceDefaults/ServiceDefaults.cs` (setup and export) |
 | Copy of the fields in other services | `Shared/FIAP.AgroSolutions.Messaging/Fields/KnownField.cs` |
-| Overview page (`/map`) | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; Leaflet is used by `field-map.component.ts` and `shared/location-picker.component.ts`, with the common setup in `shared/leaflet.ts` |
-| Field page (`/fields/:id`) | `Frontend/agro-frontend/src/app/features/field/`: chart, rule and reading logic in the `*-model.ts` files; sensor key in `sensor-key.component.ts`; only `time-chart.component.ts` uses chart.js |
+| Dashboard entry (`/dashboard`, the home page) | `Frontend/agro-frontend/src/app/features/dashboard/`: `home-field.ts` picks the field to open (the last one of the session in `core/last-field.ts`, else the worst) |
+| Map page (`/map`) | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; Leaflet is used by `field-map.component.ts` and `shared/location-picker.component.ts`, with the common setup in `shared/leaflet.ts` |
+| Field dashboard (`/fields/:id`) | `Frontend/agro-frontend/src/app/features/field/`: chart, rule and reading logic in the `*-model.ts` files; sensor key in `sensor-key.component.ts`; only `time-chart.component.ts` uses chart.js |
 | Other pages | `Frontend/agro-frontend/src/app/features/`: `alerts/pages/` (`/alerts`, or `/alerts?fieldId=` for one field), `farm/farms.page.ts` (`/farms`), `rule-engine/rules.page.ts` (`/rules`) |
 | End-to-end tests | `Frontend/agro-frontend/e2e/`: Playwright tests against the compose system, also run by CI |
 | Texts and languages | `Frontend/agro-frontend/src/app/i18n/`: `pt.ts` (reference), `en.ts`, `es.ts`, `fr.ts`, typed so a missing key fails the build; to add a language, add its file and an entry in `LANGUAGES` in `i18n.ts` |

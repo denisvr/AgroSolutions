@@ -12,9 +12,10 @@ export const fr: Messages = {
     refresh: 'Actualiser',
     language: 'Langue',
     field: 'Parcelle',
+    farm: 'Ferme',
     fieldNotFound: 'Parcelle introuvable',
     fieldNotYours: 'Cette parcelle n’existe pas ou n’est pas à vous.',
-    backToOverview: 'Retour à la vue d’ensemble',
+    backToMap: 'Retour à la carte',
     loadFarmsFailed: 'Impossible de charger les fermes.',
     updatedAt: (time) => `Actualisé à ${time}`,
     disabled: 'Désactivée',
@@ -28,7 +29,7 @@ export const fr: Messages = {
     percent: (value) => `${value} %`,
     range: (min, max) => `${min} à ${max}`,
   },
-  nav: { overview: 'Vue d’ensemble', alerts: 'Alertes', farms: 'Fermes', rules: 'Règles' },
+  nav: { dashboard: 'Tableau de bord', map: 'Carte', alerts: 'Alertes', farms: 'Fermes', rules: 'Règles' },
   shell: {
     skip: 'Aller au contenu',
     mainNav: 'Principale',
@@ -173,6 +174,8 @@ export const fr: Messages = {
     zoomIn: 'Zoom avant',
     zoomOut: 'Zoom arrière',
     mapLabel: 'Carte des parcelles',
+    allFarms: 'Toutes les fermes',
+    showAll: 'Tout afficher',
     pickerLabel: 'Carte pour choisir le lieu',
     markerMany: (n, names, state) =>
       `${n} parcelles au même endroit (${names}). Pire état : ${state}`,
@@ -255,7 +258,7 @@ export const fr: Messages = {
       `Impossible de résoudre ${total === 1 ? 'l’alerte' : `${failed} alertes sur ${total}`}. ${message}`,
   },
   field: {
-    tabs: { graficos: 'Graphiques', regras: 'Règles', leituras: 'Mesures' },
+    tabs: { regras: 'Règles', leituras: 'Mesures' },
     tabsLabel: 'Détails de la parcelle',
     periodLabel: 'Période',
     ranges: {
@@ -270,7 +273,9 @@ export const fr: Messages = {
     simulationFailed: (message) => `La simulation a échoué. ${message}`,
     menuHeader: 'Remplace les mesures de cette parcelle',
     scenarios: {
+      normal: 'Conditions normales',
       drought: 'Sécheresse',
+      heat: 'Forte chaleur',
       heavyrain: 'Forte pluie',
       disease: 'Risque de maladie',
       weather: 'Historique avec la météo réelle (30 jours)',
@@ -279,6 +284,14 @@ export const fr: Messages = {
     processing: 'Traitement des mesures...',
     sent: 'Simulation envoyée. S’il manque des mesures, cliquez sur Actualiser.',
     stateLabel: 'État de la parcelle',
+    kpi: {
+      label: 'Résumé de la parcelle',
+      unavailable: 'Indisponible',
+      stats: (hourly, range, mean) =>
+        `${hourly ? 'Par heure' : 'Par jour'} : ${range} · moyenne ${mean}`,
+      peak: (hourly, amount, when) =>
+        `${hourly ? 'Heure la plus pluvieuse' : 'Jour le plus pluvieux'} : ${amount} (${when})`,
+    },
     statusFailed: 'Impossible de consulter l’état de la parcelle.',
     readingsFailed: 'Impossible de charger les mesures.',
     loadingState: 'Chargement de l’état...',
