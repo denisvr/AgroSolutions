@@ -12,14 +12,14 @@ public class OpenApiTests(ApiFactory<Program, IngestionDbContext> api) : IClassF
         OpenApiSnapshot.ShouldMatchAsync(api.CreateClient(), "sensor-ingestion");
 
     [Theory]
-    [InlineData("/api/simulate/burst")]
-    [InlineData("/api/simulate/weather-history")]
-    public async Task A_simulation_is_documented_as_accepted(string path)
+    [InlineData("/api/simulate/burst", "202", "409")] // 409: onlyIfEmpty on a field with readings
+    [InlineData("/api/simulate/weather-history", "202")]
+    public async Task A_simulation_is_documented_as_accepted(string path, params string[] expected)
     {
         var document = await api.CreateClient().GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
 
         var responses = document.GetProperty("paths").GetProperty(path).GetProperty("post").GetProperty("responses");
 
-        Assert.Equal(["202"], responses.EnumerateObject().Select(r => r.Name));
+        Assert.Equal(expected, responses.EnumerateObject().Select(r => r.Name));
     }
 }

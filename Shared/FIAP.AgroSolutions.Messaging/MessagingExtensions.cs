@@ -10,7 +10,7 @@ namespace FIAP.AgroSolutions.Messaging;
 public static class MessagingExtensions
 {
     public static IServiceCollection AddMessaging(this IServiceCollection services, IConfiguration config) =>
-        services.AddSingleton(config.GetSection("RabbitMQ").Get<RabbitMqOptions>() ?? new RabbitMqOptions());
+        services.AddSingleton(RabbitMqOptions.From(config));
 
     /// <summary>Publishes the outbox of a database. For a queue, use an empty exchange and the queue name.</summary>
     public static IServiceCollection AddOutboxPublisher<TDbContext>(

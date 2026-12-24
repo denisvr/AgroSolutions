@@ -144,6 +144,45 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
         reading.RainMm.Should().BeApproximately(7m, 0.1m);
     }
 
+    [Fact]
+    public async Task A_burst_only_if_empty_leaves_a_field_with_readings_alone()
+    {
+        var reading = Valid;
+        await api.AnnounceFieldAsync(reading.FieldId, UserId);
+        (await _client.PostAsJsonAsync("/api/readings", reading)).EnsureSuccessStatusCode();
+
+        var response = await _client.PostAsync($"/api/simulate/burst?fieldId={reading.FieldId}&count=2&onlyIfEmpty=true", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString()
+            .Should().Be("O talhão já tem leituras. Nada foi alterado.");
+        (await _client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}"))
+            .Should().ContainSingle().Which.TemperatureC.Should().Be(reading.TemperatureC);
+        EventsOf(reading.FieldId).Should().NotContain("SensorReadingsCleared");
+    }
+
+    [Fact]
+    public async Task A_burst_only_if_empty_fills_an_empty_field_without_clearing_it()
+    {
+        var fieldId = Guid.NewGuid();
+        await api.AnnounceFieldAsync(fieldId, UserId);
+
+        var response = await _client.PostAsync($"/api/simulate/burst?fieldId={fieldId}&count=2&onlyIfEmpty=true", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        EventsOf(fieldId).Should().Equal("SensorReadingReceived", "SensorReadingReceived");
+    }
+
+    private List<string> EventsOf(Guid fieldId)
+    {
+        using var scope = api.Services.CreateScope();
+        return scope.ServiceProvider.GetRequiredService<IngestionDbContext>().OutboxMessages
+            .Where(m => m.Payload.Contains(fieldId.ToString()))
+            .Select(m => m.Type)
+            .ToList();
+    }
+
     /// <summary>Stores one reading and asks for the weather history of a provider that answers badly.</summary>
     private async Task<(HttpResponseMessage, List<ReadingResponse>, List<string>)> SimulateWeather(string failure)
     {

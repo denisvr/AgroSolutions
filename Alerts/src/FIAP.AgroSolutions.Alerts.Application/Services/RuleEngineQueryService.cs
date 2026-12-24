@@ -1,15 +1,22 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
+using FIAP.AgroSolutions.Alerts.Application.Services;
+using FIAP.AgroSolutions.Alerts.Domain.Enums;
 
 public class RuleEngineQueryService
 {
     private readonly IAlertRuleRepository _rules;
     private readonly IFieldStateRepository _states;
 
-    public RuleEngineQueryService(IAlertRuleRepository rules, IFieldStateRepository states)
+    private readonly IAlertRepository _alerts;
+    private readonly IReadingsQuery _readings;
+
+    public RuleEngineQueryService(IAlertRuleRepository rules, IFieldStateRepository states, IAlertRepository alerts, IReadingsQuery readings)
     {
         _rules = rules;
         _states = states;
+        _alerts = alerts;
+        _readings = readings;
     }
 
     public async Task<List<RuleEngineRuleResponse>> GetRulesAsync(CancellationToken ct)
@@ -26,7 +33,13 @@ public class RuleEngineQueryService
             r.ThresholdValue,
             r.DurationMinutes,
             r.CooldownMinutes,
-            r.IsEnabled
+            r.IsEnabled,
+            r.Type.ToString(),
+            r.Severity.ToString(),
+            r.SecondaryMetric?.ToString(),
+            r.SecondaryMinValue,
+            r.SecondaryMaxValue,
+            r.ClearMargin
         )).ToList();
     }
 
@@ -42,25 +55,38 @@ public class RuleEngineQueryService
         // Os tempos das regras são contados pela medição mais recente, não pelo relógio.
         var now = state.LastMeasuredAtUtc;
 
-        return state.Rules.Select(rs =>
+        var open = (await _alerts.GetActiveByFieldAsync(fieldId, ct)).Select(a => a.RuleKey).ToHashSet();
+
+        var result = new List<RuleStateResponse>();
+        foreach (var rs in state.Rules)
         {
             var rule = rules.FirstOrDefault(r => r.RuleKey == rs.RuleKey);
 
             double? minutesInCondition = (now - rs.WindowStartUtc)?.TotalMinutes;
+
+            // Só há espera com contagem depois de o usuário resolver o alerta e a condição não ter
+            // acabado. Com o alerta aberto, a regra não abre outro, mas não há prazo para isso mudar.
             double? cooldownRemaining = null;
-
-            if (rule?.CooldownMinutes is not null && rs.LastTriggeredAtUtc is not null && now is not null)
+            if (rule is not null && rs.AlertActive && !open.Contains(rs.RuleKey))
             {
-                var cooldown = TimeSpan.FromMinutes(rule.CooldownMinutes.Value);
-                var elapsed = now.Value - rs.LastTriggeredAtUtc.Value;
-
-                if (elapsed < cooldown)
+                var remaining = AlertEngineService.RepeatInterval(rule) - (now - rs.LastTriggeredAtUtc);
+                if (remaining > TimeSpan.Zero)
                 {
-                    cooldownRemaining = (cooldown - elapsed).TotalMinutes;
+                    cooldownRemaining = remaining.Value.TotalMinutes;
                 }
             }
 
-            return new RuleStateResponse(
+            // Só as regras de total ficam sem conclusão por falta de dados; nas de duração,
+            // a espera aparece em MinutesInCondition.
+            var insufficientData = false;
+            if (rule is { Kind: RuleKind.WindowSumThreshold, DurationMinutes: > 0 } && now is { } latest)
+            {
+                var from = latest - TimeSpan.FromMinutes(rule.DurationMinutes.Value);
+                var total = await _readings.SumRainAsync(fieldId, from, latest, ct);
+                insufficientData = AlertEngineService.EvaluateTotal(rule, rule.ThresholdValue, total, state.ContinuousSinceUtc, from) is null;
+            }
+
+            result.Add(new RuleStateResponse(
                 rs.RuleKey,
                 rule?.Name ?? rs.RuleKey,
                 rs.AlertActive,
@@ -68,19 +94,21 @@ public class RuleEngineQueryService
                 rs.LastTriggeredAtUtc,
                 rs.UpdatedAtUtc,
                 minutesInCondition,
-                cooldownRemaining
-            );
-        }).ToList();
+                cooldownRemaining,
+                insufficientData
+            ));
+        }
+
+        return result;
     }
 
-    public List<RuleEngineMetadataResponse> GetMetadata()
+    public async Task<CropDroughtLimitsResponse> GetCropLimitsAsync(CancellationToken ct)
     {
-        return new()
-        {
-            new("ThresholdDuration","Condição deve permanecer verdadeira","Usa janela temporal"),
-            new("InstantCooldown","Dispara imediato com cooldown","Evita spam"),
-            new("WindowSumThreshold","Avalia soma em janela","Requer histórico"),
-            new("DualMetricDuration","Duas métricas simultâneas","Usa memória temporal")
-        };
+        var droughtRule = (await _rules.GetEnabledAsync(ct)).FirstOrDefault(r => r.Type == AlertType.Drought);
+
+        return new CropDroughtLimitsResponse(
+            droughtRule?.ThresholdValue,
+            CropDroughtLimits.Crops.Select(c => new CropDroughtLimitResponse(c.Name, c.LimitPercent)).ToList()
+        );
     }
 }

@@ -13,20 +13,31 @@ namespace FIAP.AgroSolutions.Alerts.Application.Services;
 /// </summary>
 public static class CropDroughtLimits
 {
+    /// <summary>As culturas da tabela, com o nome para exibição.</summary>
+    public static IReadOnlyList<(string Name, decimal LimitPercent)> Crops { get; } =
+    [
+        ("Soja", 50m),            // p 0,50
+        ("Milho", 45m),           // p 0,55 (milho para grão)
+        ("Algodão", 35m),         // p 0,65
+        ("Café", 60m),            // p 0,40
+        ("Feijão", 55m),          // p 0,45 (feijão seco)
+        ("Cana-de-açúcar", 35m),  // p 0,65
+        ("Milheto", 45m),         // p 0,55
+        ("Pastagem", 40m)         // p 0,60 (pastagem sob pastejo)
+    ];
+
+    // Outros nomes aceitos para uma cultura da tabela.
+    private static readonly (string Alias, string Name)[] Aliases =
+    [
+        ("cana", "Cana-de-açúcar"),
+        ("pasto", "Pastagem")
+    ];
+
     // Chaves sem acento e em minúsculas, como Normalize devolve.
-    private static readonly Dictionary<string, decimal> Limits = new(StringComparer.Ordinal)
-    {
-        ["soja"] = 50m,            // p 0,50
-        ["milho"] = 45m,           // p 0,55 (milho para grão)
-        ["algodao"] = 35m,         // p 0,65
-        ["cafe"] = 60m,            // p 0,40
-        ["feijao"] = 55m,          // p 0,45 (feijão seco)
-        ["cana-de-acucar"] = 35m,  // p 0,65
-        ["cana"] = 35m,
-        ["milheto"] = 45m,         // p 0,55
-        ["pastagem"] = 40m,        // p 0,60 (pastagem sob pastejo)
-        ["pasto"] = 40m
-    };
+    private static readonly Dictionary<string, decimal> Limits = Crops
+        .Select(c => (Key: Normalize(c.Name), c.LimitPercent))
+        .Concat(Aliases.Select(a => (Key: a.Alias, Crops.Single(c => c.Name == a.Name).LimitPercent)))
+        .ToDictionary(e => e.Key, e => e.LimitPercent, StringComparer.Ordinal);
 
     /// <returns>Nulo para uma cultura fora da tabela.</returns>
     public static decimal? For(string? crop) =>

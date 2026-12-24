@@ -3,7 +3,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { PagedResult, SensorSeriesResponse, SimulationScenario } from './sensor.models';
+import {
+  CreatedSensorKey,
+  PagedResult,
+  SensorKeyStatus,
+  SensorSeriesResponse,
+  SimulationScenario,
+} from './sensor.models';
 
 export type ReadingsSort = 'MeasuredAtDesc' | 'MeasuredAtAsc' | 'ReceivedAtDesc' | 'ReceivedAtAsc';
 
@@ -46,17 +52,37 @@ export class SensorApiService {
     return this.http.get<PagedResult>(`${this.alertsUrl}/api/readings`, { params });
   }
 
+  getSensorKey(fieldId: string) {
+    return this.http.get<SensorKeyStatus>(this.keyUrl(fieldId));
+  }
+
+  /** Cria ou troca. A resposta é a única vez que a chave aparece. */
+  createSensorKey(fieldId: string) {
+    return this.http.post<CreatedSensorKey>(this.keyUrl(fieldId), null);
+  }
+
+  deleteSensorKey(fieldId: string) {
+    return this.http.delete<void>(this.keyUrl(fieldId));
+  }
+
+  private keyUrl(fieldId: string) {
+    return `${this.ingestionUrl}/api/fields/${fieldId}/sensor-key`;
+  }
+
   simulateBurst(args: {
     fieldId: string;
     count?: number;
     stepSeconds?: number;
     scenario?: SimulationScenario;
+    /** O servidor recusa (409) se o talhão já tiver leituras, em vez de substituí-las. */
+    onlyIfEmpty?: boolean;
   }): Observable<unknown> {
     let params = new HttpParams().set('fieldId', args.fieldId);
 
     if (args.count != null) params = params.set('count', String(args.count));
     if (args.stepSeconds != null) params = params.set('stepSeconds', String(args.stepSeconds));
     if (args.scenario) params = params.set('scenario', args.scenario);
+    if (args.onlyIfEmpty) params = params.set('onlyIfEmpty', 'true');
 
     return this.http.post(`${this.ingestionUrl}/api/simulate/burst`, null, { params });
   }

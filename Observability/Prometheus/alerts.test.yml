@@ -1,0 +1,28 @@
+# docker run --rm --entrypoint promtool -v "$PWD/Observability/Prometheus:/rules" -w /rules prom/prometheus:v3.13.7 test rules alerts.test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'rabbitmq_detailed_queue_messages{queue="sensor.readings.dead"}'
+        values: '0 2x10'
+      - series: 'rabbitmq_detailed_queue_messages{queue="sensor.readings"}'
+        values: '5x10'
+      - series: 'rabbitmq_detailed_queue_messages{queue="alerts.fields.dead"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 45s
+        alertname: DeadLetters
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: DeadLetters
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              queue: sensor.readings.dead
+            exp_annotations:
+              summary: "2 message(s) waiting in sensor.readings.dead"
+              description: "See docs/observability.md to find the cause and send them back."

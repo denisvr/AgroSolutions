@@ -10,17 +10,12 @@ namespace FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 /// Essas regras representam o conhecimento de domínio do sistema
 /// (condições climáticas, hídricas e operacionais relevantes para o campo).
 ///
-/// O seeding ocorre apenas se não existir nenhuma regra cadastrada.
+/// Num banco que já tem regras, só o texto das mensagens é atualizado: os limites gravados não mudam.
 /// </summary>
 public static class RulesSeeder
 {
     public static async Task SeedAsync(AlertsDbContext db, CancellationToken ct = default)
     {
-        if (await db.AlertRules.AnyAsync(ct))
-        {
-            return;
-        }
-
         var rules = new List<AlertRule>
         {
             // --------------------------------------------------
@@ -41,7 +36,7 @@ public static class RulesSeeder
                 ThresholdValue = 30m,
                 DurationMinutes = 24 * 60,
                 ClearMargin = 5m,
-                MessageTemplate = "Umidade do solo abaixo de {threshold}% por mais de {hours}h (agora {value}%). {limitOrigin}"
+                MessageTemplate = "Umidade do solo abaixo de {threshold}% por {hours} h. Medição que abriu o alerta: {value}%. {limitOrigin}"
             },
 
             // --------------------------------------------------
@@ -62,7 +57,7 @@ public static class RulesSeeder
                 ThresholdValue = 80m,
                 DurationMinutes = 12 * 60,
                 ClearMargin = 5m,
-                MessageTemplate = "Umidade do solo acima de {threshold}% por {hours}h (agora {value}%): risco de encharcamento/doenças."
+                MessageTemplate = "Umidade do solo acima de {threshold}% por {hours} h, com risco de encharcamento. Medição que abriu o alerta: {value}%."
             },
 
             // --------------------------------------------------
@@ -82,7 +77,7 @@ public static class RulesSeeder
                 ThresholdValue = 35m,
                 DurationMinutes = 2 * 60,
                 ClearMargin = 1m,
-                MessageTemplate = "Temperatura >= {threshold}°C por {hours}h (agora {value}°C): estresse térmico."
+                MessageTemplate = "Temperatura de {threshold} °C ou mais por {hours} h, com risco de estresse por calor. Medição que abriu o alerta: {value} °C."
             },
 
             // --------------------------------------------------
@@ -103,7 +98,7 @@ public static class RulesSeeder
                 ThresholdValue = 5m,
                 DurationMinutes = 60,
                 ClearMargin = 1m,
-                MessageTemplate = "Temperatura <= {threshold}°C por {hours}h (agora {value}°C): estresse por frio."
+                MessageTemplate = "Temperatura de {threshold} °C ou menos por {hours} h, com risco de estresse por frio. Medição que abriu o alerta: {value} °C."
             },
 
             // --------------------------------------------------
@@ -123,7 +118,7 @@ public static class RulesSeeder
                 Operator = ComparisonOp.GreaterOrEqual,
                 ThresholdValue = 20m,
                 CooldownMinutes = 24 * 60,
-                MessageTemplate = "Chuva forte detectada: {value}mm (limiar {threshold}mm)."
+                MessageTemplate = "Choveu {value} mm em uma única leitura. O limite é {threshold} mm."
             },
 
             // 5b) CHUVA EXTREMA (Critical)
@@ -140,7 +135,7 @@ public static class RulesSeeder
                 ThresholdValue = 50m,
                 DurationMinutes = 60,
                 CooldownMinutes = 24 * 60,
-                MessageTemplate = "CHUVA EXTREMA: soma últimos {minutes} min = {value}mm (limiar {threshold}mm)."
+                MessageTemplate = "Choveu {value} mm em {minutes} minutos. O limite é {threshold} mm."
             },
 
             // --------------------------------------------------
@@ -160,7 +155,7 @@ public static class RulesSeeder
                 Operator = ComparisonOp.LessThan,
                 ThresholdValue = 1m,
                 DurationMinutes = 7 * 24 * 60,
-                MessageTemplate = "Sem chuva: menos de {threshold}mm nos últimos 7 dias (soma={value}mm)."
+                MessageTemplate = "Choveu {value} mm em 7 dias, menos que o mínimo de {threshold} mm."
             },
 
             // --------------------------------------------------
@@ -184,11 +179,21 @@ public static class RulesSeeder
                 SecondaryMinValue = 20m,
                 SecondaryMaxValue = 32m,
                 ClearMargin = 5m,
-                MessageTemplate = "Risco de doença: umidade >= {threshold}% (agora {value}%) e temperatura 20-32°C (agora {secondary}°C) por {hours}h."
+                MessageTemplate = "Umidade do solo de {threshold}% ou mais e temperatura entre 20 e 32 °C por {hours} h, com risco de doença. Medição que abriu o alerta: {value}% e {secondary} °C."
             }
         };
 
-        db.AlertRules.AddRange(rules);
+        var existing = await db.AlertRules.ToListAsync(ct);
+        if (existing.Count == 0)
+        {
+            db.AlertRules.AddRange(rules);
+        }
+
+        foreach (var rule in existing)
+        {
+            rule.MessageTemplate = rules.Find(r => r.RuleKey == rule.RuleKey)?.MessageTemplate ?? rule.MessageTemplate;
+        }
+
         await db.SaveChangesAsync(ct);
     }
 }

@@ -1,0 +1,65 @@
+<section class="panel" aria-labelledby="sensor-key-title">
+  <h2 id="sensor-key-title">Chave do sensor</h2>
+  <p class="muted">Os sensores deste talhão usam a chave para enviar leituras.</p>
+
+  @if (status.error(); as message) {
+    <div class="notice" role="alert">
+      <span>Não foi possível consultar a chave. {{ message }}</span>
+      <button type="button" class="button" (click)="load()">Tentar novamente</button>
+    </div>
+  }
+  @if (failure(); as message) {
+    <div class="notice" role="alert">{{ message }}</div>
+  }
+
+  @if (status.data(); as key) {
+    @if (key.exists) {
+      <p>
+        Criada em {{ key.createdAtUtc | date: 'dd/MM/yyyy HH:mm' }} ·
+        @if (key.lastUsedAtUtc) {
+          último uso em {{ key.lastUsedAtUtc | date: 'dd/MM/yyyy HH:mm' }}
+        } @else {
+          nunca usada
+        }
+      </p>
+    }
+
+    @if (created(); as value) {
+      <div class="form-field">
+        <label for="sensor-key">Nova chave</label>
+        <div class="row">
+          <input
+            #field
+            id="sensor-key"
+            type="text"
+            readonly
+            autocomplete="off"
+            spellcheck="false"
+            [value]="value"
+            (focus)="field.select()"
+          />
+          <button type="button" class="button" (click)="copy(value)">Copiar</button>
+        </div>
+      </div>
+      <p class="notice">Copie agora: a chave não será mostrada de novo.</p>
+      <p class="small" role="status">{{ copied() }}</p>
+    }
+
+    <div class="row">
+      @if (key.exists) {
+        <button type="button" class="button" [disabled]="busy()" (click)="replace()">
+          Trocar chave
+        </button>
+        <button type="button" class="button quiet" [disabled]="busy()" (click)="remove()">
+          Apagar chave
+        </button>
+      } @else {
+        <button type="button" class="button" [disabled]="busy()" (click)="create()">
+          Criar chave
+        </button>
+      }
+    </div>
+  } @else if (status.loading()) {
+    <p class="muted" role="status">Carregando chave...</p>
+  }
+</section>

@@ -3,6 +3,9 @@ global:
   evaluation_interval: 15s
   scrape_timeout: 10s
 
+rule_files:
+  - "alerts.yml"
+
 scrape_configs:
 
   # ------------------------------------------------------------
@@ -46,6 +49,19 @@ scrape_configs:
   # ------------------------------------------------------------
   - job_name: "rabbitmq-dev"
     metrics_path: /metrics
+    scheme: http
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+        labels:
+          env: "dev"
+          stack: "agrosolutions"
+          service: "rabbitmq"
+
+  # Depth of each queue, which /metrics only gives as a total.
+  - job_name: "rabbitmq-queues-dev"
+    metrics_path: /metrics/detailed
+    params:
+      family: ["queue_coarse_metrics"]
     scheme: http
     static_configs:
       - targets: ["rabbitmq:15692"]

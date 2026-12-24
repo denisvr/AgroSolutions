@@ -13,10 +13,15 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ConfirmationService } from 'primeng/api';
+import { ConfirmDialog } from 'primeng/confirmdialog';
 import { Observable, catchError, distinctUntilChanged, forkJoin, map, of, tap } from 'rxjs';
 
+import { OpenAlerts } from '../../../core/open-alerts';
 import { describeError } from '../../../shared/api-error';
-import { bySeverity, severityOf } from '../../../shared/field-state';
+import { autoRefresh } from '../../../shared/auto-refresh';
+import { fieldNames } from '../../../shared/field-data';
+import { bySeverity, severityOf, timeAgo } from '../../../shared/field-state';
 import { Loader } from '../../../shared/loader';
 import { FarmWithFieldsResponse } from '../../farm/api/farm.models';
 import { FarmApiService } from '../../farm/api/farm.service';
@@ -52,15 +57,18 @@ const FILTERS: { value: Filter; label: string; title: string; empty: string }[] 
 /** Sem talhão no endereço: os alertas abertos de todos, com os críticos e os mais recentes antes. */
 @Component({
   selector: 'app-alerts-page',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, ConfirmDialog],
+  providers: [ConfirmationService],
   templateUrl: './alerts.page.html',
-  styleUrls: ['../../../shared/page.scss', './alerts.page.scss'],
+  styleUrl: './alerts.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlertsPage {
   private readonly router = inject(Router);
   private readonly farmApi = inject(FarmApiService);
   private readonly alertsApi = inject(AlertsApiService);
+  private readonly openAlerts = inject(OpenAlerts);
+  private readonly confirmation = inject(ConfirmationService);
 
   protected readonly farms = new Loader<FarmWithFieldsResponse[]>();
   protected readonly list = new Loader<AlertResponse[]>();
@@ -75,13 +83,7 @@ export class AlertsPage {
   protected readonly resolveError = signal<string | null>(null);
   protected readonly announcement = signal('');
 
-  private readonly names = computed(() => {
-    const names = new Map<string, { field: string; farm: string }>();
-    for (const farm of this.farms.data() ?? []) {
-      for (const field of farm.fields) names.set(field.id, { field: field.name, farm: farm.name });
-    }
-    return names;
-  });
+  private readonly names = computed(() => fieldNames(this.farms.data()));
   protected readonly current = computed(() => this.names().get(this.fieldId()));
   protected readonly unknown = computed(
     () => this.fieldId() !== '' && this.farms.data() !== null && !this.current(),
@@ -105,7 +107,14 @@ export class AlertsPage {
     () => (this.list.data() ?? []).filter((a) => !a.resolvedAtUtc).length,
   );
 
+  /** A hora da última lista, para o "há 2 h" de cada linha. */
+  protected readonly now = computed(() => {
+    this.list.data();
+    return new Date();
+  });
+
   protected readonly filters = FILTERS;
+  protected readonly timeAgo = timeAgo;
   protected readonly severityOf = severityOf;
   protected readonly typeName = alertTypeName;
   protected readonly nameOf = (fieldId: string) => this.names().get(fieldId);
@@ -130,6 +139,10 @@ export class AlertsPage {
         this.showField();
       });
     this.loadFarms();
+    // Um pedido ainda em andamento não é cancelado pelo próximo.
+    autoRefresh(() => {
+      if (!this.list.loading()) this.loadList();
+    });
 
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
@@ -192,22 +205,33 @@ export class AlertsPage {
     this.send([alert], () => `Alerta resolvido: ${what}.`, `[data-alert="${alert.id}"]`);
   }
 
-  protected resolveAll() {
+  protected resolveAll(event: Event) {
     const current = this.current();
     if (!current || this.resolvingAll()) return;
 
     // Só os que estão na tela: um alerta aberto depois da lista não foi visto.
     const open = (this.list.data() ?? []).filter((a) => !a.resolvedAtUtc);
     const what = open.length === 1 ? 'o alerta aberto' : `os ${open.length} alertas abertos`;
-    const question = `Resolver ${what} do talhão "${current.field}" da fazenda "${current.farm}"?`;
-    if (!window.confirm(question)) return;
+    const trigger = event.currentTarget as HTMLElement;
 
-    this.resolvingAll.set(true);
-    this.send(
-      open,
-      (count) => (count === 1 ? '1 alerta resolvido.' : `${count} alertas resolvidos.`),
-      '.resolve-all',
-    );
+    this.confirmation.confirm({
+      header: 'Resolver todos',
+      message: `Resolver ${what} do talhão "${current.field}" da fazenda "${current.farm}"?`,
+      acceptLabel: 'Resolver',
+      rejectLabel: 'Cancelar',
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      reject: () => trigger.focus(),
+      accept: () => {
+        if (this.resolvingAll()) return;
+        trigger.focus();
+        this.resolvingAll.set(true);
+        this.send(
+          open,
+          (count) => (count === 1 ? '1 alerta resolvido.' : `${count} alertas resolvidos.`),
+          '.resolve-all',
+        );
+      },
+    });
   }
 
   private send(alerts: AlertResponse[], done: (count: number) => string, focused: string) {
@@ -226,6 +250,8 @@ export class AlertsPage {
     forkJoin(requests).subscribe((results) => {
       const resolved = results.filter((r) => r.resolvedAtUtc !== null);
       const failed = results.filter((r) => r.resolvedAtUtc === null);
+      // Na visão de todos a própria lista atualiza o número do menu.
+      if (resolved.length && (this.destroyed || this.fieldId())) this.openAlerts.refresh();
 
       if (generation !== this.generation) {
         // A tela atual pode ter sido carregada antes de o servidor gravar: atualiza em silêncio.
@@ -271,7 +297,8 @@ export class AlertsPage {
   }
 
   private openAlertsOfAllFields(): Observable<AlertResponse[]> {
-    return this.alertsApi.getAllStatuses().pipe(
+    // A mesma consulta alimenta o número do menu.
+    return this.openAlerts.load().pipe(
       map((statuses) =>
         bySeverity(
           statuses
@@ -283,6 +310,7 @@ export class AlertsPage {
   }
 
   private showField() {
+    this.confirmation.close();
     this.generation++;
     this.filter.set('open');
     this.limit.set(PAGE_SIZE);

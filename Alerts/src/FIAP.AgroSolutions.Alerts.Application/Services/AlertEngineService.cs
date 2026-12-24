@@ -1,4 +1,5 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
+using System.Globalization;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
@@ -124,15 +125,7 @@ public class AlertEngineService
                 var from = measuredAtUtc - TimeSpan.FromMinutes(rule.DurationMinutes.Value);
                 // A leitura atual ainda não foi salva, então a consulta não a inclui.
                 value = evt.RainMm + await _readings.SumRainAsync(state.FieldId, from, measuredAtUtc, ct);
-                met = Compare(value, rule.Operator, limit);
-
-                // Um total acima do limite vale mesmo com falhas; abaixo, só com a janela inteira de dados.
-                var lowerLimit = rule.Operator is ComparisonOp.GreaterThan or ComparisonOp.GreaterOrEqual;
-                var aboveLimit = met == lowerLimit;
-                if (!aboveLimit && !(state.ContinuousSinceUtc <= from))
-                {
-                    met = null;
-                }
+                met = EvaluateTotal(rule, limit, value, state.ContinuousSinceUtc, from);
                 break;
 
             default:
@@ -148,6 +141,22 @@ public class AlertEngineService
             await CloseAsync(rule, ruleState, state.FieldId, measuredAtUtc, decisions, ct);
         }
     }
+
+    /// <summary>
+    /// Um total acima do limite vale mesmo com falhas; abaixo, só com a janela inteira de dados.
+    /// Nulo quando ainda não dá para concluir.
+    /// </summary>
+    internal static bool? EvaluateTotal(AlertRule rule, decimal limit, decimal total, DateTime? continuousSinceUtc, DateTime from)
+    {
+        var met = Compare(total, rule.Operator, limit);
+        var lowerLimit = rule.Operator is ComparisonOp.GreaterThan or ComparisonOp.GreaterOrEqual;
+        var aboveLimit = met == lowerLimit;
+        return aboveLimit || continuousSinceUtc <= from ? met : null;
+    }
+
+    /// <summary>Depois de o usuário resolver o alerta, tempo desde o último disparo até a regra abrir outro.</summary>
+    internal static TimeSpan RepeatInterval(AlertRule rule) =>
+        TimeSpan.FromMinutes(rule.CooldownMinutes ?? rule.DurationMinutes ?? 0);
 
     private sealed record Decision(string Name, string RuleKey);
 
@@ -221,8 +230,7 @@ public class AlertEngineService
         }
 
         // AlertActive sem alerta aberto: o usuário resolveu e a condição continua.
-        var interval = TimeSpan.FromMinutes(rule.CooldownMinutes ?? rule.DurationMinutes ?? 0);
-        if (ruleState.AlertActive && measuredAtUtc - ruleState.LastTriggeredAtUtc < interval)
+        if (ruleState.AlertActive && measuredAtUtc - ruleState.LastTriggeredAtUtc < RepeatInterval(rule))
         {
             return;
         }
@@ -322,14 +330,19 @@ public class AlertEngineService
         var secondary = rule.SecondaryMetric is { } metric ? GetMetricValue(metric, evt) : (decimal?)null;
 
         return (rule.MessageTemplate ?? string.Empty)
-            .Replace("{threshold}", limit.ToString("0.##"))
-            .Replace("{hours}", ((rule.DurationMinutes ?? 0) / 60m).ToString("0.##"))
+            .Replace("{threshold}", Number(limit))
+            .Replace("{hours}", Number((rule.DurationMinutes ?? 0) / 60m))
             .Replace("{minutes}", (rule.DurationMinutes ?? 0).ToString())
-            .Replace("{value}", metricValue.ToString("0.##"))
-            .Replace("{secondary}", secondary?.ToString("0.##"))
+            .Replace("{value}", Number(metricValue))
+            .Replace("{secondary}", secondary is { } second ? Number(second) : null)
             .Replace("{limitOrigin}", limitOrigin)
             .Replace("{measuredAt}", measuredAtUtc.ToString("O"));
     }
+
+    // A mensagem é em português, seja qual for o idioma do servidor.
+    private static string Number(decimal value) => value.ToString("0.##", DecimalComma);
+
+    private static readonly NumberFormatInfo DecimalComma = new() { NumberDecimalSeparator = "," };
 
     private static DateTime EnsureUtc(DateTime dt) =>
         dt.Kind == DateTimeKind.Utc ? dt : DateTime.SpecifyKind(dt, DateTimeKind.Utc);

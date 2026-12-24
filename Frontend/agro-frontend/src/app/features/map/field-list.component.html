@@ -2,7 +2,6 @@
   @for (row of rows(); track row.fieldId) {
     <li
       class="item"
-      [class]="'item--' + row.state"
       [class.item--selected]="row.fieldId === selectedId()"
       [attr.data-field-id]="row.fieldId"
     >
@@ -14,42 +13,37 @@
       >
         <span class="head">
           <span class="name">{{ row.name }}</span>
-          <span class="state">
+          <span class="chip" [class]="'chip--' + row.state">
             <i [class]="states[row.state].icon" aria-hidden="true"></i>
             {{ states[row.state].label }}
           </span>
         </span>
-        <span class="secondary">{{ row.farmName }} · {{ row.crop }}</span>
+        <span class="small muted">
+          {{ row.crop }} · {{ row.farmName }}
+          @if (!row.position) {
+            · <i class="pi pi-map-marker" aria-hidden="true"></i> Sem localização
+          }
+        </span>
 
-        @if (row.alertMessage) {
-          <span class="alert">
-            {{ row.alertMessage }}
+        @if (row.state !== 'unavailable') {
+          @if (row.lastReadingAt) {
+            <app-moisture-bar [value]="row.moisture" [limit]="row.droughtLimit" />
+          }
+          <span class="small">
+            {{ row.reason }}
             @if (row.otherAlerts) {
               <strong>+{{ row.otherAlerts }} {{ row.otherAlerts === 1 ? 'alerta' : 'alertas' }}</strong>
             }
           </span>
         }
-
-        <span class="details">
-          @if (row.state !== 'unavailable') {
-            @if (moisture(row.moisture, row.droughtLimit); as text) {
-              <span><span class="secondary">Umidade</span> {{ text }}</span>
-            }
-            <span class="secondary">
-              @if (row.lastReadingAt) {
-                Última leitura {{ timeAgo(row.lastReadingAt, now()) }}
-              } @else {
-                Nenhuma leitura recebida
-              }
-            </span>
-          }
-          @if (!row.position) {
-            <span class="secondary"><i class="pi pi-map-marker" aria-hidden="true"></i> Sem localização</span>
-          }
-        </span>
       </button>
 
-      @if (row.fieldId === selectedId()) {
+      <div class="foot small">
+        <span class="muted">
+          @if (row.state !== 'unavailable' && row.lastReadingAt) {
+            Última leitura {{ timeAgo(row.lastReadingAt, now()) }}
+          }
+        </span>
         <a
           class="open"
           [routerLink]="['/fields', row.fieldId]"
@@ -57,7 +51,7 @@
         >
           Ver talhão <i class="pi pi-arrow-right" aria-hidden="true"></i>
         </a>
-      }
+      </div>
     </li>
   }
 </ul>

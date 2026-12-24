@@ -1,17 +1,17 @@
 <div class="page">
   @if (unknown()) {
-    <header class="header">
+    <header class="page-header">
       <h1>Talhão não encontrado</h1>
     </header>
     <p class="empty">
-      Este talhão não existe ou não é seu. <a routerLink="/map">Voltar para o mapa</a>.
+      Este talhão não existe ou não é seu. <a routerLink="/map">Voltar para a visão geral</a>.
     </p>
   } @else {
-    <header class="header">
+    <header class="page-header">
       <div>
         <h1>Alertas</h1>
         @if (current(); as c) {
-          <p class="subtitle">
+          <p class="muted">
             <a [routerLink]="['/fields', fieldId()]">{{ c.field }}</a> · {{ c.farm }}
           </p>
         }
@@ -19,8 +19,8 @@
 
       <div class="controls">
         @if (farms.data(); as list) {
-          <label class="picker">
-            <span class="secondary">Talhão</span>
+          <label class="field-picker">
+            Talhão
             <select #picker (change)="selectField(picker.value)">
               <option value="" [selected]="!fieldId()">Todos os talhões</option>
               @for (farm of list; track farm.id) {
@@ -52,17 +52,13 @@
         }
 
         <button type="button" class="button refresh-button" (click)="refresh()">
-          <i
-            class="pi pi-refresh"
-            [class.pi-spin]="list.loading()"
-            aria-hidden="true"
-          ></i>
+          <i class="pi pi-refresh" aria-hidden="true"></i>
           Atualizar
         </button>
       </div>
     </header>
 
-    <p class="secondary help">
+    <p class="muted help">
       Resolver um alerta não muda o talhão: se a condição continuar, uma nova leitura pode abrir
       outro, passado o intervalo da regra.
     </p>
@@ -88,7 +84,7 @@
             type="button"
             class="button resolve-all"
             [attr.aria-disabled]="resolvingAll()"
-            (click)="resolveAll()"
+            (click)="resolveAll($event)"
           >
             Resolver todos
           </button>
@@ -107,12 +103,8 @@
           @for (alert of rows(); track alert.id) {
             @let severity = severityOf(alert.severity);
             @let name = nameOf(alert.fieldId);
-            <li
-              [class]="'alert alert--' + severity.state"
-              [attr.data-alert]="alert.id"
-              tabindex="-1"
-            >
-              <span class="severity">
+            <li class="alert" [attr.data-alert]="alert.id" tabindex="-1">
+              <span [class]="'chip chip--' + severity.state">
                 <i [class]="severity.icon" aria-hidden="true"></i> {{ severity.label }}
               </span>
               <strong>{{ typeName(alert.type) }}</strong>
@@ -125,12 +117,18 @@
                 </span>
               }
               <span class="message">{{ alert.message }}</span>
-              <span class="secondary">Desde {{ alert.triggeredAtUtc | date: 'dd/MM HH:mm' }}</span>
               @if (alert.resolvedAtUtc) {
-                <span class="secondary">
-                  Resolvido em {{ alert.resolvedAtUtc | date: 'dd/MM HH:mm' }}
+                <span class="muted small">
+                  Aberto em {{ alert.triggeredAtUtc | date: 'dd/MM HH:mm' }} · Resolvido em
+                  {{ alert.resolvedAtUtc | date: 'dd/MM HH:mm' }}
                 </span>
               } @else {
+                <span
+                  class="muted small since"
+                  [title]="'Desde ' + (alert.triggeredAtUtc | date: 'dd/MM/yyyy HH:mm')"
+                >
+                  Aberto {{ timeAgo(alert.triggeredAtUtc, now()) }}
+                </span>
                 <button
                   type="button"
                   class="button resolve"
@@ -152,8 +150,9 @@
       } @else if (list.data() && !list.error()) {
         <p>{{ view().empty }}</p>
       } @else if (list.loading()) {
-        <p class="secondary">Carregando alertas...</p>
+        <p class="muted">Carregando alertas...</p>
       }
     </section>
   }
 </div>
+<p-confirmDialog [style]="{ width: 'min(480px, 96vw)' }" />

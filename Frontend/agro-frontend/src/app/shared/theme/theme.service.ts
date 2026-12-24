@@ -2,6 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export type AppTheme = 'light' | 'dark';
 
+/** A mesma escolha é feita pelo script do index.html, antes de a primeira tela ser pintada. */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly storageKey = 'agro.theme';
@@ -9,30 +10,31 @@ export class ThemeService {
   /** Para quem precisa redesenhar quando o tema muda, como os gráficos em canvas. */
   readonly theme = this.current.asReadonly();
 
+  /** O tema salvo; sem um, o do sistema, que não é salvo para continuar sendo seguido. */
   init() {
-    const saved = (localStorage.getItem(this.storageKey) as AppTheme | null) ?? null;
-
-    if (saved) {
-      this.setTheme(saved);
-      return;
+    const saved = localStorage.getItem(this.storageKey);
+    if (saved === 'light' || saved === 'dark') {
+      this.apply(saved);
+    } else {
+      this.apply(window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     }
-
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? true;
-    this.setTheme(prefersDark ? 'dark' : 'light');
   }
 
   getTheme(): AppTheme {
-    const t = document.documentElement.getAttribute('data-theme');
-    return (t === 'light' ? 'light' : 'dark');
+    return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
 
   setTheme(theme: AppTheme) {
-    document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(this.storageKey, theme);
-    this.current.set(theme);
+    this.apply(theme);
   }
 
   toggle() {
     this.setTheme(this.getTheme() === 'dark' ? 'light' : 'dark');
+  }
+
+  private apply(theme: AppTheme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    this.current.set(theme);
   }
 }

@@ -1,0 +1,71 @@
+<div class="filters">
+  <label class="form-field">
+    De
+    <input type="date" name="from" #from [value]="this.from()" (change)="setDay('from', from.value)" />
+  </label>
+  <label class="form-field">
+    Até
+    <input type="date" name="to" #to [value]="this.to()" (change)="setDay('to', to.value)" />
+  </label>
+  @if (this.from() || this.to()) {
+    <button type="button" class="button quiet clear" (click)="clear()">Limpar datas</button>
+  }
+</div>
+
+@if (invalid()) {
+  <p class="form-error" role="alert">A data inicial é depois da final.</p>
+}
+
+@if (readings.error(); as message) {
+  <div class="notice" role="alert">
+    <span>Não foi possível carregar as leituras. {{ message }}</span>
+    <button type="button" class="button" (click)="load()">Tentar novamente</button>
+  </div>
+}
+
+@if (readings.data(); as r) {
+  @if (r.items.length) {
+    <div class="scroll" tabindex="0" role="region" aria-label="Tabela de leituras">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Medida em</th>
+            <th scope="col">Recebida em</th>
+            <th scope="col">Atraso</th>
+            <th scope="col">Umidade</th>
+            <th scope="col">Temperatura</th>
+            <th scope="col">Chuva</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (reading of r.items; track reading.id) {
+            <tr>
+              <td>{{ reading.measuredAtUtc | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ reading.receivedAtUtc | date: 'dd/MM/yyyy HH:mm' }}</td>
+              <td>{{ delay(reading.measuredAtUtc, reading.receivedAtUtc) }}</td>
+              <td>{{ number(reading.soilMoisturePercent) }}%</td>
+              <td>{{ number(reading.temperatureC) }} °C</td>
+              <td>{{ number(reading.rainMm) }} mm</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pager" aria-label="Páginas de leituras">
+      <button type="button" class="button previous" [disabled]="page() <= 1" (click)="page.set(page() - 1)">
+        Anterior
+      </button>
+      <span aria-live="polite">Página {{ page() }} de {{ pages() }} · {{ r.total }} leituras</span>
+      <button type="button" class="button next" [disabled]="page() >= pages()" (click)="page.set(page() + 1)">
+        Próxima
+      </button>
+    </nav>
+  } @else if (!readings.error()) {
+    <p class="empty">
+      {{ this.from() || this.to() ? 'Nenhuma leitura nestas datas.' : 'Nenhuma leitura recebida.' }}
+    </p>
+  }
+} @else if (readings.loading()) {
+  <p class="empty" role="status">Carregando leituras...</p>
+}

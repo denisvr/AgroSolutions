@@ -63,11 +63,36 @@ curl -H "$ANA" -X POST "http://localhost:5266/api/simulate/burst?fieldId=$FIELD&
 curl -H "$ANA" http://localhost:5036/api/fields/$FIELD/status
 ```
 
-The simulation replaces the readings and alerts of the field. It sends 49 dry readings, 30 minutes apart, which span the 24 hours of the drought rule; after a few seconds the status shows the alert.
+The simulation replaces the readings and alerts of the field. With `onlyIfEmpty=true`, the burst simulation instead runs only on a field without readings in Sensor Ingestion and never clears it; otherwise it answers 409. It sends 49 dry readings, 30 minutes apart, which span the 24 hours of the drought rule; after a few seconds the status shows the alert.
 
 These lines are for a Bash shell. A new field, including the sample ones on the first start, takes a moment to be known by Sensor Ingestion and Alerts; until then they answer 404.
 
 Each API also serves Swagger at `/swagger`. To call it as one of these users, choose **Authorize** and, under **Development**, type the whole header value, such as `Development 11111111-1111-4111-8111-111111111111`. The other entry signs in with Entra ID.
+
+## Sending readings as a sensor
+
+A sensor does not sign in as a farmer: it sends the key of its field. Create the key as the owner, then use it, with `ANA` and `FIELD` as above:
+
+```bash
+KEY=$(curl -s -H "$ANA" -X POST http://localhost:5266/api/fields/$FIELD/sensor-key | sed 's/.*"key":"\([^"]*\)".*/\1/')
+
+curl -H "X-Sensor-Key: $KEY" -H 'Content-Type: application/json' http://localhost:5266/api/readings \
+  -d "{\"fieldId\":\"$FIELD\",\"soilMoisturePercent\":22.5,\"temperatureC\":31,\"rainMm\":0,\"measuredAtUtc\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
+```
+
+The key is shown only in the answer that creates it. Creating another one replaces it, and `DELETE` on the same address removes it.
+
+## Dead letters
+
+A message that keeps failing waits in a dead-letter queue. After fixing the cause, send the messages of a queue back:
+
+```bash
+docker compose run --rm alerts redeliver sensor.readings
+```
+
+The queues are `sensor.readings`, `sensor-ingestion.fields` and `alerts.fields`; give the name without `.dead`. The command moves the messages that are waiting when it starts, prints how many, and exits without starting an API. A message that fails again returns to the dead-letter queue. The `farm` and `sensor-ingestion` images have the same command.
+
+A message sent back arrives after newer ones. A reading that is older than the last one processed is only stored by Alerts. An old field event can put back a crop that has since changed, and a reading from before a simulation returns to the field. The event that clears a field for a simulation is ignored when Alerts already has a reading of that field received at or after the clear; the older readings and alerts of the field then stay.
 
 ## Stopping and resetting
 
@@ -101,10 +126,11 @@ On failure, `npx playwright show-report e2e/playwright-report` opens the report.
 | Farm | `POST /api/farms/{farmId}/fields`, `GET/PUT/DELETE /api/fields/{fieldId}` | Manage fields |
 | Farm | `GET /api/weather/field/{fieldId}` | Forecast for a field |
 | Sensor Ingestion | `GET/POST /api/readings` | Read and send readings |
+| Sensor Ingestion | `GET/POST/DELETE /api/fields/{fieldId}/sensor-key` | Manage the key of the sensors |
 | Sensor Ingestion | `POST /api/simulate/burst`, `POST /api/simulate/weather-history` | Simulate sensors |
 | Alerts | `GET /api/alerts`, `POST /api/alerts/{alertId}/resolve` | List and resolve alerts |
 | Alerts | `GET /api/fields/status`, `GET /api/fields/{fieldId}/status` | Status of all your fields, or of one |
-| Alerts | `GET /api/rule-engine/rules`, `GET /api/rule-engine/state` | Inspect the rule engine |
+| Alerts | `GET /api/rule-engine/rules`, `GET /api/rule-engine/crop-limits`, `GET /api/rule-engine/state` | Inspect the rule engine |
 
 ## Alternative: your own Entra ID
 

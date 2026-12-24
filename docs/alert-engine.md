@@ -27,7 +27,7 @@ The values of *p* are from [FAO Irrigation and Drainage Paper 56, chapter 8, Tab
 | Milheto | Millet | 0.55 | 45% |
 | Pastagem, Pasto | Grazing pasture | 0.60 | 40% |
 
-The crop is free text. Case, accents and surrounding spaces are ignored. Any other crop, or a field whose crop is not yet known, uses the threshold of the drought rule (30%).
+The crop is free text. Case, accents and surrounding spaces are ignored. Any other crop, or a field whose crop is not yet known, uses the threshold of the drought rule (30%). `GET /api/rule-engine/crop-limits` returns this table (one entry per crop, without the aliases) and that default.
 
 **Only this table comes from a source.** The general 30% limit, the waterlogging, heat, cold, disease and rain limits, the margins, the 6 hour gap and the 24 hour rain interval are choices of this project.
 
@@ -122,6 +122,19 @@ A window rule adds the rain measured in the last period, including the current r
 - The rain event rules (heavy and extreme rain) stay open until 24 hours pass since the condition was last met.
 - If the user resolves an alert and the condition continues, the rule fires again only after its interval since the last alert: the cooldown, or the duration when there is none.
 
+## State of the rules
+
+`GET /api/rule-engine/state?fieldId=` returns, for each rule already evaluated on the field:
+
+| Field | Meaning |
+|---|---|
+| `alertActive` | The rule fired and its condition has not ended, even if the alert was resolved by hand |
+| `minutesInCondition` | Measured minutes since a duration rule started counting; null when it is not counting |
+| `cooldownRemainingMinutes` | Minutes until the rule may open another alert. It has a value only after an alert was resolved by hand, while the condition has not ended and the interval above is running. Otherwise null, also while the alert is open |
+| `insufficientData` | True when a window rule cannot tell yet: the data does not cover the whole window and the total does not decide by itself. It tells "not enough data" apart from "condition not met". False for the other rules |
+
+Both times are counted from the latest measurement of the field, like the rules. `insufficientData` is worked out from the stored readings, late ones included.
+
 ## Configured rules
 
 | Rule | Condition | Time | Closes |
@@ -137,11 +150,11 @@ A window rule adds the rain measured in the last period, including the current r
 
 An alert message gives the value of the reading that raised it and the limit used; for drought it also says whether the limit is the crop's or the general one.
 
-The rules are seeded only into an empty table. A database created before these values keeps its old rules, without margins and with the old messages: reset it (`docker compose down --volumes` when running locally).
+The rules are seeded only into an empty table. A database created before these values keeps its old limits, without margins: reset it (`docker compose down --volumes` when running locally). The text of the messages is updated at every start.
 
-The screenshot shows the rules of version 1, with shorter demo values and no threshold for extreme rain.
+The application shows them as sentences:
 
-![Configured rules in the application](images/app-rule-engine.png)
+![The alert rules as sentences, each with its severity and when it closes](images/app-rules.png)
 
 ## Known issues
 

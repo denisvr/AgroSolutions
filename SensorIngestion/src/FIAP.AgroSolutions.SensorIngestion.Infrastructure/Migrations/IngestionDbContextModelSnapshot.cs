@@ -85,6 +85,30 @@ namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Migrations
                     b.ToTable("OutboxMessages", (string)null);
                 });
 
+            modelBuilder.Entity("FIAP.AgroSolutions.SensorIngestion.Domain.Entities.SensorKey", b =>
+                {
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("KeyHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
+                    b.Property<DateTime?>("LastUsedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("FieldId");
+
+                    b.HasIndex("KeyHash")
+                        .IsUnique();
+
+                    b.ToTable("SensorKeys", (string)null);
+                });
+
             modelBuilder.Entity("FIAP.AgroSolutions.SensorIngestion.Domain.Entities.SensorReading", b =>
                 {
                     b.Property<Guid>("Id")

@@ -1,0 +1,79 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="form-field">
+    <label for="name">Nome</label>
+    <input
+      id="name"
+      formControlName="name"
+      autocomplete="off"
+      required
+      [attr.aria-invalid]="!!errorOf('name')"
+      [attr.aria-describedby]="errorOf('name') ? 'name-error' : null"
+    />
+    @if (errorOf('name'); as message) {
+      <span class="form-error" id="name-error">{{ message }}</span>
+    }
+  </div>
+
+  @if (isField()) {
+    <div class="form-field">
+      <label for="crop">Cultura</label>
+      <input
+        id="crop"
+        formControlName="crop"
+        list="crops"
+        autocomplete="off"
+        required
+        [attr.aria-invalid]="!!errorOf('crop')"
+        [attr.aria-describedby]="'crop-hint' + (errorOf('crop') ? ' crop-error' : '')"
+      />
+      <datalist id="crops">
+        @for (item of limits()?.crops; track item.crop) {
+          <option [value]="item.crop"></option>
+        }
+      </datalist>
+      <span class="muted small" id="crop-hint" aria-live="polite">{{ cropHint() }}</span>
+      @if (errorOf('crop'); as message) {
+        <span class="form-error" id="crop-error">{{ message }}</span>
+      }
+    </div>
+  }
+
+  <div class="form-field">
+    <label for="place">{{ isField() ? 'Descrição (opcional)' : 'Local (opcional)' }}</label>
+    <textarea
+      id="place"
+      formControlName="place"
+      rows="2"
+      [attr.aria-invalid]="!!errorOf('place')"
+      [attr.aria-describedby]="errorOf('place') ? 'place-error' : null"
+    ></textarea>
+    @if (errorOf('place'); as message) {
+      <span class="form-error" id="place-error">{{ message }}</span>
+    }
+  </div>
+
+  <fieldset>
+    <legend>Localização (opcional)</legend>
+    <app-location-picker
+      [latitude]="form.controls.latitude"
+      [longitude]="form.controls.longitude"
+      [farm]="farmPosition()"
+    />
+    @if (incompletePosition()) {
+      <span class="form-error" role="alert">Informe latitude e longitude, ou nenhuma das duas.</span>
+    }
+  </fieldset>
+
+  @if (error(); as message) {
+    <div class="notice save-error" role="alert">Não foi possível salvar. {{ message }}</div>
+  }
+
+  <div class="actions">
+    <button type="button" class="button cancel" [disabled]="saving()" (click)="cancelled.emit()">
+      Cancelar
+    </button>
+    <button type="submit" class="button primary" [attr.aria-disabled]="saving()">
+      {{ saving() ? 'Salvando...' : 'Salvar' }}
+    </button>
+  </div>
+</form>

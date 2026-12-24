@@ -1,18 +1,22 @@
 <div class="page">
-  <header class="header">
+  <header class="page-header">
     <div>
-      <h1>Seus talhões</h1>
-      <p class="summary" aria-live="polite">{{ summary() }}</p>
+      <h1>{{ title() }}</h1>
+      @if (data(); as d) {
+        <p class="muted">
+          @if (rows().length) {
+            <span class="summary" aria-live="polite">{{ summary() }}</span> ·
+          }
+          Atualizado às {{ d.loadedAt | date: 'HH:mm' }}
+        </p>
+      }
     </div>
 
-    @if (data(); as d) {
-      <div class="refresh">
-        <span class="secondary">Atualizado às {{ d.loadedAt | date: 'HH:mm' }}</span>
-        <button type="button" class="button" [disabled]="loading()" (click)="load()">
-          <i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
-          Atualizar
-        </button>
-      </div>
+    @if (data()) {
+      <button type="button" class="button refresh" [disabled]="loading()" (click)="load(true)">
+        <i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
+        Atualizar
+      </button>
     }
   </header>
 
@@ -24,30 +28,61 @@
           Os dados abaixo são da última atualização.
         }
       </span>
-      <button type="button" class="button" (click)="load()">Tentar novamente</button>
+      <button type="button" class="button" (click)="load(true)">Tentar novamente</button>
     </div>
   }
 
   @if (data(); as d) {
-    @if (d.statuses === null && rows().length) {
+    @if (statusFailed() && rows().length) {
       <div class="notice" role="alert">
-        <span>Não foi possível consultar o estado dos talhões. Ele aparece como indisponível.</span>
-        <button type="button" class="button" [disabled]="loading()" (click)="load()">
+        <span>
+          Não foi possível consultar o estado dos talhões.
+          {{ d.statuses ? 'O estado abaixo é o da última atualização.' : 'Ele aparece como indisponível.' }}
+        </span>
+        <button type="button" class="button" [disabled]="loading()" (click)="load(true)">
           Tentar novamente
         </button>
       </div>
     }
 
+    @if (demoError(); as message) {
+      <div class="notice" role="alert">A simulação falhou em pelo menos um talhão. {{ message }}</div>
+    }
+
+    @if (demo() === 'waiting' && demoPending()) {
+      <p class="notice" role="status">
+        Leituras simuladas enviadas. Elas aparecem aqui em alguns segundos.
+      </p>
+    } @else if (firstRun() && demo() !== 'waiting') {
+      <section class="panel demo">
+        <div>
+          <h2>Comece com dados de demonstração</h2>
+          <p class="muted">
+            Nenhum sensor enviou leituras. Geramos leituras simuladas, que não são medições reais,
+            para todos os talhões. Nada é substituído, porque ainda não há leituras.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="button primary"
+          [disabled]="demo() === 'sending'"
+          (click)="createDemo()"
+        >
+          {{ demo() === 'sending' ? 'Enviando...' : 'Gerar dados simulados' }}
+        </button>
+      </section>
+    }
+
     @if (d.farms.length === 0) {
       @if (!failed()) {
         <p class="empty">
-          Você ainda não tem fazendas. <a routerLink="/farm">Cadastre a primeira fazenda</a>.
+          Você ainda não tem fazendas. <a routerLink="/farms">Cadastre a primeira fazenda</a>.
         </p>
       }
     } @else if (rows().length === 0) {
       @if (!failed()) {
         <p class="empty">
-          Suas fazendas ainda não têm talhões. <a routerLink="/farm">Cadastre um talhão</a>.
+          Suas fazendas ainda não têm talhões. <a routerLink="/farms">Cadastre um talhão</a>.
         </p>
       }
     } @else {

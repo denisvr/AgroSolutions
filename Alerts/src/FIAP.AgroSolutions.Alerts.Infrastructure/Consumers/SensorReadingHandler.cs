@@ -14,6 +14,6 @@ public sealed class SensorReadingHandler(AlertEngineService engine, IFieldStateR
 {
     public Task HandleAsync(SensorReadingReceivedEvent message, CancellationToken ct) =>
         message.EventType == "SensorReadingsCleared"
-            ? states.ClearFieldAsync(message.FieldId, ct)
+            ? states.ClearFieldAsync(message.FieldId, message.ClearedAtUtc, ct)
             : engine.ProcessAsync(message, ct);
 }

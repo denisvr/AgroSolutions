@@ -15,6 +15,7 @@ public class IngestionDbContext : DbContext, IUnitOfWork
     public DbSet<SensorReading> SensorReadings => Set<SensorReading>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<KnownField> KnownFields => Set<KnownField>();
+    public DbSet<SensorKey> SensorKeys => Set<SensorKey>();
 
     public Task<int> SaveChangesAsync(CancellationToken ct)
     {
@@ -35,6 +36,15 @@ public class IngestionDbContext : DbContext, IUnitOfWork
             b.Property(x => x.ReceivedAtUtc).IsRequired();
 
             b.HasIndex(x => new { x.FieldId, x.MeasuredAtUtc });
+        });
+
+        modelBuilder.Entity<SensorKey>(b =>
+        {
+            b.ToTable("SensorKeys");
+            b.HasKey(x => x.FieldId);
+            b.Property(x => x.FieldId).ValueGeneratedNever();
+            b.Property(x => x.KeyHash).HasMaxLength(32).IsRequired();
+            b.HasIndex(x => x.KeyHash).IsUnique();
         });
 
         OutboxMessage.Configure(modelBuilder);

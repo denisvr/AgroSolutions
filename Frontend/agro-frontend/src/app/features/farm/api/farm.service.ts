@@ -18,18 +18,9 @@ export class FarmApiService {
 
   constructor(private http: HttpClient) {}
 
-  // ✅ 1 call for master-detail
+  /** Fazendas com os talhões, numa chamada só. */
   getAllWithFields(): Observable<FarmWithFieldsResponse[]> {
     return this.http.get<FarmWithFieldsResponse[]>(`${this.farmsUrl}/all-with-fields`);
-  }
-
-  // farms
-  getFarms(): Observable<FarmResponse[]> {
-    return this.http.get<FarmResponse[]>(this.farmsUrl);
-  }
-
-  getFarmById(farmId: string): Observable<FarmResponse> {
-    return this.http.get<FarmResponse>(`${this.farmsUrl}/${farmId}`);
   }
 
   createFarm(req: CreateFarmRequest): Observable<FarmResponse> {
@@ -46,16 +37,6 @@ export class FarmApiService {
 
   createField(farmId: string, req: CreateFieldRequest): Observable<FieldResponse> {
     return this.http.post<FieldResponse>(`${this.farmsUrl}/${farmId}/fields`, req);
-  }
-
-  getFields(farmId?: string): Observable<FieldResponse[]> {
-    let params = new HttpParams();
-    if (farmId) params = params.set('farmId', farmId);
-    return this.http.get<FieldResponse[]>(this.fieldsUrl, { params });
-  }
-
-  getFieldById(fieldId: string): Observable<FieldResponse> {
-    return this.http.get<FieldResponse>(`${this.fieldsUrl}/${fieldId}`);
   }
 
   updateField(fieldId: string, req: CreateFieldRequest): Observable<FieldResponse> {

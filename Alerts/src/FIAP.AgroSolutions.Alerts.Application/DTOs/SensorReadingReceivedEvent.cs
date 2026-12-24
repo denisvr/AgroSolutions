@@ -10,4 +10,7 @@ public class SensorReadingReceivedEvent
     public decimal RainMm { get; set; }
     public DateTime MeasuredAtUtc { get; set; }
     public DateTime ReceivedAtUtc { get; set; }
+
+    /// <summary>Só em SensorReadingsCleared: quando as leituras foram apagadas. Nulo em eventos antigos.</summary>
+    public DateTime? ClearedAtUtc { get; set; }
 }

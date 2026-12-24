@@ -1,0 +1,46 @@
+<a class="skip" href="#conteudo" (click)="skip($event, content)">Pular para o conteúdo</a>
+
+<header class="brand">
+  <a routerLink="/map"><i class="pi pi-sun" aria-hidden="true"></i> AgroSolutions</a>
+</header>
+
+<nav aria-label="Principal">
+  @for (link of links; track link.path) {
+    <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <i [class]="link.icon" aria-hidden="true"></i>
+      <span>{{ link.label }}</span>
+      @if (link.path === '/alerts' && alertCount()) {
+        <span class="badge">
+          {{ alertCount() }}
+          <span class="visually-hidden">{{ alertCount() === 1 ? 'aberto' : 'abertos' }}</span>
+        </span>
+      }
+    </a>
+  }
+</nav>
+
+<div class="account">
+  @if (user; as u) {
+    <div class="user">
+      <strong>{{ u.name }}</strong>
+      @if (u.email) {
+        <span>{{ u.email }}</span>
+      }
+    </div>
+  }
+  <button
+    type="button"
+    class="theme"
+    [attr.aria-label]="theme.theme() === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'"
+    (click)="theme.toggle()"
+  >
+    <i [class]="theme.theme() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
+  </button>
+  <button type="button" class="sign-out" (click)="signOut()">
+    <i class="pi pi-sign-out" aria-hidden="true"></i> Sair
+  </button>
+</div>
+
+<main id="conteudo" tabindex="-1" #content>
+  <router-outlet />
+</main>

@@ -1,0 +1,192 @@
+:host {
+  display: grid;
+  grid-template:
+    'brand account' auto
+    'main main' minmax(0, 1fr)
+    'nav nav' auto
+    / minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.brand,
+nav,
+.account {
+  background: var(--rail);
+  color: var(--rail-text);
+
+  :focus-visible {
+    outline-color: var(--rail-text);
+  }
+}
+
+.brand {
+  grid-area: brand;
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    color: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+}
+
+.account {
+  grid-area: account;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 8px 8px 0;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--rail-active);
+    }
+  }
+}
+
+.user {
+  display: none;
+}
+
+nav {
+  grid-area: nav;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+
+  a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 52px;
+    border-radius: 8px;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &.active {
+      background: var(--rail-active);
+    }
+  }
+}
+
+.badge {
+  position: absolute;
+  top: 2px;
+  left: calc(50% + 6px);
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--critical);
+  color: var(--surface);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
+main {
+  grid-area: main;
+  min-height: 0;
+  overflow: auto;
+
+  // Recebe o foco só pelo "Pular para o conteúdo".
+  &:focus {
+    outline: none;
+  }
+}
+
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -100px;
+  z-index: 10;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--link);
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+@media (min-width: 900px) {
+  :host {
+    grid-template:
+      'brand main' auto
+      'nav main' minmax(0, 1fr)
+      'account main' auto
+      / 224px minmax(0, 1fr);
+  }
+
+  .brand {
+    padding: 20px 20px 12px;
+  }
+
+  nav {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    padding: 8px 12px;
+
+    a {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 15px;
+    }
+  }
+
+  .badge {
+    position: static;
+    margin-left: auto;
+  }
+
+  .account {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .user {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0 8px 4px;
+    overflow-wrap: anywhere;
+
+    span {
+      font-size: 13px;
+    }
+  }
+}

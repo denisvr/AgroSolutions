@@ -35,6 +35,7 @@
     "@angular/router": "^21.1.0",
     "@azure/msal-angular": "^5.0.4",
     "@azure/msal-browser": "^5.2.0",
+    "@fontsource-variable/figtree": "^5.3.1",
     "@primeuix/themes": "^2.0.3",
     "chart.js": "^4.5.1",
     "leaflet": "^1.9.4",

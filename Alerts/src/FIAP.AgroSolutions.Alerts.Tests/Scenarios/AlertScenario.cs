@@ -3,6 +3,7 @@ using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Application.Services;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
+using FIAP.AgroSolutions.Alerts.Infrastructure.Consumers;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Queries;
@@ -89,6 +90,30 @@ public sealed class AlertScenario : IAsyncDisposable
     {
         await using var ctx = Context();
         await new AlertRepository(ctx).ResolveAsync(alertId, At(hour), CancellationToken.None);
+    }
+
+    /// <summary>Delivers the event of a simulation that cleared the field, the way the queue does.</summary>
+    public async Task Clear(DateTime? clearedAtUtc)
+    {
+        await using var ctx = Context();
+        var states = new FieldStateRepository(ctx);
+        var engine = new AlertEngineService(states, new AlertRepository(ctx),
+            new AlertRuleRepository(ctx), new ReadingsQuery(ctx), ctx);
+
+        await new SensorReadingHandler(engine, states).HandleAsync(new SensorReadingReceivedEvent
+        {
+            EventType = "SensorReadingsCleared",
+            FieldId = FieldId,
+            ClearedAtUtc = clearedAtUtc
+        }, CancellationToken.None);
+    }
+
+    public async Task<RuleStateResponse> State(string ruleKey)
+    {
+        await using var ctx = Context();
+        var service = new RuleEngineQueryService(new AlertRuleRepository(ctx), new FieldStateRepository(ctx),
+            new AlertRepository(ctx), new ReadingsQuery(ctx));
+        return (await service.GetFieldStateAsync(FieldId, CancellationToken.None)).Single(x => x.RuleKey == ruleKey);
     }
 
     public ValueTask DisposeAsync() => _db.DisposeAsync();

@@ -1,4 +1,5 @@
 ﻿using FIAP.AgroSolutions.Messaging.Fields;
+using FIAP.AgroSolutions.SensorIngestion.Api.Authentication;
 using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
 using FIAP.AgroSolutions.SensorIngestion.Application.Services;
 using FIAP.AgroSolutions.ServiceDefaults;
@@ -16,7 +17,6 @@ namespace FIAP.AgroSolutions.SensorIngestion.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/readings")]
-[Authorize]
 public class ReadingsController : ControllerBase
 {
     private readonly ReadingService _service;
@@ -33,13 +33,19 @@ public class ReadingsController : ControllerBase
     ///
     /// Após o registro, a leitura é publicada para processamento
     /// assíncrono pelo serviço de alertas.
+    /// Quem manda é o produtor dono do talhão, com o seu login, ou o sensor, com a chave do talhão.
     /// </summary>
     [HttpPost]
+    [Authorize(Policy = SensorKeyAuthentication.ReadingSender)]
     [ProducesResponseType(typeof(ReadingResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ReadingResponse>> Create([FromBody] CreateReadingRequest req, CancellationToken ct)
     {
-        if (!await _fields.IsOwnedByAsync(req.FieldId, User.GetUserId(), ct))
+        // A chave de um sensor já foi conferida no login e vale só para o talhão dela.
+        var allowed = User.GetSensorFieldId() is { } sensorField
+            ? sensorField == req.FieldId
+            : await _fields.IsOwnedByAsync(req.FieldId, User.GetUserId(), ct);
+        if (!allowed)
         {
             return NotFound();
         }
@@ -60,6 +66,7 @@ public class ReadingsController : ControllerBase
     /// por quantidade para evitar retornos muito grandes.
     /// </summary>
     [HttpGet]
+    [Authorize]
     [OwnedField]
     [ProducesResponseType(typeof(List<ReadingResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

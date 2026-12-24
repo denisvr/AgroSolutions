@@ -20,6 +20,9 @@ public class IsolationTests(ApiFactory<Program, IngestionDbContext> api)
         new("GET /api/readings", "?fieldId={fieldId}"),
         new("POST /api/simulate/burst", "?fieldId={fieldId}&count=1"),
         new("POST /api/simulate/weather-history", "?fieldId={fieldId}&latitude=0&longitude=0"),
+        new("GET /api/fields/{fieldId:guid}/sensor-key"),
+        new("POST /api/fields/{fieldId:guid}/sensor-key"),
+        new("DELETE /api/fields/{fieldId:guid}/sensor-key"),
     ];
 
     [Fact]

@@ -16,9 +16,9 @@ public class RuleEngineController : ControllerBase
     public async Task<ActionResult<List<RuleEngineRuleResponse>>> GetRules(CancellationToken ct)
         => Ok(await _svc.GetRulesAsync(ct));
 
-    [HttpGet("metadata")]
-    public ActionResult<List<RuleEngineMetadataResponse>> GetMetadata()
-        => Ok(_svc.GetMetadata());
+    [HttpGet("crop-limits")]
+    public async Task<ActionResult<CropDroughtLimitsResponse>> GetCropLimits(CancellationToken ct)
+        => Ok(await _svc.GetCropLimitsAsync(ct));
 
     [HttpGet("state")]
     [OwnedField]

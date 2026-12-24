@@ -6,7 +6,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { FieldPage } from './field.page';
@@ -31,6 +31,11 @@ const SERIES = (id: string) => `${alerts}/api/fields/${id}/sensor/series`;
 const WEATHER = (id: string) => `${farm}/api/weather/field/${id}`;
 const BURST = `${sensor}/api/simulate/burst`;
 const HISTORY = `${sensor}/api/simulate/weather-history`;
+const ALL_STATUS = `${alerts}/api/fields/status`;
+const RULES = `${alerts}/api/rule-engine/rules`;
+const RULE_STATE = `${alerts}/api/rule-engine/state`;
+const READINGS = `${alerts}/api/readings`;
+const KEY = (id: string) => `${sensor}/api/fields/${id}/sensor-key`;
 
 const field = (id: string, name: string) => ({ id, farmId: id, name, crop: 'Soja' });
 const FARM_LIST = [
@@ -111,7 +116,15 @@ describe('FieldPage', () => {
     render();
   };
 
-  /** Abre o menu "Simular" e escolhe uma opção. */
+  const confirmDialog = () => document.querySelector<HTMLElement>('.p-confirmdialog');
+  /** Responde a pergunta que precede a simulação. */
+  const reply = async (accept: boolean) => {
+    const selector = accept ? '.p-confirmdialog-accept-button' : '.p-confirmdialog-reject-button';
+    document.querySelector<HTMLButtonElement>(selector)!.click();
+    render();
+  };
+
+  /** Abre o menu "Simular sensor" e escolhe uma opção. */
   const choose = (label: string) => {
     page().querySelector<HTMLButtonElement>('.simulate-button')!.click();
     render();
@@ -120,6 +133,12 @@ describe('FieldPage', () => {
     )!;
     item.click();
     render();
+  };
+
+  /** Escolhe e confirma. */
+  const simulate = (label: string) => {
+    choose(label);
+    reply(true);
   };
 
   beforeEach(async () => {
@@ -143,7 +162,7 @@ describe('FieldPage', () => {
     vi.restoreAllMocks();
     http.verify();
     harness.fixture.destroy();
-    document.querySelectorAll('.p-menu').forEach((m) => m.remove());
+    document.querySelectorAll('.p-menu, .p-dialog-mask').forEach((m) => m.remove());
   });
 
   it('shows the state, the alerts by severity, the charts and the forecast', async () => {
@@ -153,8 +172,10 @@ describe('FieldPage', () => {
     expect(page().querySelector('h1')!.textContent).toBe('Talhão Soja');
     expect(panel('.state-panel')).toContain('Atenção');
     expect(panel('.state-panel')).toContain('há 5 min');
-    expect(panel('.state-panel')).toContain('28% · limite 30%');
+    expect(panel('.state-panel')).toContain('28%, abaixo do limite, limite 30%');
     expect(panel('.state-panel')).toContain('31,5 °C');
+    // A frase é a do alerta mais grave.
+    expect(page().querySelector('.reason')!.textContent).toBe('Calor forte');
     expect(panel('.state-panel')).toContain('4,5 mm');
     expect([...page().querySelectorAll('.alerts li')].map((li) => li.textContent)).toEqual([
       expect.stringContaining('Calor forte'),
@@ -190,7 +211,9 @@ describe('FieldPage', () => {
 
     expect(text()).toContain('Não foi possível carregar as fazendas');
     expect(panel('.state-panel')).toContain('Estado indisponível');
-    expect(panel('.alerts-panel')).not.toContain('Nenhum alerta');
+    expect(page().querySelector('.alerts-panel')).toBeNull();
+    expect(page().querySelector('.reason')).toBeNull();
+    expect(page().querySelector('app-moisture-bar')).toBeNull();
     expect(text()).toContain('Não foi possível carregar as leituras');
     expect(text()).not.toContain('Nenhuma leitura');
     expect(text()).not.toContain('Sem dados');
@@ -226,8 +249,86 @@ describe('FieldPage', () => {
 
     expect(text()).toContain('Não foi possível consultar o estado');
     expect(text()).toContain('Não foi possível carregar as leituras');
-    expect(panel('.state-panel')).toContain('28% · limite 30%');
+    expect(panel('.state-panel')).toContain('28%, abaixo do limite, limite 30%');
     expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
+  });
+
+  it('does not show an old rain total as current, and says so in every tab', async () => {
+    await open();
+    answer();
+    expect(panel('.values')).toContain('4,5 mm');
+
+    button('Atualizar').click();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(status());
+    get(SERIES('soy')).flush(null, FAILURE);
+    get(WEATHER('soy')).flush(forecast());
+    render();
+
+    expect(panel('.values')).not.toContain('4,5 mm');
+    page().querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    await harness.fixture.whenStable();
+    render();
+    get(RULES).flush([]);
+    get(RULE_STATE).flush([]);
+    render();
+    expect(text()).toContain('Não foi possível carregar as leituras');
+  });
+
+  it('goes back to the last page when the one shown no longer exists', async () => {
+    await open('/fields/soy?tab=leituras');
+    answer();
+    get(KEY('soy')).flush({ exists: false });
+    const reading = {
+      id: 'r1',
+      measuredAtUtc: '2026-12-01T10:00:00Z',
+      receivedAtUtc: '2026-12-01T10:00:00Z',
+      soilMoisturePercent: 28,
+      temperatureC: 30,
+      rainMm: 0,
+    };
+    const flushPage = async (items: object[], total: number) => {
+      const request = get(READINGS);
+      request.flush({ items, page: 1, pageSize: 25, total });
+      await harness.fixture.whenStable();
+      render();
+      return request.request.params.get('page');
+    };
+    const next = async () => {
+      page().querySelector<HTMLButtonElement>('.pager .next')!.click();
+      await harness.fixture.whenStable();
+      render();
+    };
+    await flushPage([reading], 60);
+    await next();
+    await flushPage([reading], 60);
+    await next();
+    await flushPage([reading], 60);
+
+    button('Atualizar').click();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(status());
+    get(SERIES('soy')).flush(points());
+    get(WEATHER('soy')).flush(forecast());
+    await harness.fixture.whenStable();
+    get(KEY('soy')).flush({ exists: false });
+    expect(await flushPage([], 30)).toBe('3');
+    expect(await flushPage([reading], 30)).toBe('2');
+    expect(panel('.pager')).toContain('Página 2 de 2');
+  });
+
+  it('simulates at least the 24 hours the drought rule needs', async () => {
+    await open('/fields/soy?range=24h');
+    answer();
+
+    simulate('Seca');
+    const post = get(BURST);
+    const { params } = post.request;
+    expect(
+      (Number(params.get('count')) - 1) * Number(params.get('stepSeconds')),
+    ).toBeGreaterThanOrEqual(24 * 3600);
+    expect(params.has('onlyIfEmpty')).toBe(false);
+    post.flush(null, FAILURE);
   });
 
   it('does not show the empty texts together with a failed refresh', async () => {
@@ -243,19 +344,19 @@ describe('FieldPage', () => {
 
     expect(text()).toContain('Não foi possível carregar as leituras');
     expect(text()).not.toContain('Nenhuma leitura neste período');
-    expect(text()).not.toContain('Nenhum alerta ativo');
+    expect(page().querySelector('.alerts-panel')).toBeNull();
 
     // Nem enquanto a nova tentativa não responde.
     button('Atualizar').click();
     render();
     expect(text()).not.toContain('Nenhuma leitura neste período');
-    expect(text()).not.toContain('Nenhum alerta ativo');
+    expect(page().querySelector('.alerts-panel')).toBeNull();
     get(FARMS).flush(FARM_LIST);
     get(STATUS('soy')).flush(status({ activeAlerts: [] }));
     get(SERIES('soy')).flush({ points: [] });
     get(WEATHER('soy')).flush(forecast());
     render();
-    expect(text()).toContain('Nenhum alerta ativo');
+    expect(page().querySelector('.reason')!.textContent).toBe('Há um alerta aberto.');
   });
 
   it('links to the alerts of this field', async () => {
@@ -336,9 +437,10 @@ describe('FieldPage', () => {
       '—',
       '—',
       '—',
-      '—',
     ]);
-    expect(text()).toContain('Nenhum alerta ativo.');
+    expect(panel('.state-panel')).not.toContain('Sem leitura');
+    expect(page().querySelector('.reason')!.textContent).toBe('Nenhuma leitura recebida.');
+    expect(page().querySelector('.alerts-panel')).toBeNull();
     expect(text()).toContain('Nenhuma leitura neste período.');
     expect(text()).not.toMatch(/risco \d|Risco:|0%/i);
   });
@@ -365,11 +467,10 @@ describe('FieldPage', () => {
 
     none(WEATHER('nowhere'));
     expect(panel('.forecast')).toContain('não têm localização');
-    expect(page().querySelector('.forecast a')!.getAttribute('href')).toBe('/farm');
+    expect(page().querySelector('.forecast a')!.getAttribute('href')).toBe('/farms');
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     choose('Histórico com clima real (30 dias)');
-    expect(confirm).not.toHaveBeenCalled();
+    expect(confirmDialog()).toBeNull();
     none(HISTORY);
   });
 
@@ -398,20 +499,19 @@ describe('FieldPage', () => {
   it('simulates only after confirmation', async () => {
     await open();
     answer();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-
     choose('Seca');
 
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('substitui'));
+    expect(confirmDialog()!.textContent).toContain('substitui');
+    none(BURST);
+    reply(false);
     none(BURST);
   });
 
   it('refreshes status and series after 1, 3, 6 and 10 seconds', async () => {
     await open('/fields/soy?range=24h');
     answer();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    choose('Chuva forte');
+    simulate('Chuva forte');
     const post = get(BURST);
     expect(post.request.params.toString()).toContain('count=49&stepSeconds=1800&scenario=heavyrain');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -436,6 +536,8 @@ describe('FieldPage', () => {
 
     get(SERIES('soy')).flush(null, FAILURE);
     render();
+    // O número de alertas do menu é pedido de novo.
+    get(ALL_STATUS).flush([]);
     expect(text()).not.toContain('Processando');
     expect(text()).toContain(SENT);
 
@@ -451,9 +553,8 @@ describe('FieldPage', () => {
   it('stops the delayed refreshes when the field changes', async () => {
     await open();
     answer();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    choose('Risco de doença');
+    simulate('Risco de doença');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     get(BURST).flush({});
 
@@ -471,9 +572,8 @@ describe('FieldPage', () => {
   it('switches to 30 days for the real weather history', async () => {
     await open();
     answer();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    choose('Histórico com clima real (30 dias)');
+    simulate('Histórico com clima real (30 dias)');
     const post = get(HISTORY);
     expect(post.request.params.toString()).toContain('days=30&stepMinutes=180');
     post.flush({});
@@ -488,12 +588,282 @@ describe('FieldPage', () => {
   it('shows why a simulation failed', async () => {
     await open();
     answer();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    choose('Seca');
+    simulate('Seca');
     get(BURST).flush({ title: 'Not Found' }, { status: 404, statusText: 'Not Found' });
     render();
 
     expect(text()).toContain('A simulação falhou. Not Found (erro 404)');
+  });
+
+  it('drops the confirmation when the field changes', async () => {
+    await open();
+    answer();
+    choose('Seca');
+
+    await open('/fields/corn');
+    document.querySelector<HTMLButtonElement>('.p-confirmdialog-accept-button')?.click();
+
+    none(BURST);
+    get(STATUS('corn')).flush(status());
+    get(SERIES('corn')).flush(points());
+    get(WEATHER('corn')).flush(forecast());
+  });
+
+  const tabs = () => [...page().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const settle = async () => {
+    await harness.fixture.whenStable();
+    render();
+  };
+
+  it('changes tab by click and arrow keys, keeping it in the address', async () => {
+    await open();
+    answer();
+
+    tabs()[1].click();
+    await settle();
+    expect(TestBed.inject(Router).url).toBe('/fields/soy?tab=regras');
+    get(RULES).flush([]);
+    get(RULE_STATE).flush([]);
+
+    tabs()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await settle();
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true']);
+    expect(document.activeElement).toBe(tabs()[2]);
+    get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
+    get(KEY('soy')).flush({ exists: false });
+
+    tabs()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await settle();
+    expect(TestBed.inject(Router).url).toBe('/fields/soy');
+    expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
+  });
+
+  it('shows what each rule is watching', async () => {
+    await open('/fields/soy?tab=regras');
+    answer();
+    get(RULES).flush([
+      {
+        ruleKey: 'DroughtV1',
+        type: 'Drought',
+        metric: 'SoilMoisture',
+        operator: 'LessThan',
+        thresholdValue: 30,
+        durationMinutes: 1440,
+        severity: 'Warning',
+        isEnabled: true,
+      },
+    ]);
+    const request = get(RULE_STATE);
+    expect(request.request.params.get('fieldId')).toBe('soy');
+    request.flush([
+      {
+        ruleKey: 'DroughtV1',
+        alertActive: false,
+        minutesInCondition: 540,
+        cooldownRemainingMinutes: 180,
+      },
+    ]);
+    render();
+
+    expect(panel('.tab-panel')).toContain('abaixo do limite há 9 h de 24 h');
+    expect(panel('.tab-panel')).toContain('novo alerta só daqui a 3 h');
+    expect(page().querySelector('progress')!.getAttribute('max')).toBe('1440');
+  });
+
+  it('lists the raw readings by page and by local days', async () => {
+    await open('/fields/soy?tab=leituras');
+    answer();
+    get(KEY('soy')).flush({ exists: false });
+    const reading = {
+      id: 'r1',
+      fieldId: 'soy',
+      soilMoisturePercent: 28.4,
+      temperatureC: 31,
+      rainMm: 0,
+      measuredAtUtc: '2026-12-01T10:00:00Z',
+      receivedAtUtc: '2026-12-01T10:05:00Z',
+    };
+    const first = get(READINGS);
+    expect(first.request.params.get('pageSize')).toBe('25');
+    expect(first.request.params.has('fromUtc')).toBe(false);
+    first.flush({ items: [reading], page: 1, pageSize: 25, total: 26 });
+    render();
+
+    expect(panel('.tab-panel tbody')).toContain('5 min');
+    expect(panel('.tab-panel tbody')).toContain('28,4%');
+    expect(panel('.pager')).toContain('Página 1 de 2');
+
+    page().querySelector<HTMLButtonElement>('.pager .next')!.click();
+    await settle();
+    const second = get(READINGS);
+    expect(second.request.params.get('page')).toBe('2');
+    second.flush({ items: [reading], page: 2, pageSize: 25, total: 26 });
+
+    const day = async (name: string, value: string) => {
+      const input = page().querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    await day('from', '2026-12-01');
+    get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
+    await day('to', '2026-12-02');
+    const filtered = get(READINGS);
+    expect(filtered.request.params.get('page')).toBe('1');
+    expect(filtered.request.params.get('fromUtc')).toBe(new Date(2026, 11, 1).toISOString());
+    expect(filtered.request.params.get('toUtc')).toBe(
+      new Date(2026, 11, 2, 23, 59, 59, 999).toISOString(),
+    );
+    filtered.flush({ items: [], page: 1, pageSize: 25, total: 0 });
+    render();
+    expect(panel('.tab-panel')).toContain('Nenhuma leitura nestas datas.');
+
+    await day('to', '2026-11-01');
+    none(READINGS);
+    expect(panel('.tab-panel')).toContain('A data inicial é depois da final.');
+  });
+
+  it('shows a resolved alert as resolved, and nothing about alerts while the status failed', async () => {
+    const rule = {
+      ruleKey: 'DroughtV1',
+      type: 'Drought',
+      metric: 'SoilMoisturePercent',
+      operator: 'LessThan',
+      kind: 'ThresholdDuration',
+      thresholdValue: 30,
+      durationMinutes: 1440,
+      severity: 'Warning',
+      isEnabled: true,
+    };
+    const active = [
+      { ruleKey: 'DroughtV1', alertActive: true, minutesInCondition: 3000 },
+      { ruleKey: 'Cold', alertActive: false },
+    ];
+    await open('/fields/soy?tab=regras');
+    answer('soy', { status: status({ activeAlerts: [] }) });
+    get(RULES).flush([rule, { ...rule, ruleKey: 'Cold', type: 'Cold' }]);
+    get(RULE_STATE).flush(active);
+    render();
+
+    expect(panel('.tab-panel')).toContain('Alerta resolvido por você. A condição continua.');
+    // A regra não atendida vai para a lista curta, sem etiqueta de severidade.
+    expect(panel('.tab-panel h3')).toBe('Condição não atendida');
+    expect(page().querySelector('.unmet .chip')).toBeNull();
+    expect(page().querySelectorAll('.unmet li')).toHaveLength(1);
+
+    button('Atualizar').click();
+    render();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(null, FAILURE);
+    get(SERIES('soy')).flush(points());
+    get(WEATHER('soy')).flush(forecast());
+    get(RULES).flush([rule]);
+    get(RULE_STATE).flush(active);
+    render();
+
+    expect(panel('.tab-panel')).not.toMatch(/resolvido|Alerta aberto/);
+  });
+
+  describe('sensor key', () => {
+    const SECRET = 'agro_test_key';
+    const section = () => page().querySelector<HTMLElement>('app-sensor-key')!;
+    const keyInput = () => section().querySelector<HTMLInputElement>('input[readonly]');
+    const openKeys = async (keyStatus: object) => {
+      await open('/fields/soy?tab=leituras');
+      answer();
+      get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
+      get(KEY('soy')).flush(keyStatus);
+      render();
+    };
+    const create = () => {
+      const request = get(KEY('soy'));
+      expect(request.request.method).toBe('POST');
+      request.flush({ key: SECRET, createdAtUtc: '2026-12-01T10:00:00Z' });
+      render();
+    };
+    const existing = { exists: true, createdAtUtc: '2026-12-01T10:00:00Z', lastUsedAtUtc: null };
+
+    it('creates a key, shows it once, copies it and forgets it with the tab', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      await openKeys({ exists: false });
+
+      button('Criar chave').click();
+      create();
+      expect(keyInput()!.value).toBe(SECRET);
+      expect(section().textContent).toContain('não será mostrada de novo');
+      expect(section().textContent).toContain('nunca usada');
+      expect(TestBed.inject(Router).url).not.toContain(SECRET);
+      expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain(SECRET);
+
+      button('Copiar').click();
+      await settle();
+      expect(writeText).toHaveBeenCalledWith(SECRET);
+      expect(section().textContent).toContain('Chave copiada.');
+
+      tabs()[0].click();
+      await settle();
+      tabs()[2].click();
+      await settle();
+      get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
+      get(KEY('soy')).flush(existing);
+      render();
+      expect(keyInput()).toBeNull();
+      vi.unstubAllGlobals();
+    });
+
+    it('asks before replacing or deleting the key, and forgets it when the field changes', async () => {
+      await openKeys(existing);
+
+      button('Trocar chave').click();
+      render();
+      expect(confirmDialog()!.textContent).toContain('deixam de ser aceitos');
+      reply(false);
+      none(KEY('soy'));
+      button('Trocar chave').click();
+      render();
+      reply(true);
+      create();
+      expect(keyInput()!.value).toBe(SECRET);
+
+      await open('/fields/corn?tab=leituras');
+      expect(keyInput()).toBeNull();
+      get(STATUS('corn')).flush(status());
+      get(SERIES('corn')).flush(points());
+      get(WEATHER('corn')).flush(forecast());
+      get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
+      get(KEY('corn')).flush(existing);
+      render();
+
+      button('Apagar chave').click();
+      render();
+      expect(confirmDialog()!.textContent).toContain('deixam de ser aceitos');
+      reply(true);
+      const request = get(KEY('corn'));
+      expect(request.request.method).toBe('DELETE');
+      request.flush(null, { status: 204, statusText: 'No Content' });
+      render();
+      expect(button('Criar chave')).toBeDefined();
+    });
+
+    it('shows errors and retries, without saying there is no key', async () => {
+      await open('/fields/soy?tab=leituras');
+      answer();
+      get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
+      get(KEY('soy')).flush(null, FAILURE);
+      render();
+      expect(section().textContent).toContain('Não foi possível consultar a chave');
+      expect(button('Criar chave')).toBeUndefined();
+
+      section().querySelector<HTMLButtonElement>('.notice button')!.click();
+      get(KEY('soy')).flush({ exists: false });
+      render();
+      button('Criar chave').click();
+      get(KEY('soy')).flush(null, FAILURE);
+      render();
+      expect(section().textContent).toContain('Não foi possível criar a chave');
+      expect(button('Criar chave').disabled).toBe(false);
+    });
   });
 });

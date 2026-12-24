@@ -101,12 +101,14 @@ describe('MapPage', () => {
       'Talhão Soja',
     ]);
     const first = rows()[0].textContent!.replace(/\s+/g, ' ');
-    expect(first).toContain('Santa Clara · Milho');
+    expect(first).toContain('Milho · Santa Clara');
     expect(first).toContain('Atenção');
     expect(first).toContain('Solo seco');
-    expect(first).toContain('28% · limite 60%');
-    expect(rows()[1].textContent).toContain('há 5 min');
+    expect(first).toContain('28%, abaixo do limite, limite 60%');
+    expect(rows()[1].parentElement!.textContent).toContain('há 5 min');
     expect(map().points()).toHaveLength(1);
+    expect(page().querySelector('h1')!.textContent).toBe('1 talhão precisa de atenção');
+    expect(page().querySelectorAll('a.open')).toHaveLength(2);
   });
 
   it('does not show fields as normal when the status call fails', async () => {
@@ -132,12 +134,12 @@ describe('MapPage', () => {
   it('points to the farm page when there are no farms', async () => {
     await answer([], []);
 
-    expect(page().querySelector('a[href="/farm"]')).not.toBeNull();
+    expect(page().querySelector('a[href="/farms"]')).not.toBeNull();
   });
 
   it('does not say there are no farms after a failed refresh, nor while retrying', async () => {
     await answer([], []);
-    page().querySelector<HTMLButtonElement>('.refresh button')!.click();
+    page().querySelector<HTMLButtonElement>('button.refresh')!.click();
     await answer('fail', []);
     expect(text()).not.toContain('ainda não tem fazendas');
 
@@ -158,7 +160,9 @@ describe('MapPage', () => {
     expect(map().selectedId()).toBe('soy');
     expect(map().focus()).toEqual({ fieldId: 'soy' });
     expect(rows()[1].getAttribute('aria-pressed')).toBe('true');
-    expect(page().querySelector('a.open')!.getAttribute('href')).toBe('/fields/soy');
+    expect(page().querySelector('[data-field-id="soy"] a.open')!.getAttribute('href')).toBe(
+      '/fields/soy',
+    );
   });
 
   it('selects the row and scrolls to it when a marker is clicked', async () => {
@@ -179,10 +183,125 @@ describe('MapPage', () => {
     rows()[0].click();
     const before = map();
 
-    page().querySelector<HTMLButtonElement>('.refresh button')!.click();
+    page().querySelector<HTMLButtonElement>('button.refresh')!.click();
     await answer(FARMS);
 
     expect(map()).toBe(before);
     expect(map().selectedId()).toBe('corn');
+  });
+
+  it('keeps a row short: age beside the link, and one sentence when nothing was received', async () => {
+    await answer(FARMS, [statuses()[0]]);
+    const [soy, corn] = ['soy', 'corn'].map((id) =>
+      page().querySelector<HTMLElement>(`[data-field-id="${id}"]`)!,
+    );
+
+    const foot = soy.querySelector('.foot')!;
+    expect(foot.textContent).toContain('há 5 min');
+    expect(foot.querySelector('a.open')).not.toBeNull();
+    expect(corn.textContent).toContain('Nenhuma leitura recebida.');
+    expect(corn.textContent).not.toContain('Sem leitura');
+    expect(corn.querySelector('app-moisture-bar')).toBeNull();
+  });
+
+  it('refreshes by itself every 30 seconds and keeps the old data when it fails', async () => {
+    http.match(() => true); // os pedidos da tela já aberta, que sai agora
+    fixture.destroy();
+    vi.useFakeTimers();
+    fixture = TestBed.createComponent(MapPage);
+    TestBed.tick();
+    http.expectOne(FARMS_URL).flush(FARMS);
+    http.expectOne(STATUS_URL).flush(statuses());
+    TestBed.tick();
+
+    vi.advanceTimersByTime(30_000);
+    TestBed.tick();
+    expect(page().querySelector<HTMLButtonElement>('button.refresh')!.disabled).toBe(false);
+    http.expectOne(FARMS_URL).flush(FARMS);
+    http.expectOne(STATUS_URL).flush(null, { status: 500, statusText: 'Server Error' });
+    TestBed.tick();
+
+    expect(text()).toContain('O estado abaixo é o da última atualização');
+    expect(rows()[0].textContent).toContain('Solo seco');
+    vi.useRealTimers();
+  });
+
+  describe('first run', () => {
+    const BURST_URL = `${environment.api.sensor}/api/simulate/burst`;
+
+    it('offers simulated data for every field and refreshes until it arrives', async () => {
+      await answer(FARMS, []);
+      expect(text()).toContain('Comece com dados de demonstração');
+      expect(page().querySelector('h1')!.textContent).toBe('Nenhum talhão enviou dados ainda');
+
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      page().querySelector<HTMLButtonElement>('.demo button')!.click();
+      const posts = http.match((r) => r.url === BURST_URL);
+      const sent = posts.map((p) => p.request.params);
+      expect(sent.map((p) => [p.get('fieldId'), p.get('scenario')])).toEqual([
+        ['soy', 'drought'],
+        ['corn', 'disease'],
+      ]);
+      for (const params of sent) {
+        // A regra de seca precisa de 24 horas de leituras.
+        const span = (Number(params.get('count')) - 1) * Number(params.get('stepSeconds'));
+        expect(span).toBeGreaterThanOrEqual(24 * 3600);
+        expect(params.get('onlyIfEmpty')).toBe('true');
+      }
+      posts.forEach((p) => p.flush({}));
+
+      vi.advanceTimersByTime(1000);
+      http.expectOne(FARMS_URL).flush(FARMS);
+      http.expectOne(STATUS_URL).flush(statuses());
+      TestBed.tick();
+      expect(text()).not.toContain('Comece com dados');
+
+      vi.advanceTimersByTime(20_000);
+      // Só o último pedido fica de pé; os anteriores foram trocados.
+      http.match(FARMS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(FARMS));
+      http.match(STATUS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(statuses()));
+      vi.useRealTimers();
+    });
+
+    const press = async () => {
+      await answer(FARMS, []);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      page().querySelector<HTMLButtonElement>('.demo button')!.click();
+      return http.match((r) => r.url === BURST_URL);
+    };
+    const refreshAfter = (ms: number, status: object) => {
+      vi.advanceTimersByTime(ms);
+      http.match(FARMS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(FARMS));
+      http.match(STATUS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(status));
+      TestBed.tick();
+    };
+
+    it('keeps the notice only until every simulated field has readings', async () => {
+      (await press()).forEach((p) => p.flush({}));
+
+      refreshAfter(1000, [statuses()[0]]);
+      expect(text()).toContain('Leituras simuladas enviadas');
+      refreshAfter(2000, statuses());
+      expect(text()).not.toContain('Leituras simuladas enviadas');
+      refreshAfter(20_000, statuses());
+      vi.useRealTimers();
+    });
+
+    it('takes a 409 as a field that already has data, not as a failure', async () => {
+      const [soy, corn] = await press();
+      soy.flush({}, { status: 409, statusText: 'Conflict' });
+      corn.flush({});
+
+      refreshAfter(1000, statuses());
+      expect(text()).not.toContain('A simulação falhou');
+      expect(text()).not.toContain('Leituras simuladas enviadas');
+      refreshAfter(20_000, statuses());
+      vi.useRealTimers();
+    });
+
+    it('is not offered when some field already has readings', async () => {
+      await answer(FARMS);
+      expect(text()).not.toContain('Comece com dados');
+    });
   });
 });

@@ -8,6 +8,9 @@ public static class UserIdentity
     public static Guid GetUserId(this ClaimsPrincipal user) =>
         user.FindUserId() ?? throw new InvalidOperationException("The token has no user ID.");
 
+    /// <summary>For an API with a second way in, whose own policy must still ask for a user.</summary>
+    public static bool HasUserId(this ClaimsPrincipal user) => user.FindUserId() is not null;
+
     internal static Guid? FindUserId(this ClaimsPrincipal user)
     {
         var id = user.FindFirstValue("oid")

@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+h1:focus-visible {
+  outline: 3px solid var(--primary);
+}
+
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+
+  input {
+    flex: 1 1 200px;
+    max-width: 360px;
+    font-weight: 400;
+  }
+}
+
+.farm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.farm-header,
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+// Os botões ficam na linha do nome enquanto couberem.
+.farm-header > div:first-child,
+.field-name {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+
+  .button {
+    padding-inline: 10px;
+  }
+}
+
+.fields {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.field-name {
+  display: flex;
+  flex-direction: column;
+
+  a {
+    font-weight: 600;
+  }
+}

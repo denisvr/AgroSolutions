@@ -1,3 +1,4 @@
+using FluentAssertions;
 using RabbitMQ.Client;
 using System.Net;
 using System.Net.Sockets;
@@ -30,6 +31,13 @@ public sealed class Broker : IAsyncDisposable
             channel.QueueDelete(queue);
             channel.QueueDelete(Topology.DeadLetter(queue));
         }
+    }
+
+    /// <summary>Runs rabbitmqctl inside the container.</summary>
+    public async Task Control(params string[] arguments)
+    {
+        var result = await _container.ExecAsync(["rabbitmqctl", .. arguments]);
+        result.ExitCode.Should().Be(0, result.Stderr);
     }
 
     private static int FreePort()

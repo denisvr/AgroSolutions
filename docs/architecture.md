@@ -81,6 +81,7 @@ erDiagram
     FARM ||--o{ FIELD : contains
     FIELD ||..o{ KNOWN_FIELD : "copied by events"
     SENSOR_READING ||..|| OUTBOX_MESSAGE : "saved together"
+    KNOWN_FIELD ||..o| SENSOR_KEY : "one per field"
     FIELD_STATE ||--o{ RULE_STATE : tracks
     ALERT_RULE ||..o{ RULE_STATE : "by RuleKey"
     ALERT_RULE ||..o{ ALERT : "by RuleKey"
@@ -110,6 +111,11 @@ erDiagram
         decimal TemperatureC
         decimal RainMm
         datetime MeasuredAtUtc
+    }
+    SENSOR_KEY {
+        guid FieldId
+        binary KeyHash
+        datetime LastUsedAtUtc
     }
     OUTBOX_MESSAGE {
         guid Id
@@ -152,8 +158,9 @@ Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns 
 
 - **Publishing:** an event is marked as processed only after RabbitMQ confirms it. While the broker is offline, events wait in the outbox.
 - **Consuming:** a message that fails is tried 4 times in about 20 seconds. Then it moves to the dead-letter queue, named after the original with `.dead`, with the error in the `x-error` header. A message that cannot be read goes there directly.
-- **Repeated messages:** delivery is at least once. Alerts ignores a reading it already has, and field events are safe to repeat. A deletion wins in any order; for the crop the last event wins, so it depends on the order of delivery.
+- **Repeated messages:** delivery is at least once. Alerts ignores a reading it already has, and field events are safe to repeat. A simulation clears a field with an event that carries its time (`clearedAtUtc`); Alerts ignores it if it already has a reading received at or after that time. A deletion wins in any order; for the crop the last event wins, so it depends on the order of delivery.
 - **Tracing:** the outbox row keeps the trace of the change, and the message carries it in the `traceparent` header. See [Observability](observability.md#traces-from-a-reading-to-its-alert).
+- **Dead letters:** Prometheus [raises an alert](observability.md#dead-letters) while any dead-letter queue has messages. After the cause is fixed, a command of the API images, `redeliver <queue>`, sends them back. It is a command and not an endpoint because there is no administrator role. A message is removed from the dead-letter queue only after RabbitMQ confirms the copy.
 - **Broker offline:** the services start and keep answering, and reconnect by themselves. Their health checks do not include RabbitMQ.
 
 ## Security
@@ -173,7 +180,17 @@ sequenceDiagram
     A-->>W: Response
 ```
 
-The application never handles passwords. Business endpoints require a valid token, while health and metrics endpoints are public.
+The application never handles passwords. Business endpoints require a valid token, while health and metrics endpoints are public. The one exception is a sensor, which has no user to sign in.
+
+### Sensor keys
+
+The owner of a field can create a key for its sensors, which send it in the `X-Sensor-Key` header of `POST /api/readings`. The key sends readings of that field only and works on no other endpoint. It is shown once, when it is created; the database keeps its SHA-256 hash. It stops working when it is replaced or deleted, or when the field is deleted. A request with the header is judged by the key alone, even if it also has a token. See [decision 17](decisions.md#17-give-the-sensors-of-each-field-a-key).
+
+| Endpoint, for the owner of the field | Answer |
+|---|---|
+| `GET /api/fields/{fieldId}/sensor-key` | `exists`, `createdAtUtc` and `lastUsedAtUtc`, never the key. The last use is written at most once a minute |
+| `POST /api/fields/{fieldId}/sensor-key` | 201 with `key` and `createdAtUtc`; replaces the previous key |
+| `DELETE /api/fields/{fieldId}/sensor-key` | 204, also when there was no key |
 
 ### Development sign-in
 

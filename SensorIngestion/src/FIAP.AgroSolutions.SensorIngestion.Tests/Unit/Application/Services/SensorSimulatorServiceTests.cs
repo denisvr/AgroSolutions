@@ -57,7 +57,7 @@ public class SensorSimulatorServiceTests
         var fieldId = Guid.NewGuid();
 
         // Act
-        await sim.GenerateBurstAsync(fieldId, count: 20, step: TimeSpan.FromSeconds(60), scenario: "drought", ct: CancellationToken.None);
+        await sim.GenerateBurstAsync(fieldId, count: 20, step: TimeSpan.FromSeconds(60), scenario: "drought", onlyIfEmpty: false, ct: CancellationToken.None);
 
         // Assert
         repo.Added.Should().HaveCount(20);
@@ -73,7 +73,7 @@ public class SensorSimulatorServiceTests
         var sim = new SensorSimulatorService(new ReadingService(repo, new NoopOutbox(), new NoopUow()),
             new StubWeather(new OpenMeteoArchiveResponse()));
 
-        await sim.GenerateBurstAsync(Guid.NewGuid(), count: 500, step: TimeSpan.FromSeconds(60), scenario: "normal", ct: CancellationToken.None);
+        await sim.GenerateBurstAsync(Guid.NewGuid(), count: 500, step: TimeSpan.FromSeconds(60), scenario: "normal", onlyIfEmpty: false, ct: CancellationToken.None);
 
         // O maior limite de seca é o do café (60%) e o risco de doença começa em 70%.
         repo.Added.Should().OnlyContain(x => x.SoilMoisturePercent >= 60m && x.SoilMoisturePercent < 70m);

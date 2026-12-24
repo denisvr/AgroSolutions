@@ -378,7 +378,7 @@
         }
       }
     },
-    "/api/rule-engine/metadata": {
+    "/api/rule-engine/crop-limits": {
       "get": {
         "tags": [
           "RuleEngine"
@@ -389,26 +389,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RuleEngineMetadataResponse"
-                  }
+                  "$ref": "#/components/schemas/CropDroughtLimitsResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RuleEngineMetadataResponse"
-                  }
+                  "$ref": "#/components/schemas/CropDroughtLimitsResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/RuleEngineMetadataResponse"
-                  }
+                  "$ref": "#/components/schemas/CropDroughtLimitsResponse"
                 }
               }
             }
@@ -735,6 +726,43 @@
         "type": "integer",
         "format": "int32"
       },
+      "CropDroughtLimitResponse": {
+        "required": [
+          "crop",
+          "limitPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "crop": {
+            "type": "string"
+          },
+          "limitPercent": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CropDroughtLimitsResponse": {
+        "required": [
+          "crops"
+        ],
+        "type": "object",
+        "properties": {
+          "defaultLimitPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "crops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CropDroughtLimitResponse"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "FieldStatusResponse": {
         "required": [
           "activeAlerts",
@@ -885,26 +913,6 @@
         },
         "additionalProperties": false
       },
-      "RuleEngineMetadataResponse": {
-        "required": [
-          "behavior",
-          "description",
-          "ruleKind"
-        ],
-        "type": "object",
-        "properties": {
-          "ruleKind": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "behavior": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
       "RuleEngineRuleResponse": {
         "required": [
           "id",
@@ -914,7 +922,9 @@
           "name",
           "operator",
           "ruleKey",
-          "thresholdValue"
+          "severity",
+          "thresholdValue",
+          "type"
         ],
         "type": "object",
         "properties": {
@@ -953,6 +963,31 @@
           },
           "isEnabled": {
             "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "secondaryMetric": {
+            "type": "string",
+            "nullable": true
+          },
+          "secondaryMinValue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "secondaryMaxValue": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "clearMargin": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -960,6 +995,7 @@
       "RuleStateResponse": {
         "required": [
           "alertActive",
+          "insufficientData",
           "ruleKey",
           "ruleName",
           "updatedAtUtc"
@@ -998,6 +1034,9 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "insufficientData": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

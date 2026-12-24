@@ -104,3 +104,10 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** metrics showed each API, but not what happened to one reading. The outbox publishes from a background worker, so the trace of the request would end at the database.
 - **Decision:** store the `traceparent` with the outbox message, send it as a header, and create the publish and process spans with a small `ActivitySource` in the messaging library, which the RabbitMQ client in use does not provide. Export with OTLP only when an endpoint is configured. Jaeger and Prometheus are an optional Compose profile.
 - **Consequence:** one trace goes from the request to the alert, at the cost of a column in two databases. A simulation puts all its readings in one large trace. Database calls have no spans.
+
+## 17. Give the sensors of each field a key
+
+- **Context:** readings were sent with the token of the farmer, so a device in the field would have held access to everything the farmer can do, and there is no user service to register devices in.
+- **Decision:** one key per field, 32 random bytes, sent in `X-Sensor-Key` and accepted only by `POST /api/readings`. Only its SHA-256 hash is stored: a random 256-bit key cannot be guessed, so it needs no salt or slow hash.
+- **Consequence:** all the sensors of a field share the key, and replacing it means updating all of them. A lost key cannot be read again, only replaced. The key does not expire, and travels in a header, so it needs HTTPS outside a developer machine. There is no rate limit per key.
+

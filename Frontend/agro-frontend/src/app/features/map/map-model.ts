@@ -4,8 +4,8 @@ import {
   FieldState,
   Position,
   STATE_INFO,
-  bySeverity,
   positionOf,
+  reasonOf,
   stateOf,
 } from '../../shared/field-state';
 
@@ -22,7 +22,8 @@ export interface FieldRow {
   crop: string;
   state: FieldState;
   position: Position | null;
-  alertMessage: string | null;
+  /** Por que está neste estado. Nulo quando o estado está indisponível. */
+  reason: string | null;
   otherAlerts: number;
   moisture: number | null;
   droughtLimit: number | null;
@@ -48,7 +49,7 @@ export function buildRows(
   const rows = farms.flatMap((farm) =>
     farm.fields.map((field): FieldRow => {
       const status = byField.get(field.id);
-      const alerts = bySeverity(status?.activeAlerts ?? []);
+      const alerts = status?.activeAlerts ?? [];
 
       return {
         fieldId: field.id,
@@ -58,7 +59,7 @@ export function buildRows(
         crop: field.crop,
         state: statuses ? stateOf(status, now) : 'unavailable',
         position: positionOf(field) ?? positionOf(farm),
-        alertMessage: alerts[0]?.message ?? null,
+        reason: statuses ? reasonOf(status, now) : null,
         otherAlerts: Math.max(0, alerts.length - 1),
         moisture: status?.lastSoilMoisturePercent ?? null,
         droughtLimit: status?.droughtLimitPercent ?? null,
@@ -101,6 +102,33 @@ export function groupByPosition(rows: FieldRow[]): MapPoint[] {
 /** Clicar de novo em uma marca com vários talhões passa para o próximo. */
 export function nextSelection(fieldIds: string[], selectedId: string | null): string {
   return fieldIds[(fieldIds.indexOf(selectedId ?? '') + 1) % fieldIds.length];
+}
+
+/** A conclusão no alto da tela. */
+export function finding(rows: FieldRow[]): string {
+  const count = (...states: FieldState[]) => rows.filter((r) => states.includes(r.state)).length;
+  if (count('unavailable')) return 'Estado dos talhões indisponível';
+
+  const attention = count('critical', 'warning');
+  if (attention) {
+    return attention === 1
+      ? '1 talhão precisa de atenção'
+      : `${attention} talhões precisam de atenção`;
+  }
+  if (hasNoReadings(rows)) return 'Nenhum talhão enviou dados ainda';
+
+  const stale = count('noData');
+  if (stale) {
+    return stale === 1
+      ? '1 talhão está sem leituras recentes'
+      : `${stale} talhões estão sem leituras recentes`;
+  }
+  return rows.length === 1 ? 'Tudo certo no talhão' : `Tudo certo nos ${rows.length} talhões`;
+}
+
+/** Nenhum talhão recebeu leitura até hoje: é o primeiro uso. */
+export function hasNoReadings(rows: FieldRow[]): boolean {
+  return rows.length > 0 && rows.every((r) => r.state !== 'unavailable' && !r.lastReadingAt);
 }
 
 export function summarize(rows: FieldRow[]): string {

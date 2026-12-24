@@ -15,9 +15,9 @@
 
 </div>
 
-![Field page of a soybean field: attention state, one drought alert, and 30 days of soil moisture against the crop limit](docs/images/app-field.png)
+![Overview: three fields need attention; each field has its state, soil moisture against the limit of its crop, and a place on the map](docs/images/app-overview.png)
 
-<div align="center"><sub>Version 2.0 running locally: 30 days of real weather data for Sorriso, Brazil, and the drought alert that the engine raised.</sub></div>
+<div align="center"><sub>Version 2.0 running locally with simulated readings. The engine raised the alerts.</sub></div>
 
 ## The challenge
 
@@ -32,7 +32,7 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 | **Backend** | 3 independent .NET 10 microservices, each with its own database |
 | **Messaging** | RabbitMQ with a transactional outbox |
 | **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
-| **Front end** | Angular 21: a map of the fields that need attention, a page per field with charts, forecast and simulations, alert management and a view into the rule engine |
+| **Front end** | Angular 21: an overview that puts the field that needs attention first, a page per field with charts, forecast and readings, alerts, farms with a map to pick locations, and the rules in plain words |
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
 | **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
 | **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
@@ -63,24 +63,31 @@ Sensor ingestion never waits for rule evaluation. Readings are stored, published
 
 **[Explore the architecture →](docs/architecture.md)**
 
-## Version 2.0: simpler, and easier to trust
+## Version 1.0 and version 2.0
 
-After the course I went back to the project with one goal: less code that does more of what it promises.
+Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) tag is version 1.0 as delivered, and `main` is version 2.0. After the course I went back to the project with one goal: a system that does what it promises, without growing.
+
+| | Version 1.0, February 2026 | Version 2.0 |
+|---|---|---|
+| **To run it** | Azure, a tunnel and a local Kubernetes cluster | One command, without an Azure account |
+| **Services** | 4: Farm, Sensor Ingestion, Alerts, Users | 3: Users only kept a login history that nothing read |
+| **Access** | A signed-in user could reach the fields of others | Each user reaches only their own fields; tests prove it for each API |
+| **Sensors** | Sent readings with the token of a farmer | Have a key of their own, valid for one field |
+| **Messages** | A failure could lose one | Confirmed, retried, kept in a dead-letter queue that raises an alert, and sent back with a command |
+| **Drought rule** | One limit for every crop | A limit per crop, from FAO-56 |
+| **Alerts** | Stayed open until someone resolved them | Also close by themselves, once the value is safely back |
+| **Front end** | A dashboard of numbers and a page per kind of data | Starts with the field that needs attention, says why, and explains each rule in plain words |
+| **Tracing** | Metrics only | One reading can be followed from its arrival to its alert |
+| **Pipelines** | 6 in Azure DevOps | 1 in GitHub Actions |
 
 | Non-blank lines | Version 1 | Version 2.0 |
 |---|---:|---:|
-| C# | 5,013 | 4,571 |
-| Front end | 6,277 | 5,934 |
-| YAML | 2,880 | 223 |
-| Tests, C# and front end | 1,101 | 4,761 |
+| C# | 5,013 | 5,029 |
+| Front end | 6,277 | 5,959 |
+| YAML | 2,880 | 275 |
+| Tests, C# and front end | 1,101 | 6,817 |
 
-<div align="center"><sub>Same filter for both. Not counted: EF Core migrations and, in version 2.0, 1,450 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains part of the drop.</sub></div>
-
-- **It runs with one command**, without an Azure account.
-- **One user cannot reach another's data**, and tests prove it for each API.
-- **A failure does not lose a message:** the broker confirms each publication, consumers retry, and what still fails is kept in a dead-letter queue.
-- **The front end tells an error from missing data**, and its types come from the APIs.
-- **One reading can be followed** from its arrival to the alert it raised.
+<div align="center"><sub>Same filter for both. Not counted: EF Core migrations and, in version 2.0, 1,606 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
 
 ## Version 1: built within real limits
 
@@ -203,12 +210,7 @@ The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as deli
 
 Not verified yet in version 2.0: sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
 
-Looking at it now, these are the gaps I would close first:
-
-- **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
-- **Dead-letter queues** have no alert and no tool to send the messages back.
-- **Tests:** the front-end unit tests only cover application startup, access tokens, the development sign-in, and the map, field and alerts pages. There is a single end-to-end test.
-- **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
+The main gap is reproducibility: there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
 
 ## About me
 

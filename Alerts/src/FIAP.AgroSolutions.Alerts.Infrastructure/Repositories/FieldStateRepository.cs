@@ -57,9 +57,15 @@ public class FieldStateRepository : IFieldStateRepository
         }
     }
 
-    public async Task ClearFieldAsync(Guid fieldId, CancellationToken ct)
+    public async Task ClearFieldAsync(Guid fieldId, DateTime? clearedAtUtc, CancellationToken ct)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
+
+        if (clearedAtUtc is { } clearedAt
+            && await _db.SensorReadings.AnyAsync(x => x.FieldId == fieldId && x.ReceivedAtUtc >= clearedAt, ct))
+        {
+            return;
+        }
 
         await _db.Alerts.Where(x => x.FieldId == fieldId).ExecuteDeleteAsync(ct);
         await _db.RuleStates.Where(x => x.FieldId == fieldId).ExecuteDeleteAsync(ct);

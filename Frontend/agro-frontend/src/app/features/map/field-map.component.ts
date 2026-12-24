@@ -16,14 +16,8 @@ import {
 } from '@angular/core';
 import * as L from 'leaflet';
 import { STATE_INFO } from '../../shared/field-state';
+import { BRAZIL, FIELD_ZOOM, addTiles, loadLeafletCss } from '../../shared/leaflet';
 import { MapPoint, nextSelection } from './map-model';
-
-const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-const BRAZIL: L.LatLngTuple = [-14.2, -51.9];
-/** Perto o bastante para separar talhões vizinhos da mesma fazenda. */
-const FIELD_ZOOM = 13;
 
 /** Único ponto do app que conhece o Leaflet. */
 @Component({
@@ -53,7 +47,7 @@ export class FieldMapComponent {
     afterNextRender(() => {
       const element = this.host().nativeElement;
       const map = L.map(element).setView(BRAZIL, 4);
-      L.tileLayer(TILES, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map);
+      addTiles(map);
 
       // O menu lateral muda a largura do mapa sem redimensionar a janela.
       const observer =
@@ -154,15 +148,4 @@ function iconFor(point: MapPoint): L.DivIcon {
     html: `<i class="${STATE_INFO[point.state].icon}" aria-hidden="true"></i>${count}`,
     iconSize: [32, 32],
   });
-}
-
-/** O CSS do Leaflet só é baixado por quem abre o mapa (ver "assets" no angular.json). */
-function loadLeafletCss(document: Document) {
-  if (document.getElementById('leaflet-css')) return;
-
-  const link = document.createElement('link');
-  link.id = 'leaflet-css';
-  link.rel = 'stylesheet';
-  link.href = 'vendor/leaflet/leaflet.css';
-  document.head.appendChild(link);
 }

@@ -2,7 +2,9 @@ import { FieldStatusResponse } from '../alerts/api/alerts.models';
 import { FarmWithFieldsResponse, FieldResponse } from '../farm/api/farm.models';
 import {
   buildRows,
+  finding,
   groupByPosition,
+  hasNoReadings,
   nextSelection,
   summarize,
 } from './map-model';
@@ -78,7 +80,7 @@ describe('map model', () => {
       NOW,
     );
 
-    expect(row.alertMessage).toBe('flood');
+    expect(row.reason).toBe('flood');
     expect(row.otherAlerts).toBe(1);
   });
 
@@ -87,6 +89,27 @@ describe('map model', () => {
 
     expect(rows.map((r) => r.state)).toEqual(['unavailable', 'unavailable']);
     expect(summarize(rows)).toBe('Estado indisponível para 2 talhões');
+    expect(rows.map((r) => r.reason)).toEqual([null, null]);
+    expect(finding(rows)).toBe('Estado dos talhões indisponível');
+    expect(hasNoReadings(rows)).toBe(false);
+  });
+
+  it('says what was found', () => {
+    const of = (statuses: FieldStatusResponse[], ids = ['a', 'b']) =>
+      finding(buildRows([farm(ids.map((id) => field(id)))], statuses, NOW));
+
+    expect(of([status('a'), status('b')])).toBe('Tudo certo nos 2 talhões');
+    expect(of([status('a')], ['a'])).toBe('Tudo certo no talhão');
+    expect(of([status('a', { status: 'Warning' }), status('b', { status: 'Critical' })])).toBe(
+      '2 talhões precisam de atenção',
+    );
+    expect(of([status('a', { lastSoilMoisturePercent: 10 }), status('b')])).toBe(
+      '1 talhão precisa de atenção',
+    );
+    expect(of([status('a')])).toBe('1 talhão está sem leituras recentes');
+    expect(of([])).toBe('Nenhum talhão enviou dados ainda');
+    expect(hasNoReadings(buildRows([farm([field('a')])], [], NOW))).toBe(true);
+    expect(hasNoReadings(buildRows([farm([field('a')])], [status('a')], NOW))).toBe(false);
   });
 
   it('uses the position of the field, then of the farm, then none', () => {
