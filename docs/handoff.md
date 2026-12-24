@@ -14,14 +14,14 @@ Version 2.0 is a portfolio project: **simpler, more correct and easy to run**. A
 
 ## Now
 
-- `main` has steps 1 to 11a (the map page). **Step 11b, the field page, is in review**, on branch `feat/field-page`. It replaces the dashboard and generates the API types.
+- `main` has steps 1 to 11a (the map page). **Step 11b, the field page, is in [PR 15](https://github.com/denisvr/AgroSolutions/pull/15)**, branch `feat/field-page`, reviewed and waiting for Denis to approve the merge. It replaces the dashboard and generates the API types.
 - Last local run: 189 back-end tests (Alerts 85, Farm 47, Sensor Ingestion 46, Shared 11) and 68 front-end tests pass.
 - **GitHub Actions does not start any job** because of account billing. Only Denis can fix it. Until then, run every test locally.
 - Never tested: sign-in with a real Entra ID tenant, Apple Silicon, CI on GitHub, and the pages in a browser set to a Brazilian time zone.
 
 ## Next
 
-1. Finish the review of the field page; Denis decides the merge.
+1. Merge PR 15, after Denis approves.
 2. **Alerts page**, replacing the current one. Then remove PrimeFlex once no page uses it, and add one end-to-end test.
 3. **Finish:** trace one reading from arrival to alert across the services, update the README, and publish code and YAML numbers against `hackathon-final`.
 
