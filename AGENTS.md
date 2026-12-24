@@ -4,7 +4,7 @@ Factual map of the repository, for code assistants and automated reviewers.
 
 ## What this is
 
-An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front end, RabbitMQ and SQL Server. It was a postgraduate final project, delivered in February 2026. The `hackathon-final` tag is the unmodified delivery; later commits add documentation and the work on version 2.0.
+An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front end, RabbitMQ and SQL Server. It was a postgraduate final project, delivered in February 2026. The `hackathon-final` tag is the delivery, with a database password removed; personal data was also removed from the history; later commits add documentation and the work on version 2.0.
 
 ## Layout
 

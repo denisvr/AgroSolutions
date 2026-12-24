@@ -103,7 +103,7 @@ A real run from 23 February 2026, traceable end to end:
 | Step | Evidence |
 |---|---|
 | Pull request | Merged PR 82 into `develop` |
-| Commit | [`322a893`](https://github.com/denisvr/AgroSolutions/commit/322a893), still in this repository |
+| Commit | [`44b713e`](https://github.com/denisvr/AgroSolutions/commit/44b713e) in this repository, `322a893` in the original history |
 | Pipeline run | `farm-ci-20260223.5`, build ID 121, 3m 32s |
 | Tests | 9 of 9 passed |
 | Image | `denisvr/agro-farm:build-121`, also tagged `dev` |

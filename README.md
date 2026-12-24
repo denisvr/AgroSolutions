@@ -137,7 +137,7 @@ flowchart LR
 
 ![A pipeline run with CI and Deploy DEV completed, and STAGING and PROD skipped](docs/images/pipeline-stages.png)
 
-This run can be followed end to end: PR 82 → commit [`322a893`](https://github.com/denisvr/AgroSolutions/commit/322a893) → 9 tests passed → image `build-121` → development.
+This run can be followed end to end: PR 82 → commit [`44b713e`](https://github.com/denisvr/AgroSolutions/commit/44b713e) → 9 tests passed → image `build-121` → development.
 
 **[Follow the full delivery process →](docs/ci-cd.md)**
 
@@ -206,7 +206,7 @@ One end-to-end test drives the running system in a browser, from a simulated dro
 
 ## Status and what comes next
 
-The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The UI and code comments are in Portuguese.
+The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**, except for a database password that was removed. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The UI and code comments are in Portuguese.
 
 Not verified yet in version 2.0: sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
 
@@ -216,6 +216,6 @@ The main gap is reproducibility: there is no infrastructure as code, and the Gra
 
 I'm **Denis Silva**, a .NET developer with 12 years of experience.
 
-This was submitted by a team of four. I designed the architecture and wrote nearly all of the code in this repository: 84 of the 85 non-merge commits are mine. The history came unchanged from Azure DevOps, so you can follow how it was built.
+This was submitted by a team of four. I designed the architecture and wrote nearly all of the code in this repository: 84 of the 85 non-merge commits are mine. The history came from Azure DevOps, so you can follow how it was built. Only that password and personal data were removed from it, which changed the commit IDs.
 
 [LinkedIn](https://www.linkedin.com/in/denisvr01) · [GitHub](https://github.com/denisvr) · [Docker Hub](https://hub.docker.com/u/denisvr)
