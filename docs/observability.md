@@ -15,7 +15,7 @@ docker compose --env-file observability.env up --build
 | Traces, in Jaeger | `http://localhost:16686` |
 | Metrics, in Prometheus | `http://localhost:9090` |
 
-To remove everything, including these two, use `docker compose --env-file observability.env down --volumes`. Without the file, `docker compose up` starts neither and the APIs export nothing. Jaeger keeps the traces in memory, so they are lost when it stops.
+To stop everything, including these two, use `docker compose --env-file observability.env down`; add `--volumes` to also delete the databases. Without the file, `docker compose up` starts neither and the APIs export nothing. Jaeger keeps the traces in memory, so they are lost when it stops.
 
 ## Traces: from a reading to its alert
 
