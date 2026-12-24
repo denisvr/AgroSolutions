@@ -61,7 +61,7 @@ The simulation replaces the readings and alerts of the field. It sends 49 dry re
 
 These lines are for a Bash shell. A new field, including the sample ones on the first start, takes a moment to be known by Sensor Ingestion and Alerts; until then they answer 404.
 
-Each API also serves Swagger at `/swagger`, but its **Authorize** button signs in with Entra ID, so it cannot be used with these two users.
+Each API also serves Swagger at `/swagger`. To call it as one of these users, choose **Authorize** and, under **Development**, type the whole header value, such as `Development 11111111-1111-4111-8111-111111111111`. The other entry signs in with Entra ID.
 
 ## Stopping and resetting
 

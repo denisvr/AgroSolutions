@@ -158,12 +158,12 @@ public class SensorSimulatorService
         var archive = await _weather.GetArchiveAsync(latitude, longitude, start, end, ct);
 
         var times = archive.Hourly?.Time ?? Array.Empty<string>();
-        var temps = archive.Hourly?.Temperature_2m ?? Array.Empty<decimal>();
-        var precs = archive.Hourly?.Precipitation ?? Array.Empty<decimal>();
+        var temps = archive.Hourly?.Temperature_2m ?? Array.Empty<decimal?>();
+        var precs = archive.Hourly?.Precipitation ?? Array.Empty<decimal?>();
 
         if (times.Length == 0 || temps.Length != times.Length || precs.Length != times.Length)
         {
-            return;
+            throw new WeatherProviderException("The hourly values are empty or of different sizes.");
         }
 
         var stepMinutes = (int)step.TotalMinutes;
@@ -174,9 +174,7 @@ public class SensorSimulatorService
 
         var startUtc = DateTime.SpecifyKind(start.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
 
-        // Só apaga depois de ter os dados: se o Open-Meteo falhar, nada se perde.
-        await _readings.ClearFieldAsync(fieldId, ct);
-
+        var replacements = new List<CreateReadingRequest>();
         var now = DateTime.UtcNow;
         decimal soil = 65m;
         // Chuva das horas puladas pelo intervalo, entregue à próxima leitura.
@@ -190,7 +188,7 @@ public class SensorSimulatorService
                     DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
                     out var measuredAt))
             {
-                continue;
+                throw new WeatherProviderException("The weather history has an unreadable time.");
             }
 
             measuredAt = DateTime.SpecifyKind(measuredAt, DateTimeKind.Utc);
@@ -204,14 +202,19 @@ public class SensorSimulatorService
                 continue;
             }
 
-            if (diffMinutes % stepMinutes != 0)
+            // Uma hora sem valor não vira leitura.
+            if (precs[i] is not { } hourRain)
             {
-                skippedRain += precs[i];
                 continue;
             }
 
-            var temp = temps[i];
-            var rain = skippedRain + precs[i];
+            if (diffMinutes % stepMinutes != 0 || temps[i] is not { } temp)
+            {
+                skippedRain += hourRain;
+                continue;
+            }
+
+            var rain = skippedRain + hourRain;
             skippedRain = 0m;
 
             var evap = Math.Max(0.2m, (temp - 18m) * 0.15m);
@@ -221,14 +224,25 @@ public class SensorSimulatorService
             var readingTemp = Clamp(temp + Noise(-0.4m, 0.4m), -5m, 45m);
             var readingRain = Clamp(rain + Noise(-0.1m, 0.1m), 0m, 200m);
 
-            var req = new CreateReadingRequest(
+            replacements.Add(new CreateReadingRequest(
                 fieldId,
                 readingSoil,
                 readingTemp,
                 readingRain,
-                measuredAt);
+                measuredAt));
+        }
 
-            await _readings.CreateAsync(req, ct);
+        if (replacements.Count == 0)
+        {
+            throw new WeatherProviderException("The weather history has no hour that can be used.");
+        }
+
+        // Só apaga depois de ter as novas leituras: se o Open-Meteo falhar, nada se perde.
+        await _readings.ClearFieldAsync(fieldId, ct);
+
+        foreach (var reading in replacements)
+        {
+            await _readings.CreateAsync(reading, ct);
         }
     }
 

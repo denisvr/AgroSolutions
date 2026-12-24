@@ -17,8 +17,6 @@ export type SignInOption = {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly returnUrlKey = 'agro.returnUrl';
-
   readonly providerName: string = 'Azure AD (MSAL)';
   readonly signInHint: string = 'Entre com sua conta Microsoft para continuar.';
   readonly signInOptions: SignInOption[] = [
@@ -45,11 +43,6 @@ export class AuthService {
 
     const first = this.msal.instance.getAllAccounts()[0];
     return first ?? null;
-  }
-
-  getClaims(): Record<string, any> {
-    const acc: any = this.getAccount();
-    return (acc?.idTokenClaims ?? {}) as Record<string, any>;
   }
 
   getUser(): AuthUser | null {
@@ -79,18 +72,10 @@ export class AuthService {
   }
 
   login(returnUrl: string = '/'): void {
-    sessionStorage.setItem(this.returnUrlKey, returnUrl);
-
     this.msal.loginRedirect({
       scopes: ['openid', 'profile', 'email', ...environment.scopes.farm],
       redirectStartPage: window.location.origin + returnUrl,
     });
-  }
-
-  consumeReturnUrl(): string | null {
-    const v = sessionStorage.getItem(this.returnUrlKey);
-    if (v) sessionStorage.removeItem(this.returnUrlKey);
-    return v;
   }
 
   logout(): void {

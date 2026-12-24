@@ -6,10 +6,11 @@ const SCOPE = [
 export const environment = {
   production: true,
 
+  // Placeholders: nothing is deployed. Put the addresses of the real APIs here before a deployment.
   api: {
-    farm: 'https://agro-farm-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io',
-    alerts: 'https://agro-alerts-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io',
-    sensor: 'https://agro-sensor-ingestion-dev.gentletree-a7b11eb7.spaincentral.azurecontainerapps.io'
+    farm: 'https://farm.example.com',
+    alerts: 'https://alerts.example.com',
+    sensor: 'https://sensor.example.com'
   },
 
   scopes: {

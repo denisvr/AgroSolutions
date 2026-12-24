@@ -1,6 +1,7 @@
 using FIAP.AgroSolutions.Messaging.Fields;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using RabbitMQ.Client.Exceptions;
 using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Messaging.Tests;
@@ -45,6 +46,38 @@ public sealed class DeliveryTests(DeliveryTests.RunningBroker broker)
         var dead = DeadLetters().Should().ContainSingle().Subject;
         dead.Body.Should().Contain("broken");
         dead.Error.Should().Be("InvalidOperationException: broken failed");
+    }
+
+    [Fact]
+    public async Task A_dead_letter_that_no_queue_receives_is_delivered_again()
+    {
+        _handler.Failures["broken"] = int.MaxValue;
+        await Start(PublisherAndConsumer);
+        await Save(new Message("before"));
+        await Eventually(() => _handler.Processed.Contains("before"));
+        using (var connection = Broker.Connect())
+        using (var channel = connection.CreateModel())
+        {
+            channel.QueueDelete(Topology.DeadLetter(Topology.SensorReadings), ifUnused: false, ifEmpty: false);
+        }
+
+        await Save(new Message("broken"));
+
+        var dead = new List<string>();
+        await Eventually(() =>
+        {
+            try
+            {
+                dead.AddRange(DeadLetters().Select(x => x.Body));
+            }
+            catch (OperationInterruptedException)
+            {
+                // Not declared again yet.
+            }
+
+            return dead.Count > 0;
+        });
+        dead.Should().ContainSingle().Which.Should().Contain("broken");
     }
 
     [Fact]

@@ -55,6 +55,15 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
     }
 
     [Theory]
+    [InlineData("toUtc=2026-01-02", "fromUtc")]
+    [InlineData("fromUtc=2026-01-02", "toUtc")]
+    [InlineData("fromUtc=2026-02-01&toUtc=2026-01-01", "toUtc")]
+    public async Task Rejects_an_invalid_chart_period_and_names_the_parameter(string query, string parameter)
+    {
+        await ShouldBeInvalid($"/api/fields/{FieldId}/sensor/series?{query}", $"\"{parameter}\"");
+    }
+
+    [Theory]
     [InlineData("/api/alerts")]
     [InlineData("/api/readings")]
     [InlineData("/api/rule-engine/state")]

@@ -29,12 +29,7 @@ Numbers so far, for the last step: YAML went from 3,218 to 244 lines (`wc -l` of
 
 ## Small findings, not fixed
 
-- Dead code: the root file `file`, the three `.http` files, and `loginRequest`, `getClaims`, `consumeReturnUrl` and `getReadingsByFieldFromAlertsAsArray` in the front end.
-- An Open-Meteo failure becomes a 500 in Farm (`WeatherQueryService`).
-- Chart buckets longer than 60 minutes are grouped as 60 (`SensorsQueryService.TruncateToBucket`, in Alerts). The field page avoids it by asking for 15, which also fits time zones with a half-hour offset.
-- `DatabaseInitializer` in Sensor Ingestion logs through Serilog, which is not configured.
-- Swagger does not accept the development sign-in.
-- `prometheus.yml`, `environment.prod.ts` and the CORS settings still name Azure hosts that no longer exist.
+- `prometheus.yml` still names Azure hosts that no longer exist.
 
 ## How we work
 

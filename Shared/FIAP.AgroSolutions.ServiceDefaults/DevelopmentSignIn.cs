@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.OpenApi.Models;
+using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 #endif
@@ -27,6 +29,7 @@ internal static class DevelopmentSignIn
             builder.Services
                 .AddAuthentication(DevelopmentSignInHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, DevelopmentSignInHandler>(DevelopmentSignInHandler.SchemeName, null);
+            builder.Services.Configure<SwaggerGenOptions>(AddToSwagger);
             return;
         }
 #endif
@@ -35,6 +38,33 @@ internal static class DevelopmentSignIn
             $"{Setting} is enabled, but it only works in a Debug build running in the Development environment. " +
             $"Remove the {Setting} setting to use Entra ID.");
     }
+
+#if DEBUG
+    // Adds an entry to the Authorize button, so that Swagger can call the API as a development user.
+    private static void AddToSwagger(SwaggerGenOptions options)
+    {
+        const string name = DevelopmentSignInHandler.SchemeName;
+
+        options.AddSecurityDefinition(name, new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.ApiKey,
+            In = ParameterLocation.Header,
+            Name = "Authorization",
+            // Swagger shows it as Markdown, which drops anything between < and >.
+            Description = "The whole value, such as `Development 11111111-1111-4111-8111-111111111111`"
+        });
+        options.AddSecurityRequirement(new OpenApiSecurityRequirement
+        {
+            {
+                new OpenApiSecurityScheme
+                {
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = name }
+                },
+                []
+            }
+        });
+    }
+#endif
 }
 
 #if DEBUG

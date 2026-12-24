@@ -43,14 +43,23 @@ public class SensorsController : ControllerBase
         [FromQuery] int bucketMinutes = 15,
         CancellationToken ct = default)
     {
-        if (fromUtc == default || toUtc == default)
+        if (fromUtc == default)
         {
-            return BadRequest("fromUtc and toUtc are required");
+            ModelState.AddModelError(nameof(fromUtc), "fromUtc is required.");
         }
 
-        if (toUtc <= fromUtc)
+        if (toUtc == default)
         {
-            return BadRequest("toUtc must be > fromUtc");
+            ModelState.AddModelError(nameof(toUtc), "toUtc is required.");
+        }
+        else if (toUtc <= fromUtc)
+        {
+            ModelState.AddModelError(nameof(toUtc), "toUtc must be after fromUtc.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem();
         }
 
         return Ok(await _svc.GetSeriesAsync(fieldId, EnsureUtc(fromUtc), EnsureUtc(toUtc), bucketMinutes, ct));

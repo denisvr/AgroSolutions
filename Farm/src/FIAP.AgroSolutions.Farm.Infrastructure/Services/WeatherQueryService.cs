@@ -1,10 +1,12 @@
-﻿using FIAP.AgroSolutions.Farm.Application.Abstractions;
+﻿using FIAP.AgroSolutions.Farm.Application;
+using FIAP.AgroSolutions.Farm.Application.Abstractions;
 using FIAP.AgroSolutions.Farm.Application.DTOs;
 using FIAP.AgroSolutions.Farm.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using System.Globalization;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Farm.Infrastructure.Services;
 
@@ -68,16 +70,11 @@ public sealed class WeatherQueryService : IWeatherQueryService
         var label = $"{farm.Name} • {field.Name}";
         var forecast = await ForecastAsync(label, latD, lonD, ct);
 
-        if (forecast is null)
-        {
-            return null;
-        }
-
         _cache.Set(cacheKey, forecast, CacheTtl);
         return forecast;
     }
 
-    private async Task<WeatherForecastResponse?> ForecastAsync(string location, double lat, double lon, CancellationToken ct)
+    private async Task<WeatherForecastResponse> ForecastAsync(string location, double lat, double lon, CancellationToken ct)
     {
         var client = _http.CreateClient("openmeteo");
 
@@ -92,10 +89,19 @@ public sealed class WeatherQueryService : IWeatherQueryService
         using var resp = await client.GetAsync(url, ct);
         resp.EnsureSuccessStatusCode();
 
-        var res = await resp.Content.ReadFromJsonAsync<ForecastResponse>(cancellationToken: ct);
-        if (res?.current is null || res.daily is null)
+        ForecastResponse? res;
+        try
         {
-            return null;
+            res = await resp.Content.ReadFromJsonAsync<ForecastResponse>(cancellationToken: ct);
+        }
+        catch (JsonException ex)
+        {
+            throw new WeatherProviderException("The forecast is not valid JSON.", ex);
+        }
+
+        if (res?.current is null || res.daily is not { time: { } days } || !HasOneValuePerDay(res.daily, days.Length))
+        {
+            throw new WeatherProviderException("The forecast is incomplete.");
         }
 
         var current = new WeatherCurrent(
@@ -107,12 +113,10 @@ public sealed class WeatherQueryService : IWeatherQueryService
         );
 
         var daily = new List<WeatherDaily>();
-        var n = res.daily.time?.Length ?? 0;
-
-        for (var i = 0; i < n; i++)
+        for (var i = 0; i < days.Length; i++)
         {
             daily.Add(new WeatherDaily(
-                DateUtc: res.daily.time![i],
+                DateUtc: days[i],
                 TempMaxC: res.daily.temperature_2m_max![i],
                 TempMinC: res.daily.temperature_2m_min![i],
                 PrecipSumMm: res.daily.precipitation_sum![i],
@@ -128,6 +132,10 @@ public sealed class WeatherQueryService : IWeatherQueryService
             Daily: daily
         );
     }
+
+    private static bool HasOneValuePerDay(ForecastDaily daily, int days) =>
+        daily.temperature_2m_max?.Length == days && daily.temperature_2m_min?.Length == days
+        && daily.precipitation_sum?.Length == days && daily.weather_code?.Length == days;
 
     private sealed class ForecastResponse
     {
