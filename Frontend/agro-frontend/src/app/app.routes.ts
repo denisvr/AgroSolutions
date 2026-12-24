@@ -16,12 +16,17 @@ export const routes: Routes = [
         canActivate: [authGuard],
         children: [
             {
+                path: 'map',
+                loadComponent: () =>
+                    import('./features/map/map.page').then(m => m.MapPage),
+            },
+            {
                 path: 'dashboard',
                 loadComponent: () =>
                     import('./features/dashboard/pages/overview/overview.page')
                         .then(m => m.OverviewPage),
             },
-            { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+            { path: '', pathMatch: 'full', redirectTo: 'map' },
             {
                 path: 'farm',
                 loadComponent: () =>

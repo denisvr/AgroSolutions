@@ -32,7 +32,7 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 | **Backend** | 3 independent .NET 10 microservices, each with its own database |
 | **Messaging** | RabbitMQ with a transactional outbox |
 | **Alerting** | Hybrid rule engine: 4 evaluation strategies in code, 8 rules configured in the database |
-| **Front end** | Angular 21 dashboard with charts, alert management and a view into the rule engine |
+| **Front end** | Angular 21: a map of the fields that need attention, dashboard with charts, alert management and a view into the rule engine |
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
 | **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
 | **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
@@ -180,7 +180,7 @@ Looking at it now, these are the gaps I would close first:
 
 - **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
 - **Dead-letter queues** have no alert and no tool to send the messages back.
-- **Tests:** the front end only covers application startup, access tokens and the development sign-in.
+- **Tests:** the front end only covers application startup, access tokens, the development sign-in and the map.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
 
 ## About me

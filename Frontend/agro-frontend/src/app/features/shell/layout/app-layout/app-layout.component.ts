@@ -23,11 +23,12 @@ export class AppLayoutComponent {
   isMobile = window.innerWidth <= 1100;
 
   menu: MenuItem[] = [
-    { label: 'Dashboard', icon: 'pi pi-home', routerLink: '/dashboard', command: () => this.closeOnMobile() },
-    { label: 'Farms', icon: 'pi pi-th-large', routerLink: '/farm', command: () => this.closeOnMobile() },
-    { label: 'Alerts', icon: 'pi pi-bell', routerLink: '/alerts', command: () => this.closeOnMobile() },
+    { label: 'Mapa', icon: 'pi pi-map', routerLink: '/map', command: () => this.closeOnMobile() },
+    { label: 'Painel', icon: 'pi pi-home', routerLink: '/dashboard', command: () => this.closeOnMobile() },
+    { label: 'Fazendas', icon: 'pi pi-th-large', routerLink: '/farm', command: () => this.closeOnMobile() },
+    { label: 'Alertas', icon: 'pi pi-bell', routerLink: '/alerts', command: () => this.closeOnMobile() },
     { label: 'Sensor', icon: 'pi pi-wave-pulse', routerLink: '/sensor', command: () => this.closeOnMobile() },
-    { label: 'Rule Engine', icon: 'pi pi-cog', routerLink: '/rule-engine', command: () => this.closeOnMobile() },
+    { label: 'Motor de regras', icon: 'pi pi-cog', routerLink: '/rule-engine', command: () => this.closeOnMobile() },
   ];
 
   userMenuItems: MenuItem[] = [

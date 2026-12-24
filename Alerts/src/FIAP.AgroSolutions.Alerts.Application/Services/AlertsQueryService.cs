@@ -38,7 +38,37 @@ public class AlertsQueryService
     {
         var state = await _states.GetAsync(fieldId, ct);
         var activeAlerts = await _alerts.GetActiveByFieldAsync(fieldId, ct);
+        var droughtRule = await GetDroughtRuleAsync(ct);
+        var crop = droughtRule is null ? null : await _states.GetCropAsync(fieldId, ct);
 
+        return ToStatus(fieldId, state, activeAlerts, droughtRule, crop);
+    }
+
+    /// <summary>Número fixo de consultas, seja qual for a quantidade de talhões.</summary>
+    public async Task<List<FieldStatusResponse>> GetFieldStatusesAsync(Guid ownerUserId, CancellationToken ct)
+    {
+        var crops = await _states.GetCropsByOwnerAsync(ownerUserId, ct);
+        var fieldIds = crops.Keys.ToList();
+
+        var states = (await _states.GetManyAsync(fieldIds, ct)).ToDictionary(s => s.FieldId);
+        var activeAlerts = (await _alerts.GetActiveByFieldsAsync(fieldIds, ct)).ToLookup(a => a.FieldId);
+        var droughtRule = await GetDroughtRuleAsync(ct);
+
+        return fieldIds
+            .Select(id => ToStatus(id, states.GetValueOrDefault(id), activeAlerts[id].ToList(), droughtRule, crops[id]))
+            .ToList();
+    }
+
+    private async Task<Domain.Entities.AlertRule?> GetDroughtRuleAsync(CancellationToken ct) =>
+        (await _rules.GetEnabledAsync(ct)).FirstOrDefault(r => r.Type == Domain.Enums.AlertType.Drought);
+
+    private static FieldStatusResponse ToStatus(
+        Guid fieldId,
+        Domain.Entities.FieldState? state,
+        List<Domain.Entities.Alert> activeAlerts,
+        Domain.Entities.AlertRule? droughtRule,
+        string? crop)
+    {
         var activeItems = activeAlerts
             .OrderByDescending(a => a.TriggeredAtUtc)
             .Select(a => new ActiveAlertItem(
@@ -54,10 +84,7 @@ public class AlertsQueryService
             ? "Normal"
             : ComputeOverallStatus(activeAlerts);
 
-        var droughtRule = (await _rules.GetEnabledAsync(ct)).FirstOrDefault(r => r.Type == Domain.Enums.AlertType.Drought);
-        decimal? droughtLimit = droughtRule is null
-            ? null
-            : CropDroughtLimits.LimitFor(droughtRule, await _states.GetCropAsync(fieldId, ct));
+        decimal? droughtLimit = droughtRule is null ? null : CropDroughtLimits.LimitFor(droughtRule, crop);
 
         return new FieldStatusResponse(
             fieldId,

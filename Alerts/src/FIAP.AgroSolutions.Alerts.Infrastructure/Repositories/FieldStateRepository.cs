@@ -21,6 +21,14 @@ public class FieldStateRepository : IFieldStateRepository
     public Task<string?> GetCropAsync(Guid fieldId, CancellationToken ct) =>
         _db.KnownFields.Where(x => x.FieldId == fieldId).Select(x => x.Crop).FirstOrDefaultAsync(ct);
 
+    public Task<List<FieldState>> GetManyAsync(IReadOnlyCollection<Guid> fieldIds, CancellationToken ct) =>
+        _db.FieldStates.AsNoTracking().Where(x => fieldIds.Contains(x.FieldId)).ToListAsync(ct);
+
+    public Task<Dictionary<Guid, string?>> GetCropsByOwnerAsync(Guid ownerUserId, CancellationToken ct) =>
+        _db.KnownFields
+            .Where(x => x.OwnerUserId == ownerUserId && !x.Deleted)
+            .ToDictionaryAsync(x => x.FieldId, x => x.Crop, ct);
+
     public async Task UpsertAsync(FieldState state, CancellationToken ct)
     {
         var existing = await _db.FieldStates

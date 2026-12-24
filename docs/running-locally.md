@@ -12,7 +12,7 @@ Then open `http://localhost:4200` and choose a user.
 
 - Docker with Docker Compose. Tested with Docker Desktop on Windows (x86-64). Not tested on Apple Silicon.
 - Ports 4200, 5266, 5268, 5036 and 15672 free.
-- Internet access, to download images and packages on the first build, and for the weather data from Open-Meteo.
+- Internet access, to download images and packages on the first build, for the weather data from Open-Meteo and for the map tiles from openstreetmap.org.
 
 ## The two users
 
@@ -69,7 +69,7 @@ Each API also serves Swagger at `/swagger`, but its **Authorize** button signs i
 docker compose down --volumes
 ```
 
-This removes the containers and the data. The next start creates the databases and the sample data again. A database created by an earlier version keeps its old alert rules, without the margins and the current messages, until it is reset this way. To keep the data, stop with `docker compose stop` instead.
+This removes the containers and the data. The next start creates the databases and the sample data again. Until it is reset this way, a database created by an earlier version keeps its old alert rules, without the margins and the current messages, and its sample fields have no coordinates of their own, so on the map they share the point of their farm. To keep the data, stop with `docker compose stop` instead.
 
 After changing code, run `docker compose up --build` again.
 
@@ -83,7 +83,7 @@ After changing code, run `docker compose up --build` again.
 | Sensor Ingestion | `GET/POST /api/readings` | Read and send readings |
 | Sensor Ingestion | `POST /api/simulate/burst`, `POST /api/simulate/weather-history` | Simulate sensors |
 | Alerts | `GET /api/alerts`, `POST /api/alerts/{alertId}/resolve` | List and resolve alerts |
-| Alerts | `GET /api/fields/{fieldId}/status` | Status of a field |
+| Alerts | `GET /api/fields/status`, `GET /api/fields/{fieldId}/status` | Status of all your fields, or of one |
 | Alerts | `GET /api/rule-engine/rules`, `GET /api/rule-engine/state` | Inspect the rule engine |
 
 ## Alternative: your own Entra ID

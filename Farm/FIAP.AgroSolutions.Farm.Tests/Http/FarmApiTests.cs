@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Farm.Tests.Http;
 
@@ -33,6 +34,17 @@ public class FarmApiTests(ApiFactory<Program, FarmDbContext> api) : IClassFixtur
         var response = await api.CreateClient().GetAsync("/api/farms");
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Times_are_written_as_utc()
+    {
+        var field = await CreateField();
+
+        // Read back from the database, which drops the kind of the date.
+        var read = await _owner.GetFromJsonAsync<JsonElement>($"/api/fields/{field.Id}");
+
+        read.GetProperty("createdAtUtc").GetString().Should().EndWith("Z");
     }
 
     [Fact]

@@ -86,3 +86,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** every crop used the same 30% drought limit, with no source and no definition of the percentage. A value near a limit opened and closed alerts repeatedly, and messages did not say what had been measured.
 - **Decision:** soil moisture means percentage of available water. Drought limits for eight crops come from FAO-56, Table 22, and live in code; other crops keep the threshold of the rule. Farm includes the crop in the field event and announces it when it changes. Duration rules close only past a margin, and messages give the value and the limit.
 - **Consequence:** the other services depend on the order of the field events for the crop. Changing a crop limit needs a deployment. The limits ignore evapotranspiration, soil type and growth stage, and the margins are a project choice. See [Alert engine](alert-engine.md).
+
+## 14. Draw the map with Leaflet and OpenStreetMap, with points for fields
+
+- **Context:** the home page has to show where the fields that need attention are. A field has only a pair of coordinates, and nothing is deployed that could hold a map service key.
+- **Decision:** Leaflet with the OpenStreetMap standard tiles, which need no account or key. Each field is a point, not a boundary: no boundary data exists, and collecting it would need drawing tools.
+- **Consequence:** the browser contacts openstreetmap.org, whose tile usage policy is meant for light use and offers no guarantee of service. A heavier or commercial use would need another tile provider. The map does not show the size or shape of a field.

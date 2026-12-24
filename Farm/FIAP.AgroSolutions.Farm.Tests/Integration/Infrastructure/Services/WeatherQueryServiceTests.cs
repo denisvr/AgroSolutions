@@ -22,7 +22,7 @@ public class WeatherQueryServiceTests
             "wind_speed_10m": 10.0
           },
           "daily": {
-            "time": ["2026-02-23T00:00:00Z"],
+            "time": ["2026-02-23"],
             "temperature_2m_max": [30.0],
             "temperature_2m_min": [20.0],
             "precipitation_sum": [5.0],
@@ -79,6 +79,7 @@ public class WeatherQueryServiceTests
         res.Should().NotBeNull();
         res!.Location.Should().Be("Fazenda Santa Clara • Talhão 01");
         res.Current.TemperatureC.Should().Be(25.5);
+        res.Daily.Should().ContainSingle().Which.DateUtc.Should().Be(new DateOnly(2026, 2, 23));
         handler.CallCount.Should().Be(1);
 
         // cache: segunda chamada não chama http de novo

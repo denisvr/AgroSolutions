@@ -9,6 +9,8 @@ public interface IAlertRepository
 
     Task<List<Alert>> GetActiveByFieldAsync(Guid fieldId, CancellationToken ct);
 
+    Task<List<Alert>> GetActiveByFieldsAsync(IReadOnlyCollection<Guid> fieldIds, CancellationToken ct);
+
     Task<Alert?> GetByIdAsync(Guid alertId, CancellationToken ct);
 
     /// <summary>O alerta aberto de uma regra no talhão, rastreado para poder ser fechado.</summary>

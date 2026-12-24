@@ -15,6 +15,10 @@ export class AlertsApiService {
     return this.http.get<AlertResponse[]>(`${this.baseUrl}/api/alerts`, { params });
   }
 
+  getAllStatuses(): Observable<FieldStatusResponse[]> {
+    return this.http.get<FieldStatusResponse[]>(`${this.baseUrl}/api/fields/status`);
+  }
+
   getFieldStatus(fieldId: string): Observable<FieldStatusResponse> {
     return this.http.get<FieldStatusResponse>(`${this.baseUrl}/api/fields/${fieldId}/status`);
   }

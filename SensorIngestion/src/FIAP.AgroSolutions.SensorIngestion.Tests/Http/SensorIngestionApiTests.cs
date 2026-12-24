@@ -5,6 +5,7 @@ using FluentAssertions;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
 
 namespace FIAP.AgroSolutions.SensorIngestion.Tests.Http;
 
@@ -32,6 +33,19 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
 
         var stored = await _client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}");
         stored.Should().ContainSingle().Which.TemperatureC.Should().Be(reading.TemperatureC);
+    }
+
+    [Fact]
+    public async Task Times_are_written_as_utc()
+    {
+        var reading = Valid with { MeasuredAtUtc = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc) };
+        await api.AnnounceFieldAsync(reading.FieldId, UserId);
+        (await _client.PostAsJsonAsync("/api/readings", reading)).EnsureSuccessStatusCode();
+
+        var stored = await _client.GetFromJsonAsync<JsonElement>($"/api/readings?fieldId={reading.FieldId}");
+
+        stored[0].GetProperty("measuredAtUtc").GetString().Should().Be("2026-01-02T03:04:05Z");
+        stored[0].GetProperty("receivedAtUtc").GetString().Should().EndWith("Z");
     }
 
     public static TheoryData<CreateReadingRequest, string> ImpossibleReadings => new()

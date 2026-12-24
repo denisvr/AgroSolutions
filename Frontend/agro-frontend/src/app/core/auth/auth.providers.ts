@@ -48,7 +48,7 @@ export const authProviders: (Provider | EnvironmentProviders)[] = [
           msalService.instance.setActiveAccount(account);
 
           if (window.location.pathname === '/login') {
-            router.navigateByUrl('/dashboard');
+            router.navigateByUrl('/');
           }
         }
       });

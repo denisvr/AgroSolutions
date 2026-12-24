@@ -78,7 +78,7 @@ export class AuthService {
     };
   }
 
-  login(returnUrl: string = '/dashboard'): void {
+  login(returnUrl: string = '/'): void {
     sessionStorage.setItem(this.returnUrlKey, returnUrl);
 
     this.msal.loginRedirect({
