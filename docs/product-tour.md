@@ -1,6 +1,6 @@
 # Product tour
 
-The application as it ran on Azure in February 2026. Screenshots come from the [recorded demo](https://www.youtube.com/watch?v=s24TW8aGrFE) (13 minutes, in Portuguese).
+The pages of the application. Except for the map, the screenshots show version 1 on Azure in February 2026 and come from the [recorded demo](https://www.youtube.com/watch?v=s24TW8aGrFE) (13 minutes, in Portuguese).
 
 ## The story
 
@@ -12,7 +12,7 @@ There are no physical sensors. The temperature and rainfall are **real hourly hi
 
 ![Map of the fields](images/app-map.jpg)
 
-Added in version 2.0. The other screenshots and the video show version 1. It is the home page, and answers one question: which field needs attention now?
+Added in version 2.0. It is the home page, and answers one question: which field needs attention now?
 
 - Each field has one state, worst first: **critical**, **warning** (an open alert), **no data** (no reading ever, or none received in the last 24 hours) and **normal**.
 - A list, sorted by state and then by name, gives the first active alert, soil moisture against the drought limit of the crop, and how long ago the last reading arrived.
