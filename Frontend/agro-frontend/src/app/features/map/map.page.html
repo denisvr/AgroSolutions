@@ -13,10 +13,23 @@
     </div>
 
     @if (data()) {
-      <button type="button" class="button refresh" [disabled]="loading()" (click)="load(true)">
-        <i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
-        {{ t().common.refresh }}
-      </button>
+      <div class="controls">
+        @if (farms().length > 1) {
+          <label class="field-picker">
+            {{ t().common.farm }}
+            <select #farmSelect (change)="selectFarm(farmSelect.value)">
+              <option value="" [selected]="!farmId()">{{ t().map.allFarms }}</option>
+              @for (farm of farms(); track farm.id) {
+                <option [value]="farm.id" [selected]="farm.id === farmId()">{{ farm.name }}</option>
+              }
+            </select>
+          </label>
+        }
+        <button type="button" class="button refresh" [disabled]="loading()" (click)="load(true)">
+          <i class="pi pi-refresh" [class.pi-spin]="loading()" aria-hidden="true"></i>
+          {{ t().common.refresh }}
+        </button>
+      </div>
     }
   </header>
 
@@ -91,11 +104,13 @@
           [points]="points()"
           [selectedId]="selectedId()"
           [focus]="focus()"
+          [refit]="farmId()"
           (fieldSelected)="selectFromMap($event)"
         />
         <app-field-list
           class="side"
-          [rows]="rows()"
+          [rows]="shown()"
+          [manyFarms]="farms().length > 1"
           [now]="d.loadedAt"
           [selectedId]="selectedId()"
           [reveal]="reveal()"

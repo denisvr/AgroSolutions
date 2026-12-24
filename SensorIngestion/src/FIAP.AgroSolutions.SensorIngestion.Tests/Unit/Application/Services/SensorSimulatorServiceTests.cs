@@ -80,6 +80,21 @@ public class SensorSimulatorServiceTests
     }
 
     [Fact]
+    public async Task Heavy_rain_ends_in_a_storm_and_adds_up_to_a_believable_week()
+    {
+        var repo = new CapturingRepo();
+        var sim = new SensorSimulatorService(new ReadingService(repo, new NoopOutbox(), new NoopUow()),
+            new StubWeather(new OpenMeteoArchiveResponse()));
+
+        await sim.GenerateBurstAsync(Guid.NewGuid(), count: 169, step: TimeSpan.FromHours(1), scenario: "heavyrain", onlyIfEmpty: false, ct: CancellationToken.None);
+
+        // A regra mais forte pede 50 mm em uma hora.
+        repo.Added[^1].RainMm.Should().BeGreaterThanOrEqualTo(50m);
+        // Três tempestades de até 75 mm, mais a garoa.
+        repo.Added.Sum(x => x.RainMm).Should().BeLessThan(320m);
+    }
+
+    [Fact]
     public async Task Weather_history_keeps_the_rain_of_the_hours_it_skips()
     {
         var yesterday = DateTime.UtcNow.Date.AddDays(-1);

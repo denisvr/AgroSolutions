@@ -45,6 +45,24 @@ describe('FieldMapComponent', () => {
     expect(markers().map((m) => m.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
   });
 
+  it('has a button that shows all the markers again', async () => {
+    const { fixture } = await setUp();
+    const fit = vi.spyOn(L.Map.prototype, 'fitBounds');
+    const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
+
+    try {
+      expect(button.textContent!.trim()).toBe('Mostrar todos');
+      button.click();
+      expect(fit).toHaveBeenCalledTimes(1);
+
+      fixture.componentRef.setInput('refit', 'farm');
+      await fixture.whenStable();
+      expect(fit).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
   it('moves close to the requested field, but never zooms out', async () => {
     const { fixture } = await setUp();
     const setView = vi.spyOn(L.Map.prototype, 'setView');

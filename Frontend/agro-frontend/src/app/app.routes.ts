@@ -15,10 +15,16 @@ export const routes: Routes = [
     component: ShellComponent,
     canActivate: [authGuard],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'map' },
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: 'dashboard',
+        title: title((m) => m.nav.dashboard),
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
       {
         path: 'map',
-        title: title((m) => m.nav.overview),
+        title: title((m) => m.nav.map),
         loadComponent: () => import('./features/map/map.page').then((m) => m.MapPage),
       },
       {

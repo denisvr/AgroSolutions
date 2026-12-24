@@ -100,6 +100,20 @@ export function total(values: (number | null)[]): number | null {
   return present.length ? present.reduce((sum, v) => sum + v, 0) : null;
 }
 
+/** Menor, maior e média dos intervalos com leituras; nulo sem nenhum. */
+export function stats(values: (number | null)[]) {
+  const present = values.filter((v) => v !== null);
+  return present.length
+    ? { min: Math.min(...present), max: Math.max(...present), mean: total(present)! / present.length }
+    : null;
+}
+
+/** O intervalo de maior valor (o primeiro, se houver empate); nulo sem leituras. */
+export function peak(values: (number | null)[]) {
+  const value = stats(values)?.max;
+  return value === undefined ? null : { value, index: values.indexOf(value) };
+}
+
 /** Resumo em texto de um gráfico de linha, para quem não o vê. */
 export function describeLine(
   name: string,

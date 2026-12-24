@@ -78,6 +78,8 @@ public class SensorSimulatorService
             _ => 26m
         };
 
+        var stormEvery = Math.Max(1, TimeSpan.FromDays(3).Ticks / step.Ticks);
+
         for (int i = 0; i < count; i++)
         {
             // Cada leitura acontece um pouco depois da anterior
@@ -112,13 +114,13 @@ public class SensorSimulatorService
                 ),
 
                 // CHUVA FORTE:
-                // - A cada 10 leituras, uma chuva grande (>= 25mm)
+                // - Uma tempestade (>= 55mm) a cada 3 dias, a última agora, para o alerta estar aberto
                 "heavyrain" => (
                     Clamp(baseMoisture + Noise(-2, 2), 50, 90),
                     Clamp(baseTemp + Noise(-1, 1), 20, 35),
-                    i % 10 == 0
+                    (count - 1 - i) % stormEvery == 0
                         ? 55m + Noise(0, 20)
-                        : Clamp(Noise(0, 2), 0, 5)
+                        : Clamp(Noise(0m, 0.5m), 0m, 0.5m)
                 ),
 
                 // RISCO DE DOENÇA:

@@ -79,14 +79,30 @@ export class MapPage {
     const data = this.data();
     return data ? buildRows(data.farms, data.statuses, data.loadedAt) : [];
   });
+  protected readonly farms = computed(
+    () => this.data()?.farms.filter((farm) => farm.fields.length) ?? [],
+  );
+  private readonly chosenFarm = signal('');
+  /** Vazio: todas. Também quando a fazenda escolhida deixou de existir ou sobrou uma só. */
+  protected readonly farmId = computed(() => {
+    const farms = this.farms();
+    return farms.length > 1 && farms.some((f) => f.id === this.chosenFarm())
+      ? this.chosenFarm()
+      : '';
+  });
+  /** Os talhões na tela: a lista, o mapa e a conclusão seguem o filtro. */
+  protected readonly shown = computed(() => {
+    const farmId = this.farmId();
+    return farmId ? this.rows().filter((row) => row.farmId === farmId) : this.rows();
+  });
   // Marcas iguais não são redesenhadas, para não tirar o foco do mapa.
-  protected readonly points = computed(() => groupByPosition(this.rows()), {
+  protected readonly points = computed(() => groupByPosition(this.shown()), {
     equal: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   });
   protected readonly title = computed(() =>
-    this.rows().length ? finding(this.rows()) : t().nav.overview,
+    this.shown().length ? finding(this.shown()) : t().nav.map,
   );
-  protected readonly summary = computed(() => summarize(this.rows()));
+  protected readonly summary = computed(() => summarize(this.shown()));
   protected readonly firstRun = computed(() => hasNoReadings(this.rows()));
   /** Algum talhão simulado ainda não mostra leituras. */
   protected readonly demoPending = computed(() =>
@@ -136,6 +152,13 @@ export class MapPage {
         },
         error: () => this.failed.set(true),
       });
+  }
+
+  protected selectFarm(farmId: string) {
+    this.chosenFarm.set(farmId);
+    this.selectedId.set(null);
+    this.focus.set(null);
+    this.reveal.set(null);
   }
 
   /** Clique na lista: o mapa vai até o talhão. */

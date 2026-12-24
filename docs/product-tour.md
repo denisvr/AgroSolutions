@@ -8,33 +8,43 @@ The app speaks Portuguese, English, Spanish and French. It opens in the language
 
 There are no physical sensors. For the weather history simulation, the temperature and rainfall are **real hourly history from Open-Meteo** for the coordinates of the field, with slight noise added. Soil moisture is estimated from them: rain adds water, heat evaporates it.
 
-## Overview
+## Dashboard
 
-![Overview: three fields need attention; each field has its state, soil moisture against the limit of its crop, and a place on the map](images/app-overview.png)
+![Dashboard of one field: farm, field and period selectors, the simulation, the state and its reason, five cards with numbers and three charts](images/app-dashboard.png)
 
-The home page. Its title is the answer: how many fields need attention.
+The home page: one field at a time, opening on the one that needs attention, or on the last one seen in the session. Without fields or readings, the app opens the map instead.
 
-- Each field has one state, worst first: **critical**, **warning** (an open alert, or moisture below the limit of the crop), **no data** (no reading ever, or none received in the last 24 hours) and **normal**.
-- Each row says why in one sentence, and shows soil moisture as a bar with a mark at the drought limit.
-- The map marks each field at its own coordinates, or else at those of its farm. Fields at the same point share a marker.
+From top to bottom:
 
-If the state cannot be loaded, fields appear as unavailable, never as normal. On first use, when no field has readings, the page offers to generate simulated data.
+- Selectors of farm and field, the period (24 hours, 7 days or 30 days), refresh and the sensor simulation.
+- The state of the field and its reason.
+- Cards with soil moisture and temperature (the last value, and the range and average of the period), rainfall of the period and its wettest hour or day, open alerts and the last reading.
+- Charts of soil moisture with the drought limit, temperature and rainfall. Hours without readings are left empty. The same values are available in a table.
+- The open alerts and the forecast.
 
-## Field
-
-![Field page: state and reason, open alerts, charts and forecast](images/app-field.png)
-
-The top gives the state and its reason, the last values and the open alerts. The tabs below give the detail:
+Two tabs give the detail:
 
 | Tab | What it shows |
 |---|---|
-| Charts | Soil moisture with the drought limit, temperature and rainfall over 24 hours, 7 days or 30 days. Hours without readings are left empty. The same values are available in a table |
 | Rules | How close each rule is to opening an alert, and which ones are open |
 | Readings | The raw readings with a period filter, and the [key of the sensors](running-locally.md#sending-readings-as-a-sensor) of this field |
 
 The forecast gives the next 5 days from Open-Meteo. Each area loads on its own and shows its own error, so a failed call never looks like missing data. A field without readings shows "no data" and dashes, never zeros.
 
 The version 1 dashboard also had a risk score, trends and written "insights". They are gone: their weights were invented in the front end and competed with the [rule engine](alert-engine.md).
+
+## Map
+
+![Map page: three fields need attention; each field has its state, soil moisture against the limit of its crop, and a place on the map](images/app-map.png)
+
+The title is the answer: how many fields need attention.
+
+- Each field has one state, worst first: **critical**, **warning** (an open alert, or moisture below the limit of the crop), **no data** (no reading ever, or none received in the last 24 hours) and **normal**.
+- Each row says why in one sentence, and shows soil moisture as a bar with a mark at the drought limit.
+- The map marks each field at its own coordinates, or else at those of its farm. Fields at the same point share a marker. A button on the map shows all of them again.
+- With more than one farm, a filter limits the list, the map and the title to one of them.
+
+If the state cannot be loaded, fields appear as unavailable, never as normal. On first use, when no field has readings, the page offers to generate simulated data.
 
 ## Alerts
 
@@ -67,7 +77,7 @@ Each rule as a sentence: when it opens an alert and when it closes it. The sente
 | `disease` | Warm and moist conditions that favour disease |
 | `normal` | Healthy baseline |
 
-The field page offers weather history (30 days), `drought`, `heavyrain` and `disease`; the others are available through the [API](running-locally.md#calling-an-api). Each simulation replaces the readings and alerts of the field, so scenarios do not mix. Readings are processed in the background: the page refreshes a few times and then asks you to use its refresh button if some are still missing. Weather history with a step above one hour gives each reading the rain of the hours skipped. Simulated readings then follow the same path as real ones: storage, outbox, RabbitMQ and rule engine. An alert only appears if the simulated period is long enough for its rule.
+The dashboard offers `normal`, `drought`, `heat`, `heavyrain`, `disease` and weather history (30 days); the others are available through the [API](running-locally.md#calling-an-api). Each simulation replaces the readings and alerts of the field, so scenarios do not mix. Readings are processed in the background: the page refreshes a few times and then asks you to use its refresh button if some are still missing. Weather history with a step above one hour gives each reading the rain of the hours skipped. Simulated readings then follow the same path as real ones: storage, outbox, RabbitMQ and rule engine. An alert only appears if the simulated period is long enough for its rule.
 
 ## Video guide
 

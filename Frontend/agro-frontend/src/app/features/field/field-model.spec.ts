@@ -1,4 +1,4 @@
-import { buildSeries, parseRange, slotStarts, total } from './field-model';
+import { buildSeries, parseRange, peak, slotStarts, stats, total } from './field-model';
 
 const point = (bucketStartUtc: string, moisture: number, count = 1, rain = 0) => ({
   bucketStartUtc,
@@ -9,6 +9,14 @@ const point = (bucketStartUtc: string, moisture: number, count = 1, rain = 0) =>
 });
 
 describe('field model', () => {
+  it('summarises only the slots with readings, and nothing without any', () => {
+    expect(stats([null, 10, null, 40, 10])).toEqual({ min: 10, max: 40, mean: 20 });
+    expect(peak([null, 3, 7, 7])).toEqual({ value: 7, index: 2 });
+    expect(peak([0, null])).toEqual({ value: 0, index: 0 });
+    expect(stats([null, null])).toBeNull();
+    expect(peak([null])).toBeNull();
+  });
+
   // 12:30 em São Paulo (UTC-3).
   const now = () => new Date('2026-12-23T15:30:00Z');
 

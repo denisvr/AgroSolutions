@@ -1,13 +1,10 @@
 <div class="page">
-  <a class="back" routerLink="/map"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ t().nav.overview }}</a
-  >
-
   @if (unknown()) {
     <header class="page-header">
       <h1>{{ t().common.fieldNotFound }}</h1>
     </header>
     <p class="empty">
-      {{ t().common.fieldNotYours }} <a routerLink="/map">{{ t().common.backToOverview }}</a>.
+      {{ t().common.fieldNotYours }} <a routerLink="/map">{{ t().common.backToMap }}</a>.
     </p>
   } @else {
     <header class="page-header">
@@ -19,22 +16,6 @@
       </div>
 
       <div class="controls">
-        @if (farms.data(); as list) {
-          <label class="field-picker">
-            {{ t().common.field }}
-            <select #picker (change)="selectField(picker.value)">
-              @for (farm of list; track farm.id) {
-                <optgroup [label]="farm.name">
-                  @for (field of farm.fields; track field.id) {
-                    <option [value]="field.id" [selected]="field.id === fieldId()">
-                      {{ field.name }}
-                    </option>
-                  }
-                </optgroup>
-              }
-            </select>
-          </label>
-        }
         <button type="button" class="button refresh-button" (click)="refresh()">
           <i
             class="pi pi-refresh"
@@ -45,18 +26,53 @@
         </button>
         <button
           type="button"
-          class="button quiet simulate-button"
+          class="button primary simulate-button"
           aria-haspopup="true"
           [disabled]="simulating() || processing()"
           (click)="menu.toggle($event)"
         >
           <i class="pi pi-bolt" aria-hidden="true"></i> {{ t().field.simulate }}
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
         </button>
         <p-menu #menu [popup]="true" [model]="menuItems()" appendTo="body" />
         <p-confirmdialog
           [style]="{ width: 'min(420px, 92vw)' }"
           [closeAriaLabel]="t().common.close"
         />
+      </div>
+      <div class="controls filters">
+        @if (current(); as c) {
+          <label class="field-picker farm-picker">
+            {{ t().common.farm }}
+            <select #farmSelect (change)="selectFarm(farmSelect.value)">
+              @for (farm of farmsWithFields(); track farm.id) {
+                <option [value]="farm.id" [selected]="farm.id === c.farm.id">{{ farm.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="field-picker">
+            {{ t().common.field }}
+            <select #picker (change)="selectField(picker.value)">
+              @for (field of c.farm.fields; track field.id) {
+                <option [value]="field.id" [selected]="field.id === fieldId()">
+                  {{ field.name }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        <div class="ranges" role="group" [attr.aria-label]="t().field.periodLabel">
+          @for (option of ranges; track option.value) {
+            <button
+              type="button"
+              class="button"
+              [attr.aria-pressed]="range() === option.value"
+              (click)="selectRange(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
       </div>
     </header>
 
@@ -84,214 +100,248 @@
       </div>
     }
 
-    <div class="layout">
-      <div class="main">
-        <section class="panel state-panel" [attr.aria-label]="t().field.stateLabel">
-          @if (status.error(); as message) {
-            <div class="notice" role="alert">
-              <span>{{ t().field.statusFailed }} {{ message }}</span>
-              <button type="button" class="button" (click)="loadStatus()">{{ t().common.retry }}</button>
-            </div>
-          }
+    <section class="panel state-panel" [attr.aria-label]="t().field.stateLabel">
+      @if (status.error(); as message) {
+        <div class="notice" role="alert">
+          <span>{{ t().field.statusFailed }} {{ message }}</span>
+          <button type="button" class="button" (click)="loadStatus()">{{ t().common.retry }}</button>
+        </div>
+      }
 
-          @if (series.error(); as message) {
-            <div class="notice series-error" role="alert">
-              <span>{{ t().field.readingsFailed }} {{ message }}</span>
-              <button type="button" class="button" (click)="loadSeries()">{{ t().common.retry }}</button>
-            </div>
-          }
+      @if (series.error(); as message) {
+        <div class="notice series-error" role="alert">
+          <span>{{ t().field.readingsFailed }} {{ message }}</span>
+          <button type="button" class="button" (click)="loadSeries()">{{ t().common.retry }}</button>
+        </div>
+      }
 
-          @let now = status.data();
-          <div class="verdict">
-            @if (state(); as s) {
-              <span class="chip" [class]="'chip--' + s">
-                <i [class]="states[s].icon" aria-hidden="true"></i> {{ states[s].label }}
-              </span>
-            } @else {
-              <span class="muted">{{ t().field.loadingState }}</span>
-            }
-            @if (reason(); as text) {
-              <p class="reason">{{ text }}</p>
-            }
-          </div>
-
-          @if (now?.value?.lastSoilMoisturePercent != null) {
-            <app-moisture-bar
-              size="large"
-              [value]="now!.value.lastSoilMoisturePercent!"
-              [limit]="now!.value.droughtLimitPercent ?? null"
-            />
-          }
-
-          <dl class="values">
-            <div>
-              <dt class="muted small">{{ t().field.temperature }}</dt>
-              <dd>
-                @if (now?.value?.lastTemperatureC != null) {
-                  {{ number(now!.value.lastTemperatureC!) }} °C
-                } @else {
-                  —
-                }
-              </dd>
-            </div>
-            <div>
-              <dt class="muted small">{{ rainLabel() }}</dt>
-              <dd>{{ rainTotal() === null ? '—' : number(rainTotal()!) + ' mm' }}</dd>
-            </div>
-            <div>
-              <dt class="muted small">{{ t().field.lastReading }}</dt>
-              <dd>
-                @if (now?.value?.lastReadingAtUtc; as last) {
-                  {{ timeAgo(last, now!.at) }}
-                } @else {
-                  —
-                }
-              </dd>
-            </div>
-          </dl>
-          @if (updatedAt(); as at) {
-            <p class="muted small">{{ t().common.updatedAt(clock(at)) }}</p>
-          }
-        </section>
-
-        @if (alerts().length) {
-          <section class="panel alerts-panel">
-            <h2>{{ t().field.openAlerts }}</h2>
-            <ul class="alerts">
-              @for (alert of alerts(); track alert.id) {
-                @let severity = severityOf(alert.severity);
-                <li>
-                  <span class="chip" [class]="'chip--' + severity.state">
-                    <i [class]="severity.icon" aria-hidden="true"></i> {{ severity.label }}
-                  </span>
-                  <span>{{ alertText(alert) }}</span>
-                  <span class="muted small">
-                    {{ t().alerts.since(dayTime(alert.triggeredAtUtc)) }}
-                  </span>
-                </li>
-              }
-            </ul>
-            <a routerLink="/alerts" [queryParams]="{ fieldId: fieldId() }">{{ t().field.seeAlerts }}</a>
-          </section>
+      <div class="verdict">
+        @if (state(); as s) {
+          <span class="chip" [class]="'chip--' + s">
+            <i [class]="states[s].icon" aria-hidden="true"></i> {{ states[s].label }}
+          </span>
+        } @else {
+          <span class="muted">{{ t().field.loadingState }}</span>
         }
-
-        <div class="tabs" role="tablist" [attr.aria-label]="t().field.tabsLabel">
-          @for (option of tabs; track option; let i = $index) {
-            <button
-              type="button"
-              role="tab"
-              [id]="'tab-' + option"
-              [attr.aria-selected]="tab() === option"
-              [attr.aria-controls]="tab() === option ? 'tab-panel' : null"
-              [attr.tabindex]="tab() === option ? 0 : -1"
-              (click)="selectTab(option)"
-              (keydown)="onTabKey($event, i)"
-            >
-              {{ t().field.tabs[option] }}
-            </button>
-          }
-        </div>
-
-        <div class="tab-panel" role="tabpanel" id="tab-panel" [attr.aria-labelledby]="'tab-' + tab()">
-          @if (tab() === 'regras') {
-            <app-rules-tab
-              [fieldId]="fieldId()"
-              [version]="version()"
-              [openAlerts]="openAlertList()"
-            />
-          } @else if (tab() === 'leituras') {
-            <app-sensor-key [fieldId]="fieldId()" [version]="version()" />
-            <app-readings-tab [fieldId]="fieldId()" [version]="version()" />
-          } @else {
-            <div class="ranges" role="group" [attr.aria-label]="t().field.periodLabel">
-              @for (option of ranges; track option.value) {
-                <button
-                  type="button"
-                  class="button"
-                  [attr.aria-pressed]="range() === option.value"
-                  (click)="selectRange(option.value)"
-                >
-                  {{ option.label }}
-                </button>
-              }
-            </div>
-
-            @if (charts(); as c) {
-              <section class="panel">
-                <h2>{{ t().field.moistureTitle }}</h2>
-                @if (c.limit !== null) {
-                  <p class="muted small">{{ t().field.limitLine(t().formats.percent(number(c.limit))) }}</p>
-                }
-                <app-time-chart
-                  [name]="t().field.moistureShort"
-                  unit="%"
-                  color="--moisture"
-                  [labels]="c.labels"
-                  [values]="c.moisture"
-                  [limit]="c.limit"
-                  [description]="c.moistureSummary"
-                />
-              </section>
-              <section class="panel">
-                <h2>{{ t().field.temperatureTitle }}</h2>
-                <app-time-chart
-                  [name]="t().field.temperature"
-                  unit=" °C"
-                  color="--temperature"
-                  [labels]="c.labels"
-                  [values]="c.temperature"
-                  [description]="c.temperatureSummary"
-                />
-              </section>
-              <section class="panel">
-                <h2>{{ t().field.rainTitle }}</h2>
-                <app-time-chart
-                  type="bar"
-                  [name]="t().field.rain"
-                  unit=" mm"
-                  color="--rain"
-                  [labels]="c.labels"
-                  [values]="c.rain"
-                  [description]="c.rainSummary"
-                />
-              </section>
-
-              <details class="panel">
-                <summary>{{ t().field.table }}</summary>
-                <div class="table-scroll" tabindex="0">
-                  <table>
-                    <caption>
-                      {{ t().field.caption(c.range === '24h') }}
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">{{ c.range === '24h' ? t().field.hour : t().field.day }}</th>
-                        <th scope="col">{{ t().field.moisturePercent }}</th>
-                        <th scope="col">{{ t().field.temperatureTitle }}</th>
-                        <th scope="col">{{ t().field.rainTitle }}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (label of c.labels; track $index; let row = $index) {
-                        <tr>
-                          <th scope="row">{{ label }}</th>
-                          @for (values of [c.moisture, c.temperature, c.rain]; track $index) {
-                            <td>{{ values[row] === null ? '—' : number(values[row]!) }}</td>
-                          }
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
-              </details>
-            } @else if (series.data() && !series.error()) {
-              <p class="empty">{{ t().field.noReadings }}</p>
-            } @else if (series.loading()) {
-              <p class="empty">{{ t().field.loadingReadings }}</p>
-            }
-          }
-        </div>
+        @if (reason(); as text) {
+          <p class="reason">{{ text }}</p>
+        }
+        @if (updatedAt(); as at) {
+          <p class="muted small updated">{{ t().common.updatedAt(clock(at)) }}</p>
+        }
       </div>
+    </section>
+
+    @let now = status.data();
+    @let numbers = period();
+    <!-- Sem resposta, o traço vem com o aviso: falha não parece falta de dados. -->
+    @let noStatus = status.error() && !now;
+    <section class="kpis" [attr.aria-label]="t().field.kpi.label">
+      <div class="panel kpi" data-kpi="moisture">
+        <p class="muted small">{{ t().moisture.soilMoisture }}</p>
+        @if (now?.value?.lastSoilMoisturePercent != null) {
+          <app-moisture-bar
+            size="large"
+            [value]="now!.value.lastSoilMoisturePercent!"
+            [limit]="now!.value.droughtLimitPercent ?? null"
+          />
+        } @else {
+          <p class="value">—</p>
+        }
+        @if (noStatus || series.error()) {
+          <p class="muted small">{{ t().field.kpi.unavailable }}</p>
+        }
+        @if (numbers?.moisture; as m) {
+          <p class="muted small">
+            {{
+              t().field.kpi.stats(
+                numbers!.hourly,
+                t().formats.range(percent(m.min), percent(m.max)),
+                percent(m.mean)
+              )
+            }}
+          </p>
+        }
+      </div>
+
+      <div class="panel kpi" data-kpi="temperature">
+        <p class="muted small">{{ t().field.temperature }}</p>
+        <p class="value">
+          {{
+            now?.value?.lastTemperatureC != null ? number(now!.value.lastTemperatureC!) + ' °C' : '—'
+          }}
+        </p>
+        @if (noStatus || series.error()) {
+          <p class="muted small">{{ t().field.kpi.unavailable }}</p>
+        }
+        @if (numbers?.temperature; as m) {
+          <p class="muted small">
+            {{
+              t().field.kpi.stats(
+                numbers!.hourly,
+                t().formats.range(number(m.min), number(m.max) + ' °C'),
+                number(m.mean) + ' °C'
+              )
+            }}
+          </p>
+        }
+      </div>
+
+      <div class="panel kpi" data-kpi="rain">
+        <p class="muted small">{{ rainLabel() }}</p>
+        <p class="value">{{ numbers?.rain != null ? number(numbers!.rain!) + ' mm' : '—' }}</p>
+        @if (series.error()) {
+          <p class="muted small">{{ t().field.kpi.unavailable }}</p>
+        }
+        @if (numbers?.rainPeak; as p) {
+          <p class="muted small">
+            {{ t().field.kpi.peak(numbers!.hourly, number(p.value) + ' mm', p.label) }}
+          </p>
+        }
+      </div>
+
+      <div class="panel kpi" data-kpi="alerts">
+        <p class="muted small">{{ t().field.openAlerts }}</p>
+        <p class="value">{{ alertCounts()?.total ?? '—' }}</p>
+        @if (status.error()) {
+          <p class="muted small">{{ t().field.kpi.unavailable }}</p>
+        }
+        @if (alertCounts(); as count) {
+          @if (count.critical || count.warning) {
+            <p class="muted small">
+              @if (count.critical) {
+                {{ t().map.counts.critical(count.critical) }}
+              }
+              @if (count.critical && count.warning) {
+                ·
+              }
+              @if (count.warning) {
+                {{ t().map.counts.warning(count.warning) }}
+              }
+            </p>
+          }
+        }
+        <a class="small" routerLink="/alerts" [queryParams]="{ fieldId: fieldId() }">
+          {{ t().field.seeAlerts }}
+        </a>
+      </div>
+
+      <div class="panel kpi" data-kpi="reading">
+        <p class="muted small">{{ t().field.lastReading }}</p>
+        @if (now?.value?.lastReadingAtUtc; as last) {
+          <p class="value">{{ timeAgo(last, now!.at) }}</p>
+          <p class="muted small">{{ dateTime(last) }}</p>
+        } @else {
+          <p class="value">—</p>
+          @if (noStatus) {
+            <p class="muted small">{{ t().field.kpi.unavailable }}</p>
+          }
+        }
+      </div>
+    </section>
+
+    @if (charts(); as c) {
+      <div class="charts">
+        <section class="panel">
+          <h2>{{ t().field.moistureTitle }}</h2>
+          @if (c.limit !== null) {
+            <p class="muted small">{{ t().field.limitLine(t().formats.percent(number(c.limit))) }}</p>
+          }
+          <app-time-chart
+            [name]="t().field.moistureShort"
+            unit="%"
+            color="--moisture"
+            [labels]="c.labels"
+            [values]="c.moisture"
+            [limit]="c.limit"
+            [description]="c.moistureSummary"
+          />
+        </section>
+        <section class="panel">
+          <h2>{{ t().field.temperatureTitle }}</h2>
+          <app-time-chart
+            [name]="t().field.temperature"
+            unit=" °C"
+            color="--temperature"
+            [labels]="c.labels"
+            [values]="c.temperature"
+            [description]="c.temperatureSummary"
+          />
+        </section>
+        <section class="panel">
+          <h2>{{ t().field.rainTitle }}</h2>
+          <app-time-chart
+            type="bar"
+            [name]="t().field.rain"
+            unit=" mm"
+            color="--rain"
+            [labels]="c.labels"
+            [values]="c.rain"
+            [description]="c.rainSummary"
+          />
+        </section>
+      </div>
+
+      <details class="panel">
+        <summary>{{ t().field.table }}</summary>
+        <div class="table-scroll" tabindex="0">
+          <table>
+            <caption>
+              {{ t().field.caption(c.range === '24h') }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ c.range === '24h' ? t().field.hour : t().field.day }}</th>
+                <th scope="col">{{ t().field.moisturePercent }}</th>
+                <th scope="col">{{ t().field.temperatureTitle }}</th>
+                <th scope="col">{{ t().field.rainTitle }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (label of c.labels; track $index; let row = $index) {
+                <tr>
+                  <th scope="row">{{ label }}</th>
+                  @for (values of [c.moisture, c.temperature, c.rain]; track $index) {
+                    <td>{{ values[row] === null ? '—' : number(values[row]!) }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    } @else if (series.data() && !series.error()) {
+      <p class="empty">{{ t().field.noReadings }}</p>
+    } @else if (series.loading()) {
+      <p class="empty">{{ t().field.loadingReadings }}</p>
+    }
+
+    <div class="columns">
+      <section class="panel alerts-panel">
+        <h2>{{ t().field.openAlerts }}</h2>
+        @if (alerts().length) {
+          <ul class="alerts">
+            @for (alert of alerts(); track alert.id) {
+              @let severity = severityOf(alert.severity);
+              <li>
+                <span class="chip" [class]="'chip--' + severity.state">
+                  <i [class]="severity.icon" aria-hidden="true"></i> {{ severity.label }}
+                </span>
+                <span>{{ alertText(alert) }}</span>
+                <span class="muted small">
+                  {{ t().alerts.since(dayTime(alert.triggeredAtUtc)) }}
+                </span>
+              </li>
+            }
+          </ul>
+        } @else if (openAlertList()) {
+          <p class="muted">{{ t().alerts.filters.open.empty }}</p>
+        } @else if (status.error()) {
+          <p class="muted">{{ t().field.kpi.unavailable }}</p>
+        } @else {
+          <p class="muted">{{ t().field.loading }}</p>
+        }
+      </section>
 
       <section class="panel forecast">
         <h2>{{ t().field.forecast }}</h2>
@@ -335,6 +385,32 @@
           <p class="muted">{{ t().field.loading }}</p>
         }
       </section>
+    </div>
+
+    <div class="tabs" role="tablist" [attr.aria-label]="t().field.tabsLabel">
+      @for (option of tabs; track option; let i = $index) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + option"
+          [attr.aria-selected]="tab() === option"
+          [attr.aria-controls]="tab() === option ? 'tab-panel' : null"
+          [attr.tabindex]="tab() === option ? 0 : -1"
+          (click)="selectTab(option)"
+          (keydown)="onTabKey($event, i)"
+        >
+          {{ t().field.tabs[option] }}
+        </button>
+      }
+    </div>
+
+    <div class="tab-panel" role="tabpanel" id="tab-panel" [attr.aria-labelledby]="'tab-' + tab()">
+      @if (tab() === 'leituras') {
+        <app-sensor-key [fieldId]="fieldId()" [version]="version()" />
+        <app-readings-tab [fieldId]="fieldId()" [version]="version()" />
+      } @else {
+        <app-rules-tab [fieldId]="fieldId()" [version]="version()" [openAlerts]="openAlertList()" />
+      }
     </div>
   }
 </div>

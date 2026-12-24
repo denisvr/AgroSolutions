@@ -51,7 +51,7 @@ describe('language', () => {
 
     expect(localStorage.getItem('agro.language')).toBe('en');
     expect(document.documentElement.lang).toBe('en-US');
-    expect([locale(), t().nav.overview, numberText(1.5)]).toEqual(['en-US', 'Overview', '1.5']);
+    expect([locale(), t().nav.map, numberText(1.5)]).toEqual(['en-US', 'Map', '1.5']);
 
     setLanguage('fr');
     expect([numberText(1.5), percentText(40)]).toEqual(['1,5', '40\u202f%']);

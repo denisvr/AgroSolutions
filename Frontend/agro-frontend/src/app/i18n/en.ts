@@ -10,9 +10,10 @@ export const en: Messages = {
     refresh: 'Refresh',
     language: 'Language',
     field: 'Field',
+    farm: 'Farm',
     fieldNotFound: 'Field not found',
     fieldNotYours: 'This field does not exist or is not yours.',
-    backToOverview: 'Back to the overview',
+    backToMap: 'Back to the map',
     loadFarmsFailed: 'We could not load your farms.',
     updatedAt: (time) => `Updated at ${time}`,
     disabled: 'Off',
@@ -26,7 +27,7 @@ export const en: Messages = {
     percent: (value) => `${value}%`,
     range: (min, max) => `${min} to ${max}`,
   },
-  nav: { overview: 'Overview', alerts: 'Alerts', farms: 'Farms', rules: 'Rules' },
+  nav: { dashboard: 'Dashboard', map: 'Map', alerts: 'Alerts', farms: 'Farms', rules: 'Rules' },
   shell: {
     skip: 'Skip to content',
     mainNav: 'Main',
@@ -164,6 +165,8 @@ export const en: Messages = {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     mapLabel: 'Map of your fields',
+    allFarms: 'All farms',
+    showAll: 'Show all',
     pickerLabel: 'Map to choose the location',
     markerMany: (n, names, state) =>
       `${n} fields at the same spot (${names}). Worst status: ${state}`,
@@ -235,7 +238,7 @@ export const en: Messages = {
       `We could not resolve ${total === 1 ? 'it' : `${failed} of ${total} alerts`}. ${message}`,
   },
   field: {
-    tabs: { graficos: 'Charts', regras: 'Rules', leituras: 'Readings' },
+    tabs: { regras: 'Rules', leituras: 'Readings' },
     tabsLabel: 'Field details',
     periodLabel: 'Period',
     ranges: {
@@ -249,7 +252,9 @@ export const en: Messages = {
     simulationFailed: (message) => `The simulation failed. ${message}`,
     menuHeader: 'Replaces this field’s readings',
     scenarios: {
+      normal: 'Normal conditions',
       drought: 'Drought',
+      heat: 'Intense heat',
       heavyrain: 'Heavy rain',
       disease: 'Disease risk',
       weather: 'History with real weather (30 days)',
@@ -258,6 +263,14 @@ export const en: Messages = {
     processing: 'Processing the readings...',
     sent: 'Simulation sent. If readings are missing, click Refresh.',
     stateLabel: 'Field status',
+    kpi: {
+      label: 'Field summary',
+      unavailable: 'Unavailable',
+      stats: (hourly, range, mean) =>
+        `${hourly ? 'By hour' : 'By day'}: ${range} · average ${mean}`,
+      peak: (hourly, amount, when) =>
+        `${hourly ? 'Wettest hour' : 'Wettest day'}: ${amount} (${when})`,
+    },
     statusFailed: 'We could not check the status of this field.',
     readingsFailed: 'We could not load the readings.',
     loadingState: 'Loading status...',

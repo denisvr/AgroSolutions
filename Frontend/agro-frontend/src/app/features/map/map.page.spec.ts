@@ -14,6 +14,7 @@ class FieldMapStub {
   readonly points = input.required<MapPoint[]>();
   readonly selectedId = input<string | null>(null);
   readonly focus = input<{ fieldId: string } | null>(null);
+  readonly refit = input('');
   readonly fieldSelected = output<string>();
 }
 
@@ -224,6 +225,52 @@ describe('MapPage', () => {
     expect(text()).toContain('O estado abaixo é o da última atualização');
     expect(rows()[0].textContent).toContain('Solo seco');
     vi.useRealTimers();
+  });
+
+  const filter = () =>
+    [...page().querySelectorAll('label')]
+      .find((l) => l.textContent!.includes('Fazenda'))
+      ?.querySelector('select');
+  const choose = async (value: string) => {
+    filter()!.value = value;
+    filter()!.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  };
+  const TWO_FARMS = [
+    ...FARMS,
+    {
+      ...FARMS[0],
+      id: 'other',
+      name: 'Boa Vista',
+      latitude: -20,
+      fields: [{ id: 'cane', farmId: 'other', name: 'Talhão Cana', crop: 'Cana' }],
+    },
+  ];
+
+  it('has no farm filter with a single farm', async () => {
+    await answer(FARMS);
+
+    expect(filter()).toBeUndefined();
+    expect(page().querySelector('.farm')).toBeNull();
+  });
+
+  it('filters the list, the markers and the finding by farm, and refits the map', async () => {
+    const old = { fieldId: 'cane', lastReadingAtUtc: '2026-01-01T00:00:00Z', activeAlerts: [] };
+    await answer(TWO_FARMS, [...statuses(), old]);
+    expect(rows()).toHaveLength(3);
+    expect(page().querySelector('.farm')!.textContent!.trim()).toBe('Santa Clara');
+
+    await choose('other');
+
+    expect(rows().map((r) => r.querySelector('.name')!.textContent)).toEqual(['Talhão Cana']);
+    expect(map().points().flatMap((p) => p.fieldIds)).toEqual(['cane']);
+    expect(map().refit()).toBe('other');
+    expect(page().querySelector('h1')!.textContent).toBe('1 talhão está sem leituras recentes');
+    expect(text()).toContain('1 sem dados');
+
+    await choose('');
+    expect(rows()).toHaveLength(3);
+    expect(map().refit()).toBe('');
   });
 
   describe('first run', () => {

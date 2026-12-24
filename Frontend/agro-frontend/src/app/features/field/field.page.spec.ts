@@ -9,6 +9,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
+import { LastField } from '../../core/last-field';
+import { OpenAlerts } from '../../core/open-alerts';
 import { FieldPage } from './field.page';
 import { TimeChartComponent } from './time-chart.component';
 
@@ -102,6 +104,14 @@ describe('FieldPage', () => {
   const button = (label: string) =>
     [...page().querySelectorAll('button')].find((b) => b.textContent!.trim() === label)!;
 
+  const kpi = (name: string) => panel(`[data-kpi="${name}"]`);
+  /** A aba de regras é a inicial: responde o que ela pede, quando o teste não olha para ela. */
+  const answerRules = () => {
+    for (const url of [RULES, RULE_STATE]) {
+      http.match((r) => r.url === url).forEach((r) => r.cancelled || r.flush([]));
+    }
+  };
+
   /** Responde o que a tela pede ao abrir um talhão. */
   const answer = (id = 'soy', over: { status?: object; series?: object } = {}) => {
     get(FARMS).flush(FARM_LIST);
@@ -160,6 +170,7 @@ describe('FieldPage', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    answerRules();
     http.verify();
     harness.fixture.destroy();
     document.querySelectorAll('.p-menu, .p-dialog-mask').forEach((m) => m.remove());
@@ -171,12 +182,15 @@ describe('FieldPage', () => {
 
     expect(page().querySelector('h1')!.textContent).toBe('Talhão Soja');
     expect(panel('.state-panel')).toContain('Atenção');
-    expect(panel('.state-panel')).toContain('há 5 min');
-    expect(panel('.state-panel')).toContain('28%, abaixo do limite, limite 30%');
-    expect(panel('.state-panel')).toContain('31,5 °C');
+    expect(kpi('reading')).toContain('há 5 min');
+    expect(kpi('moisture')).toContain('28%, abaixo do limite, limite 30%');
+    expect(kpi('moisture')).toContain('Por dia: 28% a 28% · média 28%');
+    expect(kpi('temperature')).toContain('31,5 °C');
+    expect(kpi('temperature')).toContain('Por dia: 31 a 31 °C · média 31 °C');
+    expect(kpi('alerts')).toContain('2 1 crítico · 1 em atenção');
     // A frase é a do alerta mais grave.
     expect(page().querySelector('.reason')!.textContent).toBe('Calor forte');
-    expect(panel('.state-panel')).toContain('4,5 mm');
+    expect(kpi('rain')).toContain('Chuva em 7 dias4,5 mm Maior dia: 4,5 mm');
     expect([...page().querySelectorAll('.alerts li')].map((li) => li.textContent)).toEqual([
       expect.stringContaining('Calor forte'),
       expect.stringContaining('Solo seco'),
@@ -184,7 +198,8 @@ describe('FieldPage', () => {
     expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
     expect(page().querySelectorAll('.days li')).toHaveLength(5);
     expect(panel('.forecast')).toContain('Previsão de 6 mm de chuva em 3 dias.');
-    expect(page().querySelectorAll('optgroup')).toHaveLength(2);
+    expect(page().querySelector('a.back')).toBeNull();
+    expect(tabs()[0].getAttribute('aria-selected')).toBe('true');
   });
 
   it('asks for 15-minute buckets over 7 days', async () => {
@@ -211,7 +226,11 @@ describe('FieldPage', () => {
 
     expect(text()).toContain('Não foi possível carregar as fazendas');
     expect(panel('.state-panel')).toContain('Estado indisponível');
-    expect(page().querySelector('.alerts-panel')).toBeNull();
+    expect(panel('.alerts-panel')).toContain('Indisponível');
+    expect(panel('.alerts-panel')).not.toContain('Nenhum alerta aberto');
+    for (const name of ['moisture', 'temperature', 'rain', 'alerts', 'reading']) {
+      expect(kpi(name)).toMatch(/—\s*Indisponível/);
+    }
     expect(page().querySelector('.reason')).toBeNull();
     expect(page().querySelector('app-moisture-bar')).toBeNull();
     expect(text()).toContain('Não foi possível carregar as leituras');
@@ -249,14 +268,16 @@ describe('FieldPage', () => {
 
     expect(text()).toContain('Não foi possível consultar o estado');
     expect(text()).toContain('Não foi possível carregar as leituras');
-    expect(panel('.state-panel')).toContain('28%, abaixo do limite, limite 30%');
+    expect(kpi('moisture')).toContain('28%, abaixo do limite, limite 30%');
+    expect(kpi('moisture')).not.toContain('Por dia');
+    expect(kpi('alerts')).toMatch(/—\s*Indisponível/);
     expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
   });
 
   it('does not show an old rain total as current, and says so in every tab', async () => {
     await open();
     answer();
-    expect(panel('.values')).toContain('4,5 mm');
+    expect(kpi('rain')).toContain('4,5 mm');
 
     button('Atualizar').click();
     get(FARMS).flush(FARM_LIST);
@@ -265,12 +286,12 @@ describe('FieldPage', () => {
     get(WEATHER('soy')).flush(forecast());
     render();
 
-    expect(panel('.values')).not.toContain('4,5 mm');
-    page().querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    expect(kpi('rain')).not.toContain('4,5 mm');
+    tabs()[1].click();
     await harness.fixture.whenStable();
     render();
-    get(RULES).flush([]);
-    get(RULE_STATE).flush([]);
+    get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
+    get(KEY('soy')).flush({ exists: false });
     render();
     expect(text()).toContain('Não foi possível carregar as leituras');
   });
@@ -344,26 +365,28 @@ describe('FieldPage', () => {
 
     expect(text()).toContain('Não foi possível carregar as leituras');
     expect(text()).not.toContain('Nenhuma leitura neste período');
-    expect(page().querySelector('.alerts-panel')).toBeNull();
+    expect(panel('.alerts-panel')).not.toContain('Nenhum alerta aberto');
 
     // Nem enquanto a nova tentativa não responde.
     button('Atualizar').click();
     render();
     expect(text()).not.toContain('Nenhuma leitura neste período');
-    expect(page().querySelector('.alerts-panel')).toBeNull();
+    expect(panel('.alerts-panel')).not.toContain('Nenhum alerta aberto');
     get(FARMS).flush(FARM_LIST);
     get(STATUS('soy')).flush(status({ activeAlerts: [] }));
     get(SERIES('soy')).flush({ points: [] });
     get(WEATHER('soy')).flush(forecast());
     render();
     expect(page().querySelector('.reason')!.textContent).toBe('Há um alerta aberto.');
+    expect(panel('.alerts-panel')).toContain('Nenhum alerta aberto.');
+    expect(kpi('alerts')).toMatch(/Alertas abertos\s*0\s*Ver alertas/);
   });
 
   it('links to the alerts of this field', async () => {
     await open();
     answer();
 
-    expect(page().querySelector('.alerts-panel a')!.getAttribute('href')).toBe(
+    expect(page().querySelector('[data-kpi="alerts"] a')!.getAttribute('href')).toBe(
       '/alerts?fieldId=soy',
     );
   });
@@ -433,14 +456,11 @@ describe('FieldPage', () => {
     });
 
     expect(panel('.state-panel')).toContain('Sem dados');
-    expect([...page().querySelectorAll('.values dd')].map((d) => d.textContent!.trim())).toEqual([
-      '—',
-      '—',
-      '—',
-    ]);
-    expect(panel('.state-panel')).not.toContain('Sem leitura');
+    for (const name of ['moisture', 'temperature', 'rain', 'reading']) {
+      expect(kpi(name).trim()).toMatch(/—$/);
+    }
     expect(page().querySelector('.reason')!.textContent).toBe('Nenhuma leitura recebida.');
-    expect(page().querySelector('.alerts-panel')).toBeNull();
+    expect(panel('.alerts-panel')).toContain('Nenhum alerta aberto.');
     expect(text()).toContain('Nenhuma leitura neste período.');
     expect(text()).not.toMatch(/risco \d|Risco:|0%/i);
   });
@@ -494,6 +514,32 @@ describe('FieldPage', () => {
     get(STATUS('soy')).flush(status());
     render();
     expect(text()).toContain('Atualizado às 11:00');
+  });
+
+  it('offers the scenarios in order and sends the new ones', async () => {
+    await open();
+    answer();
+    page().querySelector<HTMLButtonElement>('.simulate-button')!.click();
+    render();
+    expect(
+      [...document.querySelectorAll('.p-menu a')].map((a) => a.textContent!.trim()),
+    ).toEqual([
+      'Condições normais',
+      'Seca',
+      'Calor intenso',
+      'Chuva forte',
+      'Risco de doença',
+      'Histórico com clima real (30 dias)',
+    ]);
+
+    [...document.querySelectorAll<HTMLElement>('.p-menu a')]
+      .find((a) => a.textContent!.trim() === 'Calor intenso')!
+      .click();
+    render();
+    reply(true);
+    const post = get(BURST);
+    expect(post.request.params.get('scenario')).toBe('heat');
+    post.flush(null, FAILURE);
   });
 
   it('simulates only after confirmation', async () => {
@@ -617,26 +663,88 @@ describe('FieldPage', () => {
   };
 
   it('changes tab by click and arrow keys, keeping it in the address', async () => {
-    await open();
+    await open('/fields/soy?tab=graficos');
     answer();
+    // Endereços antigos ou desconhecidos abrem as regras.
+    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['true', 'false']);
+    answerRules();
 
     tabs()[1].click();
     await settle();
-    expect(TestBed.inject(Router).url).toBe('/fields/soy?tab=regras');
-    get(RULES).flush([]);
-    get(RULE_STATE).flush([]);
-
-    tabs()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
-    await settle();
-    expect(tabs().map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true']);
-    expect(document.activeElement).toBe(tabs()[2]);
+    expect(TestBed.inject(Router).url).toBe('/fields/soy?tab=leituras');
     get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
     get(KEY('soy')).flush({ exists: false });
 
-    tabs()[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    tabs()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     await settle();
     expect(TestBed.inject(Router).url).toBe('/fields/soy');
-    expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
+    expect(document.activeElement).toBe(tabs()[0]);
+    expect(page().querySelector('app-rules-tab')).not.toBeNull();
+  });
+
+  const select = (label: string) =>
+    [...page().querySelectorAll('label')]
+      .find((l) => l.textContent!.trim().startsWith(label))!
+      .querySelector('select')!;
+  const choiceOf = (label: string) => {
+    const el = select(label);
+    return [...el.options].map((o) => o.textContent!.trim());
+  };
+
+  it('offers only the fields of the farm, and opens the worst field of the chosen one', async () => {
+    const farms = [
+      ...FARM_LIST,
+      {
+        id: 'boa',
+        name: 'Boa Vista',
+        fields: [field('cana', 'Talhão Cana'), field('cafe', 'Talhão Café')],
+      },
+      { id: 'empty', name: 'Vazia', fields: [] },
+    ];
+    const statuses = TestBed.inject(OpenAlerts);
+    statuses.refresh();
+    get(ALL_STATUS).flush([
+      status({ fieldId: 'cana', status: 'Normal', activeAlerts: [] }),
+      status({ fieldId: 'cafe', status: 'Critical' }),
+    ]);
+
+    await open('/fields/soy?range=30d');
+    get(FARMS).flush(farms);
+    get(STATUS('soy')).flush(status());
+    get(SERIES('soy')).flush(points());
+    get(WEATHER('soy')).flush(forecast());
+    render();
+
+    expect(choiceOf('Fazenda')).toEqual(['Santa Clara', 'Sem Mapa', 'Boa Vista']);
+    expect(choiceOf('Talhão')).toEqual(['Talhão Soja', 'Talhão Milho']);
+
+    const farm = select('Fazenda');
+    farm.value = 'boa';
+    farm.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(TestBed.inject(Router).url).toBe('/fields/cafe?range=30d');
+    expect(choiceOf('Talhão')).toEqual(['Talhão Cana', 'Talhão Café']);
+    expect(TestBed.inject(LastField).id).toBe('cafe');
+    get(STATUS('cafe')).flush(status());
+    get(SERIES('cafe')).flush(points());
+  });
+
+  it('gives the period numbers from the slots with readings only', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 0, 10, 12, 0));
+    const at = (day: number, moisture: number, rain: number) => ({
+      bucketStartUtc: new Date(2026, 0, day, 10).toISOString(),
+      avgSoilMoisturePercent: moisture,
+      avgTemperatureC: moisture / 2,
+      sumRainMm: rain,
+      count: 1,
+    });
+    await open();
+    answer('soy', { series: { points: [at(5, 20, 2), at(8, 50, 7)] } });
+
+    expect(kpi('moisture')).toContain('Por dia: 20% a 50% · média 35%');
+    expect(kpi('rain')).toContain('9 mm Maior dia: 7 mm (08/01)');
   });
 
   it('shows what each rule is watching', async () => {
@@ -804,7 +912,8 @@ describe('FieldPage', () => {
 
       tabs()[0].click();
       await settle();
-      tabs()[2].click();
+      answerRules();
+      tabs()[1].click();
       await settle();
       get(READINGS).flush({ items: [], page: 1, pageSize: 25, total: 0 });
       get(KEY('soy')).flush(existing);
