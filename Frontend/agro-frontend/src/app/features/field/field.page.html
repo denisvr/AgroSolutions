@@ -88,6 +88,13 @@
             </div>
           }
 
+          @if (series.error(); as message) {
+            <div class="notice series-error" role="alert">
+              <span>Não foi possível carregar as leituras. {{ message }}</span>
+              <button type="button" class="button" (click)="loadSeries()">Tentar novamente</button>
+            </div>
+          }
+
           @let now = status.data();
           <div class="verdict">
             @if (state(); as s) {
@@ -202,13 +209,6 @@
                 </button>
               }
             </div>
-
-            @if (series.error(); as message) {
-              <div class="notice series-error" role="alert">
-                <span>Não foi possível carregar as leituras. {{ message }}</span>
-                <button type="button" class="button" (click)="loadSeries()">Tentar novamente</button>
-              </div>
-            }
 
             @if (charts(); as c) {
               <section class="panel">

@@ -228,6 +228,7 @@ export interface paths {
                     count?: number;
                     stepSeconds?: number;
                     scenario?: string;
+                    onlyIfEmpty?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -241,6 +242,17 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };

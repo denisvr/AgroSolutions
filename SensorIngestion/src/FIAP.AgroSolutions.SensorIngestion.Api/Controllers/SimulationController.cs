@@ -57,20 +57,29 @@ public class SimulationController : ControllerBase
     /// - norain       → ausência de chuva por longo período
     /// - disease      → condições favoráveis a pragas/doenças
     /// </param>
+    /// <param name="onlyIfEmpty">
+    /// Só simula se o talhão não tem leituras, sem apagar nada. Se já tem, responde 409.
+    /// </param>
     /// <returns>
     /// Retorna HTTP 202 (Accepted) indicando que a simulação foi iniciada.
     /// </returns>
     [HttpPost("burst")]
     [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Burst(
         [FromQuery, NotEmpty] Guid fieldId,
         [FromQuery, Range(1, 2000)] int count = 50,
         [FromQuery, Range(1, 86400)] int stepSeconds = 60,
         [FromQuery] string scenario = "normal",
+        [FromQuery] bool onlyIfEmpty = false,
         CancellationToken ct = default)
     {
         // Gera leituras simuladas e publica como se fossem reais
-        await _sim.GenerateBurstAsync(fieldId, count, TimeSpan.FromSeconds(stepSeconds), scenario, ct);
+        if (!await _sim.GenerateBurstAsync(fieldId, count, TimeSpan.FromSeconds(stepSeconds), scenario, onlyIfEmpty, ct))
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict,
+                detail: "O talhão já tem leituras. Nada foi alterado.");
+        }
 
         return Accepted(new
         {

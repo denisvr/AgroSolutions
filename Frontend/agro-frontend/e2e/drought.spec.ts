@@ -117,6 +117,10 @@ test('a farm and a field placed on the map show on the overview until the farm i
   await page.goto('/farms');
   await page.getByRole('button', { name: `Excluir fazenda ${farm}` }).click();
   await confirm(page, 'Excluir');
+  // Só recarrega depois de o servidor responder, para não interromper a exclusão.
+  await expect(page.getByText('Fazenda excluída.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Nova fazenda' })).toBeVisible();
   await expect(page.getByRole('heading', { name: farm })).toHaveCount(0);
 
   await page.goto('/map');

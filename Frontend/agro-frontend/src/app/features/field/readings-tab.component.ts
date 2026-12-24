@@ -57,6 +57,14 @@ export class ReadingsTabComponent {
       const query = [this.fieldId(), this.from(), this.to(), this.page()];
       untracked(() => this.load(query.join('|')));
     });
+    // Com menos leituras que antes, a página pedida pode não existir mais.
+    effect(() => {
+      const result = this.readings.data();
+      if (!result || result.items.length) return;
+      untracked(() => {
+        if (this.page() > 1) this.page.set(Math.min(this.page() - 1, this.pages()));
+      });
+    });
     inject(DestroyRef).onDestroy(() => this.readings.cancel());
   }
 

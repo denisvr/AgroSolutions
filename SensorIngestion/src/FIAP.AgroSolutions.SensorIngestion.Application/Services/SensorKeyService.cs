@@ -19,11 +19,15 @@ public class SensorKeyService(ISensorKeyRepository keys, IUnitOfWork uow)
     }
 
     /// <summary>Cria a chave do talhão, no lugar da anterior se houver. É a única vez que ela aparece.</summary>
-    public async Task<CreatedSensorKeyResponse> CreateAsync(Guid fieldId, CancellationToken ct)
+    public Task<CreatedSensorKeyResponse> CreateAsync(Guid fieldId, CancellationToken ct) =>
+        CreateAsync(fieldId, retry: true, ct);
+
+    private async Task<CreatedSensorKeyResponse> CreateAsync(Guid fieldId, bool retry, CancellationToken ct)
     {
         var secret = "agro_" + Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
 
         var key = await keys.FindByFieldAsync(fieldId, ct);
+        var first = key is null;
         if (key is null)
         {
             key = new SensorKey { FieldId = fieldId };
@@ -33,7 +37,16 @@ public class SensorKeyService(ISensorKeyRepository keys, IUnitOfWork uow)
         key.KeyHash = Hash(secret);
         key.CreatedAtUtc = DateTime.UtcNow;
         key.LastUsedAtUtc = null;
-        await uow.SaveChangesAsync(ct);
+        try
+        {
+            await uow.SaveChangesAsync(ct);
+        }
+        // Outro pedido pode ter criado a primeira chave do talhão neste meio-tempo: tenta de novo, trocando-a.
+        catch (Exception) when (first && retry)
+        {
+            keys.Remove(key); // tira do contexto a chave que não entrou
+            return await CreateAsync(fieldId, retry: false, ct);
+        }
 
         return new(secret, key.CreatedAtUtc);
     }
@@ -52,10 +65,10 @@ public class SensorKeyService(ISensorKeyRepository keys, IUnitOfWork uow)
         (await keys.FindActiveByHashAsync(Hash(secret), ct))?.FieldId;
 
     /// <summary>Anota que a chave foi usada agora, no máximo uma vez por minuto.</summary>
-    public Task MarkUsedAsync(Guid fieldId, CancellationToken ct)
+    public Task MarkUsedAsync(Guid fieldId, string secret, CancellationToken ct)
     {
         var now = DateTime.UtcNow;
-        return keys.TouchAsync(fieldId, now, now - LastUseResolution, ct);
+        return keys.TouchAsync(fieldId, Hash(secret), now, now - LastUseResolution, ct);
     }
 
     // A chave tem 256 bits aleatórios: não há como adivinhar por tentativas nem por dicionário,

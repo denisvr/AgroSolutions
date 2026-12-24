@@ -441,7 +441,7 @@ public class FieldResetTests
         for (var i = 0; i < 2; i++)
         {
             await using var ctx = field.Context();
-            await new FieldStateRepository(ctx).ClearFieldAsync(field.FieldId, CancellationToken.None);
+            await new FieldStateRepository(ctx).ClearFieldAsync(field.FieldId, null, CancellationToken.None);
         }
 
         await using var after = field.Context();

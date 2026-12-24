@@ -137,7 +137,8 @@ export class FieldPage {
     this.status.error() ? null : (this.status.data()?.value.activeAlerts ?? null),
   );
   protected readonly rainTotal = computed(() => {
-    const series = this.series.data();
+    // Depois de uma falha, o total guardado é o de antes: não aparece como o de agora.
+    const series = this.series.error() ? null : this.series.data();
     return series ? total(series.rain) : null;
   });
   protected readonly rainLabel = computed(

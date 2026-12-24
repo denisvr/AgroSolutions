@@ -40,13 +40,23 @@ public class SensorSimulatorService
     /// - count: quantas leituras gerar
     /// - step: intervalo entre leituras (ex: 1 minuto)
     /// - scenario: tipo de cenário climático ("drought", "heat", etc)
+    /// - onlyIfEmpty: só simula um talhão sem leituras, e nunca apaga
     /// </summary>
-    public async Task GenerateBurstAsync(Guid fieldId, int count, TimeSpan step, string scenario, CancellationToken ct)
+    /// <returns>Falso quando onlyIfEmpty e o talhão já tem leituras: nada foi feito.</returns>
+    public async Task<bool> GenerateBurstAsync(Guid fieldId, int count, TimeSpan step, string scenario, bool onlyIfEmpty, CancellationToken ct)
     {
         // Normaliza o cenário para evitar erro por maiúscula/espaço
         scenario = (scenario ?? "normal").Trim().ToLowerInvariant();
 
-        await _readings.ClearFieldAsync(fieldId, ct);
+        // Com onlyIfEmpty não há limpeza: uma leitura que chegue durante a simulação também fica.
+        if (!onlyIfEmpty)
+        {
+            await _readings.ClearFieldAsync(fieldId, ct);
+        }
+        else if ((await _readings.GetByFieldAsync(fieldId, null, null, 1, ct)).Count > 0)
+        {
+            return false;
+        }
 
         // 👉 Criamos leituras NO PASSADO, com a última medida agora
         // Ex: 50 leituras * 1 minuto = começamos 49 minutos atrás
@@ -142,6 +152,8 @@ public class SensorSimulatorService
 
             await _readings.CreateAsync(req, ct);
         }
+
+        return true;
     }
 
     public async Task GenerateWeatherHistoryAsync(

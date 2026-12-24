@@ -39,10 +39,19 @@ export class RulesTabComponent {
     return rules && states ? watchRules(rules, states, this.openAlerts()) : null;
   });
   protected readonly attention = computed(
-    () => this.watched()?.filter((w) => w.status !== 'unmet') ?? [],
+    () => this.watched()?.filter((w) => w.status !== 'unmet' && w.status !== 'nodata') ?? [],
   );
-  protected readonly unmet = computed(
-    () => this.watched()?.filter((w) => w.status === 'unmet') ?? [],
+  /** As regras sem nada a mostrar, em listas curtas. */
+  protected readonly quiet = computed(() =>
+    [
+      { status: 'nodata', title: 'Sem dados suficientes' },
+      { status: 'unmet', title: 'Condição não atendida' },
+    ]
+      .map((group) => ({
+        ...group,
+        items: this.watched()?.filter((w) => w.status === group.status) ?? [],
+      }))
+      .filter((group) => group.items.length),
   );
   protected readonly describe = describeRule;
   protected readonly severityOf = severityOf;

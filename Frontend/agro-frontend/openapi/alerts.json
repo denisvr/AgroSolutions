@@ -995,6 +995,7 @@
       "RuleStateResponse": {
         "required": [
           "alertActive",
+          "insufficientData",
           "ruleKey",
           "ruleName",
           "updatedAtUtc"
@@ -1033,6 +1034,9 @@
             "type": "number",
             "format": "double",
             "nullable": true
+          },
+          "insufficientData": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

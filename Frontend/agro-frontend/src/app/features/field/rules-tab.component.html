@@ -29,10 +29,10 @@
     </ul>
   }
 
-  @if (unmet().length) {
-    <h3>Condição não atendida</h3>
-    <ul class="unmet panel">
-      @for (item of unmet(); track item.rule.ruleKey) {
+  @for (group of quiet(); track group.status) {
+    <h3>{{ group.title }}</h3>
+    <ul class="panel quiet" [class]="group.status">
+      @for (item of group.items; track item.rule.ruleKey) {
         <li>
           {{ describe(item.rule) }}
           @if (item.cooldown) {

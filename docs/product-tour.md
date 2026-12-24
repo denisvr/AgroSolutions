@@ -1,63 +1,58 @@
 # Product tour
 
-The pages of the application. Except for the map, the screenshots show version 1 on Azure in February 2026 and come from the [recorded demo](https://www.youtube.com/watch?v=s24TW8aGrFE) (13 minutes, in Portuguese).
+The pages of the application. The screenshots show version 2.0 with simulated data. Version 1, on Azure in February 2026, is in the [recorded demo](https://www.youtube.com/watch?v=s24TW8aGrFE) (13 minutes, in Portuguese).
 
-## The story
+The front end was rewritten for version 2.0 around the question a farmer has when opening it: which field needs me now, and why? Every page has a light and a dark theme, works on a phone, and refreshes by itself while it is visible.
 
-A farmer signs in, opens a field and generates 30 days of readings. The platform stores them, evaluates the rules and shows what happened: soil moisture dropped below 30%, and the temperature later crossed 35 °C.
+There are no physical sensors. For the weather history simulation, the temperature and rainfall are **real hourly history from Open-Meteo** for the coordinates of the field, with slight noise added. Soil moisture is estimated from them: rain adds water, heat evaporates it.
 
-There are no physical sensors. The temperature and rainfall are **real hourly history from Open-Meteo** for the coordinates of the field, with slight noise added. Soil moisture is estimated from them: rain adds water, heat evaporates it.
+## Overview
 
-## Map
+![Overview: three fields need attention; each field has its state, soil moisture against the limit of its crop, and a place on the map](images/app-overview.png)
 
-![Map of the fields](images/app-map.jpg)
+The home page. Its title is the answer: how many fields need attention.
 
-Added in version 2.0. It is the home page, and answers one question: which field needs attention now?
-
-- Each field has one state, worst first: **critical**, **warning** (an open alert), **no data** (no reading ever, or none received in the last 24 hours) and **normal**.
-- A list, sorted by state and then by name, gives the first active alert, soil moisture against the drought limit of the crop, and how long ago the last reading arrived.
+- Each field has one state, worst first: **critical**, **warning** (an open alert, or moisture below the limit of the crop), **no data** (no reading ever, or none received in the last 24 hours) and **normal**.
+- Each row says why in one sentence, and shows soil moisture as a bar with a mark at the drought limit.
 - The map marks each field at its own coordinates, or else at those of its farm. Fields at the same point share a marker.
-- Selecting a row moves the map close to the field; selecting a marker finds the row. From there its field page opens.
 
-If the state cannot be loaded, fields appear as unavailable, never as normal. The page does not refresh by itself.
+If the state cannot be loaded, fields appear as unavailable, never as normal. On first use, when no field has readings, the page offers to generate simulated data.
 
-## Field page
+## Field
 
-![Field page of a soybean field: attention state, one drought alert, and 30 days of soil moisture against the crop limit](images/app-field.png)
+![Field page: state and reason, open alerts, charts and forecast](images/app-field.png)
 
-| Area | What it shows |
+The top gives the state and its reason, the last values and the open alerts. The tabs below give the detail:
+
+| Tab | What it shows |
 |---|---|
-| Header | A choice of field and of period (24 hours, 7 days or 30 days), when the data was loaded, refresh and simulate |
-| State | The same state as on the map, the last reading, soil moisture against the drought limit, temperature, and the rain in the period |
-| Active alerts | Severity, message and when each one started, critical first, with a link to the alerts of this field |
-| Charts | Soil moisture with the drought limit, temperature and rainfall. Hours without readings are left empty. The same values are available in a table |
-| Forecast | Current weather and the next 5 days from Open-Meteo, with the rain expected in 3 days |
+| Charts | Soil moisture with the drought limit, temperature and rainfall over 24 hours, 7 days or 30 days. Hours without readings are left empty. The same values are available in a table |
+| Rules | How close each rule is to opening an alert, and which ones are open |
+| Readings | The raw readings with a period filter, and the [key of the sensors](running-locally.md#sending-readings-as-a-sensor) of this field |
 
-Each area loads on its own and shows its own error, so a failed call never looks like missing data. A field without readings shows "no data" and dashes, never zeros.
+The forecast gives the next 5 days from Open-Meteo. Each area loads on its own and shows its own error, so a failed call never looks like missing data. A field without readings shows "no data" and dashes, never zeros.
 
-The version 1 dashboard also had a risk score, trends, minimum and maximum values and written "insights". They are gone: their weights were invented in the front end and competed with the [rule engine](alert-engine.md).
+The version 1 dashboard also had a risk score, trends and written "insights". They are gone: their weights were invented in the front end and competed with the [rule engine](alert-engine.md).
 
 ## Alerts
 
 ![Open alerts of every field, each with its severity, type, field, farm and a button to resolve it](images/app-alerts.png)
 
-| View | What it shows |
-|---|---|
-| All fields (`/alerts`) | The open alerts of every field, critical first and then newest, each with its field and farm |
-| One field (`/alerts?fieldId=...`) | Open alerts, resolved ones or both, 50 at a time, and a button that resolves the open ones listed, after a confirmation |
+The open alerts of every field, critical first. Choosing one field also gives its resolved alerts, and a button that resolves all the open ones listed, after a confirmation.
 
-Each alert gives its severity, type, message and when it started; a resolved one also says when. An alert closes by itself when the condition ends, and can also be resolved by hand. Resolving does not change the field: if the condition continues, a new reading can raise the alert again after the interval of the rule (see [Alert engine](alert-engine.md#opening-and-closing-alerts)).
+An alert closes by itself when the condition ends, and can also be resolved by hand. Resolving does not change the field: if the condition continues, a new reading can raise the alert again after the interval of the rule (see [Alert engine](alert-engine.md#opening-and-closing-alerts)).
 
-## Rule engine
+## Farms
 
-![Configured rules with kind, metric, condition, duration and state](images/app-rule-engine.png)
+![Farms and their fields, with the form that picks a location on a map](images/app-farms.png)
 
-This page makes the engine transparent. It lists the configured rules and, for a selected field, the current state of each one. The screenshot shows the rules of version 1; see [Alert engine](alert-engine.md) for the current ones.
+Farms and their fields on one page. A location is picked on a map, or typed.
 
-## Other pages
+## Rules
 
-- **Farms:** create and edit farms and fields, with their crop and coordinates.
-- **Sensor:** raw readings, including the delay between measurement and arrival. Useful for troubleshooting.
+![The alert rules as sentences, each with its severity and when it closes](images/app-rules.png)
+
+Each rule as a sentence: when it opens an alert and when it closes it. The sentences are built from the configuration that the [rule engine](alert-engine.md) uses.
 
 ## Simulation scenarios
 

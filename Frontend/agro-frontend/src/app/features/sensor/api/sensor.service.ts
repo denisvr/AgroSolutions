@@ -74,12 +74,15 @@ export class SensorApiService {
     count?: number;
     stepSeconds?: number;
     scenario?: SimulationScenario;
+    /** O servidor recusa (409) se o talhão já tiver leituras, em vez de substituí-las. */
+    onlyIfEmpty?: boolean;
   }): Observable<unknown> {
     let params = new HttpParams().set('fieldId', args.fieldId);
 
     if (args.count != null) params = params.set('count', String(args.count));
     if (args.stepSeconds != null) params = params.set('stepSeconds', String(args.stepSeconds));
     if (args.scenario) params = params.set('scenario', args.scenario);
+    if (args.onlyIfEmpty) params = params.set('onlyIfEmpty', 'true');
 
     return this.http.post(`${this.ingestionUrl}/api/simulate/burst`, null, { params });
   }

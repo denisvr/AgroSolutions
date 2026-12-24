@@ -2,10 +2,10 @@ import { RuleEngineRule, RuleState } from '../rule-engine/api/rule-engine.models
 
 // O que o motor está vendo no talhão, para cada regra. Sem Angular.
 
-export type WatchStatus = 'open' | 'unknown' | 'resolved' | 'counting' | 'unmet';
+export type WatchStatus = 'open' | 'unknown' | 'resolved' | 'counting' | 'nodata' | 'unmet';
 
 /** Do que mais pede atenção ao que não pede. */
-const ORDER: WatchStatus[] = ['open', 'unknown', 'resolved', 'counting', 'unmet'];
+const ORDER: WatchStatus[] = ['open', 'unknown', 'resolved', 'counting', 'nodata', 'unmet'];
 
 export interface RuleWatch {
   rule: RuleEngineRule;
@@ -64,6 +64,10 @@ export function watchRules(
         } else {
           text = `${where} há ${durationText(elapsed)}`;
         }
+      } else if (!state || state.insufficientData) {
+        // O motor ainda não avaliou a regra, ou os dados não cobrem a janela dela.
+        status = 'nodata';
+        text = 'Sem dados suficientes';
       }
 
       const cooldown = state?.cooldownRemainingMinutes;

@@ -168,6 +168,11 @@ export class FarmsPage {
         this.deleting.update((ids) => new Set(ids).add(id));
         this.deleteError.set(null);
         this.restoreFocus();
+        const origin = this.trigger;
+        // A resposta pode demorar: com um diálogo aberto ou o foco já em outro lugar, fica onde está.
+        const stillHere = () =>
+          !this.editing() &&
+          [null, document.body, origin].includes(document.activeElement as HTMLElement | null);
 
         // Sem cancelar ao sair da tela: o pedido já pode estar no servidor.
         request.subscribe({
@@ -176,7 +181,7 @@ export class FarmsPage {
             this.farms.data.update((farms) => farms && remove(farms));
             this.messages.add({ severity: 'success', summary: done });
             this.changed();
-            this.restoreFocus();
+            if (stillHere()) this.restoreFocus(origin);
           },
           error: (error: unknown) => {
             this.deleting.update((ids) => new Set([...ids].filter((x) => x !== id)));
@@ -193,10 +198,10 @@ export class FarmsPage {
   }
 
   /** No botão que abriu; se ele sumiu com o que foi excluído, no título. */
-  private restoreFocus() {
+  private restoreFocus(trigger = this.trigger) {
     if (this.destroyRef.destroyed) return;
     const focus = () => {
-      const target = this.trigger?.isConnected ? this.trigger : this.heading()?.nativeElement;
+      const target = trigger?.isConnected ? trigger : this.heading()?.nativeElement;
       target?.focus();
     };
     focus();

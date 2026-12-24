@@ -15,9 +15,9 @@
 
 </div>
 
-![Field page of a soybean field: attention state, one drought alert, and 30 days of soil moisture against the crop limit](docs/images/app-field.png)
+![Overview: three fields need attention; each field has its state, soil moisture against the limit of its crop, and a place on the map](docs/images/app-overview.png)
 
-<div align="center"><sub>Version 2.0 running locally: 30 days of real weather data for Sorriso, Brazil, and the drought alert that the engine raised.</sub></div>
+<div align="center"><sub>Version 2.0 running locally with simulated readings. The engine raised the alerts.</sub></div>
 
 ## The challenge
 
@@ -212,7 +212,6 @@ Not verified yet in version 2.0: sign-in with a real Entra ID tenant, Apple Sili
 
 Looking at it now, these are the gaps I would close first:
 
-- **Tests:** the front-end unit tests only cover application startup, access tokens, the development sign-in, and the map, field and alerts pages. There is a single end-to-end test.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
 
 ## About me

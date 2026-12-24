@@ -191,6 +191,22 @@ describe('FarmsPage', () => {
     expect(text()).not.toContain('Abrir');
   });
 
+  it('leaves the focus in the dialog opened while a slow delete was running', async () => {
+    await open();
+    await click('.delete-field');
+    await click(confirmButton('Excluir'));
+    const request = get(`${FIELDS}/soy`, 'DELETE');
+
+    await click('.new-farm');
+    $('#name').focus();
+    request.flush(null);
+    await settle();
+
+    expect(document.activeElement).toBe($('#name'));
+    get(STATUSES).flush([]);
+    get(ALL).flush([santaClara()]);
+  });
+
   it('edits a field, saying which drought limit its crop gets', async () => {
     await open();
     await click('[aria-label="Editar talhão Talhão Soja"]');

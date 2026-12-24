@@ -13,6 +13,9 @@ public interface ISensorKeyRepository
 
     void Remove(SensorKey key);
 
-    /// <summary>Grava o último uso na hora, se o anterior for mais antigo que <paramref name="olderThan"/>.</summary>
-    Task TouchAsync(Guid fieldId, DateTime now, DateTime olderThan, CancellationToken ct);
+    /// <summary>
+    /// Grava o último uso na hora, se o anterior for mais antigo que <paramref name="olderThan"/>
+    /// e a chave do talhão ainda for a de <paramref name="keyHash"/>.
+    /// </summary>
+    Task TouchAsync(Guid fieldId, byte[] keyHash, DateTime now, DateTime olderThan, CancellationToken ct);
 }

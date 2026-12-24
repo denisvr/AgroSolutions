@@ -7,6 +7,7 @@ using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Repositories;
 using FIAP.AgroSolutions.SensorIngestion.Tests.TestCommon.Db;
 using FluentAssertions;
+using System.Text.Json;
 
 namespace FIAP.AgroSolutions.SensorIngestion.Tests.Integration.Application.Services;
 
@@ -36,7 +37,7 @@ public sealed class SimulationTests : IAsyncDisposable
     [Fact]
     public async Task A_burst_replaces_the_readings_of_the_field_and_says_so_before_sending_the_new_ones()
     {
-        await Simulator(new Weather()).GenerateBurstAsync(_fieldId, 3, TimeSpan.FromHours(1), "normal", CancellationToken.None);
+        await Simulator(new Weather()).GenerateBurstAsync(_fieldId, 3, TimeSpan.FromHours(1), "normal", onlyIfEmpty: false, CancellationToken.None);
 
         Readings().Should().HaveCount(3).And.NotContain(x => x.Id == _old.Id);
         _ctx.SensorReadings.Should().Contain(x => x.Id == _otherField.Id);
@@ -45,6 +46,10 @@ public sealed class SimulationTests : IAsyncDisposable
         events.Select(x => x.Type).Should().Equal(
             "SensorReadingsCleared", "SensorReadingReceived", "SensorReadingReceived", "SensorReadingReceived");
         events[0].Payload.Should().Contain("\"eventType\":\"SensorReadingsCleared\"").And.Contain(_fieldId.ToString());
+
+        // O Alerts usa o instante da limpeza para não apagar o que chegou depois dela.
+        var clearedAt = JsonDocument.Parse(events[0].Payload).RootElement.GetProperty("clearedAtUtc").GetDateTime();
+        Readings().Should().OnlyContain(x => x.ReceivedAtUtc >= clearedAt);
     }
 
     [Fact]
@@ -52,7 +57,7 @@ public sealed class SimulationTests : IAsyncDisposable
     {
         var before = DateTime.UtcNow;
 
-        await Simulator(new Weather()).GenerateBurstAsync(_fieldId, 49, TimeSpan.FromMinutes(30), "drought", CancellationToken.None);
+        await Simulator(new Weather()).GenerateBurstAsync(_fieldId, 49, TimeSpan.FromMinutes(30), "drought", onlyIfEmpty: false, CancellationToken.None);
 
         var readings = Readings();
         readings[^1].MeasuredAtUtc.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTime.UtcNow);

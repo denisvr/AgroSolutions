@@ -16,6 +16,10 @@ public interface IFieldStateRepository
     /// <summary>Cultura do talhão na cópia vinda do Farm; nulo quando ainda não se sabe.</summary>
     Task<string?> GetCropAsync(Guid fieldId, CancellationToken ct);
 
-    /// <summary>Apaga, em uma transação, as leituras, o estado e os alertas do talhão.</summary>
-    Task ClearFieldAsync(Guid fieldId, CancellationToken ct);
+    /// <summary>
+    /// Apaga, em uma transação, as leituras, o estado e os alertas do talhão. Não apaga nada se o talhão
+    /// já tem uma leitura recebida no instante <paramref name="clearedAtUtc"/> ou depois: a limpeza
+    /// chegou atrasada. Sem o instante (evento antigo), apaga sempre.
+    /// </summary>
+    Task ClearFieldAsync(Guid fieldId, DateTime? clearedAtUtc, CancellationToken ct);
 }

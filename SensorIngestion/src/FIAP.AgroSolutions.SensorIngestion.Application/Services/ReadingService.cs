@@ -93,10 +93,13 @@ public class ReadingService
     {
         await _readings.DeleteByFieldAsync(fieldId, ct);
 
+        // Vai no evento para o Alerts não apagar, numa reentrega, o que chegou depois.
+        var clearedAtUtc = DateTime.UtcNow;
+
         await _outbox.EnqueueAsync(
             type: "SensorReadingsCleared",
-            payload: JsonSerializer.Serialize(new { eventType = "SensorReadingsCleared", fieldId }),
-            occurredAtUtc: DateTime.UtcNow,
+            payload: JsonSerializer.Serialize(new { eventType = "SensorReadingsCleared", fieldId, clearedAtUtc }),
+            occurredAtUtc: clearedAtUtc,
             ct: ct
         );
 

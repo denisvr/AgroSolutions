@@ -253,6 +253,84 @@ describe('FieldPage', () => {
     expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
   });
 
+  it('does not show an old rain total as current, and says so in every tab', async () => {
+    await open();
+    answer();
+    expect(panel('.values')).toContain('4,5 mm');
+
+    button('Atualizar').click();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(status());
+    get(SERIES('soy')).flush(null, FAILURE);
+    get(WEATHER('soy')).flush(forecast());
+    render();
+
+    expect(panel('.values')).not.toContain('4,5 mm');
+    page().querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    await harness.fixture.whenStable();
+    render();
+    get(RULES).flush([]);
+    get(RULE_STATE).flush([]);
+    render();
+    expect(text()).toContain('Não foi possível carregar as leituras');
+  });
+
+  it('goes back to the last page when the one shown no longer exists', async () => {
+    await open('/fields/soy?tab=leituras');
+    answer();
+    get(KEY('soy')).flush({ exists: false });
+    const reading = {
+      id: 'r1',
+      measuredAtUtc: '2026-12-01T10:00:00Z',
+      receivedAtUtc: '2026-12-01T10:00:00Z',
+      soilMoisturePercent: 28,
+      temperatureC: 30,
+      rainMm: 0,
+    };
+    const flushPage = async (items: object[], total: number) => {
+      const request = get(READINGS);
+      request.flush({ items, page: 1, pageSize: 25, total });
+      await harness.fixture.whenStable();
+      render();
+      return request.request.params.get('page');
+    };
+    const next = async () => {
+      page().querySelector<HTMLButtonElement>('.pager .next')!.click();
+      await harness.fixture.whenStable();
+      render();
+    };
+    await flushPage([reading], 60);
+    await next();
+    await flushPage([reading], 60);
+    await next();
+    await flushPage([reading], 60);
+
+    button('Atualizar').click();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(status());
+    get(SERIES('soy')).flush(points());
+    get(WEATHER('soy')).flush(forecast());
+    await harness.fixture.whenStable();
+    get(KEY('soy')).flush({ exists: false });
+    expect(await flushPage([], 30)).toBe('3');
+    expect(await flushPage([reading], 30)).toBe('2');
+    expect(panel('.pager')).toContain('Página 2 de 2');
+  });
+
+  it('simulates at least the 24 hours the drought rule needs', async () => {
+    await open('/fields/soy?range=24h');
+    answer();
+
+    simulate('Seca');
+    const post = get(BURST);
+    const { params } = post.request;
+    expect(
+      (Number(params.get('count')) - 1) * Number(params.get('stepSeconds')),
+    ).toBeGreaterThanOrEqual(24 * 3600);
+    expect(params.has('onlyIfEmpty')).toBe(false);
+    post.flush(null, FAILURE);
+  });
+
   it('does not show the empty texts together with a failed refresh', async () => {
     await open();
     answer('soy', { status: status({ activeAlerts: [] }), series: { points: [] } });
@@ -658,7 +736,10 @@ describe('FieldPage', () => {
       severity: 'Warning',
       isEnabled: true,
     };
-    const active = [{ ruleKey: 'DroughtV1', alertActive: true, minutesInCondition: 3000 }];
+    const active = [
+      { ruleKey: 'DroughtV1', alertActive: true, minutesInCondition: 3000 },
+      { ruleKey: 'Cold', alertActive: false },
+    ];
     await open('/fields/soy?tab=regras');
     answer('soy', { status: status({ activeAlerts: [] }) });
     get(RULES).flush([rule, { ...rule, ruleKey: 'Cold', type: 'Cold' }]);

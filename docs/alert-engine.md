@@ -122,6 +122,19 @@ A window rule adds the rain measured in the last period, including the current r
 - The rain event rules (heavy and extreme rain) stay open until 24 hours pass since the condition was last met.
 - If the user resolves an alert and the condition continues, the rule fires again only after its interval since the last alert: the cooldown, or the duration when there is none.
 
+## State of the rules
+
+`GET /api/rule-engine/state?fieldId=` returns, for each rule already evaluated on the field:
+
+| Field | Meaning |
+|---|---|
+| `alertActive` | The rule fired and its condition has not ended, even if the alert was resolved by hand |
+| `minutesInCondition` | Measured minutes since a duration rule started counting; null when it is not counting |
+| `cooldownRemainingMinutes` | Minutes until the rule may open another alert. It has a value only after an alert was resolved by hand, while the condition has not ended and the interval above is running. Otherwise null, also while the alert is open |
+| `insufficientData` | True when a window rule cannot tell yet: the data does not cover the whole window and the total does not decide by itself. It tells "not enough data" apart from "condition not met". False for the other rules |
+
+Both times are counted from the latest measurement of the field, like the rules. `insufficientData` is worked out from the stored readings, late ones included.
+
 ## Configured rules
 
 | Rule | Condition | Time | Closes |
@@ -139,9 +152,9 @@ An alert message gives the value of the reading that raised it and the limit use
 
 The rules are seeded only into an empty table. A database created before these values keeps its old limits, without margins: reset it (`docker compose down --volumes` when running locally). The text of the messages is updated at every start.
 
-The screenshot shows the rules of version 1, with shorter demo values and no threshold for extreme rain.
+The application shows them as sentences:
 
-![Configured rules in the application](images/app-rule-engine.png)
+![The alert rules as sentences, each with its severity and when it closes](images/app-rules.png)
 
 ## Known issues
 

@@ -49,11 +49,11 @@
       <div class="notice" role="alert">A simulação falhou em pelo menos um talhão. {{ message }}</div>
     }
 
-    @if (demo() === 'waiting') {
+    @if (demo() === 'waiting' && demoPending()) {
       <p class="notice" role="status">
         Leituras simuladas enviadas. Elas aparecem aqui em alguns segundos.
       </p>
-    } @else if (firstRun()) {
+    } @else if (firstRun() && demo() !== 'waiting') {
       <section class="panel demo">
         <div>
           <h2>Comece com dados de demonstração</h2>

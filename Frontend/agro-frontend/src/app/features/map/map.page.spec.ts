@@ -237,10 +237,17 @@ describe('MapPage', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       page().querySelector<HTMLButtonElement>('.demo button')!.click();
       const posts = http.match((r) => r.url === BURST_URL);
-      expect(posts.map((p) => p.request.params.toString())).toEqual([
-        'fieldId=soy&count=48&stepSeconds=1800&scenario=drought',
-        'fieldId=corn&count=48&stepSeconds=1800&scenario=disease',
+      const sent = posts.map((p) => p.request.params);
+      expect(sent.map((p) => [p.get('fieldId'), p.get('scenario')])).toEqual([
+        ['soy', 'drought'],
+        ['corn', 'disease'],
       ]);
+      for (const params of sent) {
+        // A regra de seca precisa de 24 horas de leituras.
+        const span = (Number(params.get('count')) - 1) * Number(params.get('stepSeconds'));
+        expect(span).toBeGreaterThanOrEqual(24 * 3600);
+        expect(params.get('onlyIfEmpty')).toBe('true');
+      }
       posts.forEach((p) => p.flush({}));
 
       vi.advanceTimersByTime(1000);
@@ -253,6 +260,42 @@ describe('MapPage', () => {
       // Só o último pedido fica de pé; os anteriores foram trocados.
       http.match(FARMS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(FARMS));
       http.match(STATUS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(statuses()));
+      vi.useRealTimers();
+    });
+
+    const press = async () => {
+      await answer(FARMS, []);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      page().querySelector<HTMLButtonElement>('.demo button')!.click();
+      return http.match((r) => r.url === BURST_URL);
+    };
+    const refreshAfter = (ms: number, status: object) => {
+      vi.advanceTimersByTime(ms);
+      http.match(FARMS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(FARMS));
+      http.match(STATUS_URL).filter((r) => !r.cancelled).forEach((r) => r.flush(status));
+      TestBed.tick();
+    };
+
+    it('keeps the notice only until every simulated field has readings', async () => {
+      (await press()).forEach((p) => p.flush({}));
+
+      refreshAfter(1000, [statuses()[0]]);
+      expect(text()).toContain('Leituras simuladas enviadas');
+      refreshAfter(2000, statuses());
+      expect(text()).not.toContain('Leituras simuladas enviadas');
+      refreshAfter(20_000, statuses());
+      vi.useRealTimers();
+    });
+
+    it('takes a 409 as a field that already has data, not as a failure', async () => {
+      const [soy, corn] = await press();
+      soy.flush({}, { status: 409, statusText: 'Conflict' });
+      corn.flush({});
+
+      refreshAfter(1000, statuses());
+      expect(text()).not.toContain('A simulação falhou');
+      expect(text()).not.toContain('Leituras simuladas enviadas');
+      refreshAfter(20_000, statuses());
       vi.useRealTimers();
     });
 

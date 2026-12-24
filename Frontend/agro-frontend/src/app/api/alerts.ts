@@ -652,6 +652,7 @@ export interface components {
             minutesInCondition?: number | null;
             /** Format: double */
             cooldownRemainingMinutes?: number | null;
+            insufficientData: boolean;
         };
         SensorReadingResponse: {
             /** Format: uuid */

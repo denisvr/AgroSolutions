@@ -32,7 +32,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Overview page (`/map`) | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; Leaflet is used by `field-map.component.ts` and `shared/location-picker.component.ts`, with the common setup in `shared/leaflet.ts` |
 | Field page (`/fields/:id`) | `Frontend/agro-frontend/src/app/features/field/`: chart, rule and reading logic in the `*-model.ts` files; sensor key in `sensor-key.component.ts`; only `time-chart.component.ts` uses chart.js |
 | Other pages | `Frontend/agro-frontend/src/app/features/`: `alerts/pages/` (`/alerts`, or `/alerts?fieldId=` for one field), `farm/farms.page.ts` (`/farms`), `rule-engine/rules.page.ts` (`/rules`) |
-| End-to-end test | `Frontend/agro-frontend/e2e/`: one Playwright test against the compose system, also run by CI |
+| End-to-end tests | `Frontend/agro-frontend/e2e/`: two Playwright tests against the compose system, also run by CI |
 | Shared by the pages | `Frontend/agro-frontend/src/app/shared/` (field state, rule sentences, request state, error messages, auto refresh), global styles and tokens in `src/styles.scss`, open alerts and the menu count in `src/app/core/open-alerts.ts` |
 | API types in the front end | `Frontend/agro-frontend/openapi/*.json` (copies of each API's OpenAPI document) and `src/app/api/*.ts` (generated from them; do not edit) |
 | Development sign-in | `Shared/FIAP.AgroSolutions.ServiceDefaults/DevelopmentSignIn.cs`, `Frontend/agro-frontend/src/app/core/auth/auth.providers.local.ts` |
@@ -82,13 +82,14 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 ## How we work
 
 - Talk to the owner in Portuguese. Documentation and commits are in English.
-- One branch and one pull request per step. The owner decides every merge.
-- A fix comes with a test that failed before it. Documentation changes in the same pull request.
+- Finished and tested work goes straight to `main`; a pull request is optional. The history defines the versions: the `hackathon-final` tag is 1.0, `main` is 2.0.
+- No personal data in code, documents, images, commit messages or pull requests. Commit with the GitHub noreply address.
+- A fix comes with a test that failed before it. Documentation changes together with the code.
 - State only what was verified, and say what was not tested.
 - Three models share the work, all at medium effort:
-  - **Claude Opus 5.6** plans, reviews, tests in the browser and opens the pull request.
+  - **Claude Opus 5.6** plans, reviews and tests in the browser.
   - **Claude Sonnet 5.6** implements, as a subagent.
-  - **Codex Sol** (`gpt-6.2-sol`) reviews the diff independently, read-only, when the Codex CLI is available. If it is not, say so in the pull request. Opus checks each finding before acting on it.
+  - **Codex Sol** (`gpt-6.2-sol`) reviews the diff independently, read-only, when the Codex CLI is available. If it is not, say so. Opus checks each finding before acting on it.
 - Ask before making the repository public, creating paid resources or touching accounts. Never move the `hackathon-final` tag, and never add the course material in `../docs`.
 - Decided: keep three microservices without Users, Angular with PrimeNG, Leaflet with OpenStreetMap. Out of scope: Kubernetes or infrastructure as code without a real environment, API gateway, MediatR, MassTransit, Aspire, and AI or a DSL in the rule engine.
 

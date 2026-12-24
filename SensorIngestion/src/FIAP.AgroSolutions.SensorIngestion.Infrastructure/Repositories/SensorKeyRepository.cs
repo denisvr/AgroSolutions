@@ -19,8 +19,8 @@ public class SensorKeyRepository(IngestionDbContext db) : ISensorKeyRepository
 
     public void Remove(SensorKey key) => db.SensorKeys.Remove(key);
 
-    public Task TouchAsync(Guid fieldId, DateTime now, DateTime olderThan, CancellationToken ct) =>
+    public Task TouchAsync(Guid fieldId, byte[] keyHash, DateTime now, DateTime olderThan, CancellationToken ct) =>
         db.SensorKeys
-            .Where(k => k.FieldId == fieldId && (k.LastUsedAtUtc == null || k.LastUsedAtUtc < olderThan))
+            .Where(k => k.FieldId == fieldId && k.KeyHash == keyHash && (k.LastUsedAtUtc == null || k.LastUsedAtUtc < olderThan))
             .ExecuteUpdateAsync(s => s.SetProperty(k => k.LastUsedAtUtc, now), ct);
 }

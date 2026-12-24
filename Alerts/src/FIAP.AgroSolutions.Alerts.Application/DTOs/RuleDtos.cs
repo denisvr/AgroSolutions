@@ -19,6 +19,13 @@ public record RuleEngineRuleResponse(
     decimal? ClearMargin
 );
 
+/// <param name="CooldownRemainingMinutes">
+/// Minutos até a regra poder abrir outro alerta, no tempo das medições: só depois de o alerta ser
+/// resolvido à mão com a condição ainda não encerrada. Nulo sem essa espera.
+/// </param>
+/// <param name="InsufficientData">
+/// Verdadeiro quando a regra ainda não pode concluir porque os dados não cobrem a janela dela.
+/// </param>
 public record RuleStateResponse(
     string RuleKey,
     string RuleName,
@@ -27,7 +34,8 @@ public record RuleStateResponse(
     DateTime? LastTriggeredAtUtc,
     DateTime UpdatedAtUtc,
     double? MinutesInCondition,
-    double? CooldownRemainingMinutes
+    double? CooldownRemainingMinutes,
+    bool InsufficientData
 );
 
 public record CropDroughtLimitResponse(

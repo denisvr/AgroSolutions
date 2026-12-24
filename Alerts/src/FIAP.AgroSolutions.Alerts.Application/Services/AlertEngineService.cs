@@ -125,15 +125,7 @@ public class AlertEngineService
                 var from = measuredAtUtc - TimeSpan.FromMinutes(rule.DurationMinutes.Value);
                 // A leitura atual ainda não foi salva, então a consulta não a inclui.
                 value = evt.RainMm + await _readings.SumRainAsync(state.FieldId, from, measuredAtUtc, ct);
-                met = Compare(value, rule.Operator, limit);
-
-                // Um total acima do limite vale mesmo com falhas; abaixo, só com a janela inteira de dados.
-                var lowerLimit = rule.Operator is ComparisonOp.GreaterThan or ComparisonOp.GreaterOrEqual;
-                var aboveLimit = met == lowerLimit;
-                if (!aboveLimit && !(state.ContinuousSinceUtc <= from))
-                {
-                    met = null;
-                }
+                met = EvaluateTotal(rule, limit, value, state.ContinuousSinceUtc, from);
                 break;
 
             default:
@@ -149,6 +141,22 @@ public class AlertEngineService
             await CloseAsync(rule, ruleState, state.FieldId, measuredAtUtc, decisions, ct);
         }
     }
+
+    /// <summary>
+    /// Um total acima do limite vale mesmo com falhas; abaixo, só com a janela inteira de dados.
+    /// Nulo quando ainda não dá para concluir.
+    /// </summary>
+    internal static bool? EvaluateTotal(AlertRule rule, decimal limit, decimal total, DateTime? continuousSinceUtc, DateTime from)
+    {
+        var met = Compare(total, rule.Operator, limit);
+        var lowerLimit = rule.Operator is ComparisonOp.GreaterThan or ComparisonOp.GreaterOrEqual;
+        var aboveLimit = met == lowerLimit;
+        return aboveLimit || continuousSinceUtc <= from ? met : null;
+    }
+
+    /// <summary>Depois de o usuário resolver o alerta, tempo desde o último disparo até a regra abrir outro.</summary>
+    internal static TimeSpan RepeatInterval(AlertRule rule) =>
+        TimeSpan.FromMinutes(rule.CooldownMinutes ?? rule.DurationMinutes ?? 0);
 
     private sealed record Decision(string Name, string RuleKey);
 
@@ -222,8 +230,7 @@ public class AlertEngineService
         }
 
         // AlertActive sem alerta aberto: o usuário resolveu e a condição continua.
-        var interval = TimeSpan.FromMinutes(rule.CooldownMinutes ?? rule.DurationMinutes ?? 0);
-        if (ruleState.AlertActive && measuredAtUtc - ruleState.LastTriggeredAtUtc < interval)
+        if (ruleState.AlertActive && measuredAtUtc - ruleState.LastTriggeredAtUtc < RepeatInterval(rule))
         {
             return;
         }

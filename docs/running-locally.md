@@ -63,7 +63,7 @@ curl -H "$ANA" -X POST "http://localhost:5266/api/simulate/burst?fieldId=$FIELD&
 curl -H "$ANA" http://localhost:5036/api/fields/$FIELD/status
 ```
 
-The simulation replaces the readings and alerts of the field. It sends 49 dry readings, 30 minutes apart, which span the 24 hours of the drought rule; after a few seconds the status shows the alert.
+The simulation replaces the readings and alerts of the field. With `onlyIfEmpty=true`, the burst simulation instead runs only on a field without readings in Sensor Ingestion and never clears it; otherwise it answers 409. It sends 49 dry readings, 30 minutes apart, which span the 24 hours of the drought rule; after a few seconds the status shows the alert.
 
 These lines are for a Bash shell. A new field, including the sample ones on the first start, takes a moment to be known by Sensor Ingestion and Alerts; until then they answer 404.
 
@@ -92,7 +92,7 @@ docker compose run --rm alerts redeliver sensor.readings
 
 The queues are `sensor.readings`, `sensor-ingestion.fields` and `alerts.fields`; give the name without `.dead`. The command moves the messages that are waiting when it starts, prints how many, and exits without starting an API. A message that fails again returns to the dead-letter queue. The `farm` and `sensor-ingestion` images have the same command.
 
-A message sent back arrives after newer ones. A reading that is older than the last one processed is only stored by Alerts. An old field event can put back a crop that has since changed, and a reading from before a simulation returns to the field.
+A message sent back arrives after newer ones. A reading that is older than the last one processed is only stored by Alerts. An old field event can put back a crop that has since changed, and a reading from before a simulation returns to the field. The event that clears a field for a simulation is ignored when Alerts already has a reading of that field received at or after the clear; the older readings and alerts of the field then stay.
 
 ## Stopping and resetting
 

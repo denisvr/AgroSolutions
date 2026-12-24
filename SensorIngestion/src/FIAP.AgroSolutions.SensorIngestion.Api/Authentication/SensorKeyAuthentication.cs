@@ -67,7 +67,7 @@ public static class SensorKeyAuthentication
 
             try
             {
-                await keys.MarkUsedAsync(fieldId.Value, Context.RequestAborted);
+                await keys.MarkUsedAsync(fieldId.Value, secret.ToString(), Context.RequestAborted);
             }
             // O último uso é só informativo: não vale perder uma leitura por causa dele.
             catch (Exception ex) when (!Context.RequestAborted.IsCancellationRequested)

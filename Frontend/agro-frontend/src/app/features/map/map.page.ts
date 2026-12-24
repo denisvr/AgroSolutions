@@ -1,4 +1,5 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -36,6 +37,8 @@ interface Snapshot {
 const DEMO_SCENARIOS: SimulationScenario[] = ['drought', 'disease', 'heavyrain'];
 /** As leituras simuladas são processadas aos poucos. */
 const REFRESH_AFTER_MS = [1000, 3000, 6000, 10_000];
+/** 50 leituras a cada 30 minutos: mais que as 24 h que a regra de seca precisa. */
+const DEMO_BURST = { count: 50, stepSeconds: 1800 };
 
 @Component({
   selector: 'app-map-page',
@@ -62,6 +65,8 @@ export class MapPage {
   protected readonly reveal = signal<{ fieldId: string } | null>(null);
   protected readonly demo = signal<'idle' | 'sending' | 'waiting'>('idle');
   protected readonly demoError = signal<string | null>(null);
+  /** Os talhões que receberam a simulação. */
+  private readonly demoFields = signal<string[]>([]);
 
   protected readonly rows = computed(() => {
     const data = this.data();
@@ -76,6 +81,12 @@ export class MapPage {
   );
   protected readonly summary = computed(() => summarize(this.rows()));
   protected readonly firstRun = computed(() => hasNoReadings(this.rows()));
+  /** Algum talhão simulado ainda não mostra leituras. */
+  protected readonly demoPending = computed(() =>
+    this.demoFields().some(
+      (id) => !this.rows().find((row) => row.fieldId === id)?.lastReadingAt,
+    ),
+  );
 
   private request?: Subscription;
   private timers: ReturnType<typeof setTimeout>[] = [];
@@ -143,24 +154,33 @@ export class MapPage {
         this.sensorApi
           .simulateBurst({
             fieldId: field.id,
-            count: 48,
-            stepSeconds: 1800,
+            ...DEMO_BURST,
             scenario: DEMO_SCENARIOS[i] ?? 'normal',
+            onlyIfEmpty: true,
           })
           .pipe(
-            map(() => null),
-            catchError((err: unknown) => of(describeError(err))),
+            map(() => ({ sent: field.id, error: null })),
+            catchError((err: unknown) =>
+              // 409: o talhão já tem leituras, que ficam como estão.
+              of({
+                sent: null,
+                error:
+                  err instanceof HttpErrorResponse && err.status === 409
+                    ? null
+                    : describeError(err),
+              }),
+            ),
           ),
       ),
-    ).subscribe((errors) => {
+    ).subscribe((results) => {
       if (this.destroyRef.destroyed) {
         this.openAlerts.refresh();
         return;
       }
 
-      const failure = errors.find((e) => e !== null) ?? null;
-      this.demoError.set(failure);
-      if (errors.every((e) => e !== null)) {
+      this.demoError.set(results.find((r) => r.error !== null)?.error ?? null);
+      this.demoFields.set(results.flatMap((r) => r.sent ?? []));
+      if (results.every((r) => r.error !== null)) {
         this.demo.set('idle');
         return;
       }
