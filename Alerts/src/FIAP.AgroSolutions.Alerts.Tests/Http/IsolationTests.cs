@@ -34,11 +34,11 @@ public class IsolationTests(ApiFactory<Program, AlertsDbContext> api)
         new("GET /api/fields/status"),
     ];
 
-    /// <summary>The rules are the same for everyone.</summary>
+    /// <summary>The rules and the crop limits are the same for everyone.</summary>
     private static readonly Endpoint[] CommonEndpoints =
     [
         new("GET /api/rule-engine/rules"),
-        new("GET /api/rule-engine/metadata"),
+        new("GET /api/rule-engine/crop-limits"),
     ];
 
     private readonly Guid _ownerId = Guid.NewGuid();

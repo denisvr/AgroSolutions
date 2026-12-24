@@ -17,7 +17,6 @@ export type SignInOption = {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  readonly providerName: string = 'Azure AD (MSAL)';
   readonly signInHint: string = 'Entre com sua conta Microsoft para continuar.';
   readonly signInOptions: SignInOption[] = [
     { label: 'Entrar com Microsoft', icon: 'pi pi-microsoft', signIn: (returnUrl) => this.login(returnUrl) },

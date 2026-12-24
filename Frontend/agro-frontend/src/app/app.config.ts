@@ -7,7 +7,7 @@ import { routes } from './app.routes';
 import { authProviders } from './core/auth/auth.providers';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
+import { AgroPreset } from './theme.preset';
 
 registerLocaleData(localePt, 'pt-BR');
 
@@ -20,8 +20,8 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     providePrimeNG({
       // O tema segue o botão do app (ThemeService), não o do sistema operacional.
-      theme: { preset: Aura, options: { darkModeSelector: '[data-theme="dark"]' } }
+      theme: { preset: AgroPreset, options: { darkModeSelector: '[data-theme="dark"]' } },
     }),
-    ...authProviders
-  ]
+    ...authProviders,
+  ],
 };

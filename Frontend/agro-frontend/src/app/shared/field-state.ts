@@ -36,8 +36,35 @@ export function stateOf(status: FieldStatusResponse | undefined, now: Date): Fie
   // Qualquer alerta aberto pede atenção, mesmo sem leituras recentes.
   if (status && (status.status === 'Warning' || status.activeAlerts.length > 0)) return 'warning';
 
+  if (isStale(status?.lastReadingAtUtc, now)) return 'noData';
+  return isBelowLimit(status!) ? 'warning' : 'normal';
+}
+
+/** Uma frase curta dizendo por que o talhão está no estado de `stateOf`. */
+export function reasonOf(status: FieldStatusResponse | undefined, now: Date): string {
+  const [alert] = bySeverity(status?.activeAlerts ?? []);
+  if (alert) return alert.message;
+  if (status?.status === 'Critical' || status?.status === 'Warning') return 'Há um alerta aberto.';
+
   const last = status?.lastReadingAtUtc;
-  return !last || now.getTime() - Date.parse(last) > STALE_AFTER_MS ? 'noData' : 'normal';
+  if (!last) return 'Nenhuma leitura recebida.';
+  if (isStale(last, now)) return `Sem leituras ${timeAgo(last, now)}.`;
+  if (isBelowLimit(status!)) return 'Umidade abaixo do limite, ainda sem alerta.';
+  return status!.lastSoilMoisturePercent == null || status!.droughtLimitPercent == null
+    ? 'Nenhum alerta aberto.'
+    : 'Umidade acima do limite.';
+}
+
+function isStale(last: string | null | undefined, now: Date): boolean {
+  return !last || now.getTime() - Date.parse(last) > STALE_AFTER_MS;
+}
+
+function isBelowLimit({ lastSoilMoisturePercent, droughtLimitPercent }: FieldStatusResponse) {
+  return (
+    lastSoilMoisturePercent != null &&
+    droughtLimitPercent != null &&
+    lastSoilMoisturePercent < droughtLimitPercent
+  );
 }
 
 export function bySeverity<T extends { severity: string }>(alerts: T[]): T[] {

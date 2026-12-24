@@ -1,0 +1,54 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  inject,
+} from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+
+import { AuthService } from '../../core/auth/auth.service';
+import { OpenAlerts } from '../../core/open-alerts';
+import { autoRefresh } from '../../shared/auto-refresh';
+import { ThemeService } from '../../shared/theme/theme.service';
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  templateUrl: './shell.component.html',
+  styleUrl: './shell.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ShellComponent {
+  private readonly auth = inject(AuthService);
+  protected readonly theme = inject(ThemeService);
+  private readonly openAlerts = inject(OpenAlerts);
+
+  protected readonly user = this.auth.getUser();
+  protected readonly alertCount = this.openAlerts.count;
+  protected readonly links = [
+    { path: '/map', label: 'Visão geral', icon: 'pi pi-map' },
+    { path: '/alerts', label: 'Alertas', icon: 'pi pi-bell' },
+    { path: '/farms', label: 'Fazendas', icon: 'pi pi-th-large' },
+    { path: '/rules', label: 'Regras', icon: 'pi pi-sliders-h' },
+  ];
+
+  constructor() {
+    // Depois da primeira tela: se ela já pediu o estado dos talhões, não pede de novo.
+    // 40 s entre consultas, acima dos 30 s das telas, que assim mantêm o número sozinhas.
+    const refresh = () => this.openAlerts.refreshIfOlderThan(35_000);
+    afterNextRender(refresh);
+    autoRefresh(refresh, 40_000);
+    inject(DestroyRef).onDestroy(() => this.openAlerts.clear());
+  }
+
+  protected signOut() {
+    this.auth.logout();
+  }
+
+  /** Um link para "#conteudo" sairia da rota, por causa do <base href>. */
+  protected skip(event: Event, content: HTMLElement) {
+    event.preventDefault();
+    content.focus();
+  }
+}

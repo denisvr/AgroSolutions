@@ -12,7 +12,7 @@ import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
 import { FarmApiService } from '../../farm/api/farm.service';
 import { RuleEngineApiService } from '../api/rule-engine.service';
-import { RuleEngineRule, RuleMetadata, RuleState } from '../api/rule-engine.models';
+import { RuleEngineRule, RuleState } from '../api/rule-engine.models';
 
 type FieldOption = { label: string; value: string };
 
@@ -37,7 +37,6 @@ type FieldOption = { label: string; value: string };
 export class RuleEnginePage implements OnInit, OnDestroy {
   private readonly subs = new Subscription();
 
-  metadata: RuleMetadata[] = [];
   rules: RuleEngineRule[] = [];
   fieldOptions: FieldOption[] = [];
   selectedFieldId: string | null = null;
@@ -67,11 +66,10 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     this.errorInit = null;
 
     const fields$ = this.getFields().pipe(catchError(() => of([] as FieldOption[])));
-    const meta$ = this.engine.getMetadata().pipe(catchError(() => of([] as RuleMetadata[])));
     const rules$ = this.engine.getRules().pipe(catchError(() => of([] as RuleEngineRule[])));
 
     this.subs.add(
-      forkJoin({ fields: fields$, metadata: meta$, rules: rules$ })
+      forkJoin({ fields: fields$, rules: rules$ })
         .pipe(
           finalize(() => {
             this.loadingInit = false;
@@ -81,7 +79,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
         .subscribe({
           next: (res) => {
             this.fieldOptions = res.fields ?? [];
-            this.metadata = res.metadata ?? [];
             this.rules = res.rules ?? [];
 
             if (!this.selectedFieldId && this.fieldOptions.length === 1) {
@@ -177,20 +174,12 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     return s.alertActive ? 'danger' : 'success';
   }
 
-  metaLine(m: RuleMetadata): string {
-    const a = (m.description ?? '').trim();
-    const b = (m.behavior ?? '').trim();
-    if (a && b) return `${a} • ${b}`;
-    return a || b;
-  }
-
   minutesLabel(min?: number | null, round = false): string {
     if (min == null) return '—';
     const v = round ? Math.round(min) : min;
     return `${v} min`;
   }
 
-  trackByKind = (_: number, m: RuleMetadata) => m.ruleKind;
   trackByRuleId = (_: number, r: RuleEngineRule) => r.id;
   trackByRuleKey = (_: number, s: RuleState) => s.ruleKey;
 
@@ -202,43 +191,6 @@ export class RuleEnginePage implements OnInit, OnDestroy {
     return 'Falha ao carregar dados';
   }
 
-  private readonly kindToAlertTypes: Record<string, string[]> = {
-    ThresholdDuration: ['Drought', 'Waterlogging', 'HeatStress', 'ColdStress', 'FrostRisk'],
-    InstantCooldown: ['HeavyRain'],
-    WindowSumThreshold: ['NoRain'],
-    DualMetricDuration: ['DiseaseRisk'],
-  };
-
-  private readonly alertTypeDesc: Record<string, string> = {
-    Drought: 'Seca (solo)',
-    Waterlogging: 'Encharcamento',
-    NoRain: 'Sem chuva',
-    HeatStress: 'Estresse térmico',
-    ColdStress: 'Estresse por frio',
-    FrostRisk: 'Risco de geada',
-    HeavyRain: 'Chuva intensa',
-    DiseaseRisk: 'Risco de doença/praga'
-  };
-
-  private getKindAlertTypes(kind: string): string[] {
-    return this.kindToAlertTypes[kind] ?? [];
-  }
-
-  private alertTypeLabel(type: string): string {
-    const desc = this.alertTypeDesc[type];
-    return desc ? `${type} · ${desc}` : type;
-  }
-
-  kindFullTooltip(m: RuleMetadata): string {
-    const line = this.metaLine(m);
-    const types = this.getKindAlertTypes(m.ruleKind);
-
-    const typesBlock = types.length
-      ? types.map((t) => `• ${this.alertTypeLabel(t)}`).join('\n')
-      : '• —';
-
-    return `${m.ruleKind}\n\n${line}\n\nAlertTypes:\n${typesBlock}`;
-  }
   readonly colTip = {
     name: [
       'Nome amigável da regra (o que aparece para o usuário).',

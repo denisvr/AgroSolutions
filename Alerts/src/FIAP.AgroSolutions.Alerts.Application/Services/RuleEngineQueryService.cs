@@ -1,5 +1,7 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
+using FIAP.AgroSolutions.Alerts.Application.Services;
+using FIAP.AgroSolutions.Alerts.Domain.Enums;
 
 public class RuleEngineQueryService
 {
@@ -26,7 +28,13 @@ public class RuleEngineQueryService
             r.ThresholdValue,
             r.DurationMinutes,
             r.CooldownMinutes,
-            r.IsEnabled
+            r.IsEnabled,
+            r.Type.ToString(),
+            r.Severity.ToString(),
+            r.SecondaryMetric?.ToString(),
+            r.SecondaryMinValue,
+            r.SecondaryMaxValue,
+            r.ClearMargin
         )).ToList();
     }
 
@@ -73,14 +81,13 @@ public class RuleEngineQueryService
         }).ToList();
     }
 
-    public List<RuleEngineMetadataResponse> GetMetadata()
+    public async Task<CropDroughtLimitsResponse> GetCropLimitsAsync(CancellationToken ct)
     {
-        return new()
-        {
-            new("ThresholdDuration","Condição deve permanecer verdadeira","Usa janela temporal"),
-            new("InstantCooldown","Dispara imediato com cooldown","Evita spam"),
-            new("WindowSumThreshold","Avalia soma em janela","Requer histórico"),
-            new("DualMetricDuration","Duas métricas simultâneas","Usa memória temporal")
-        };
+        var droughtRule = (await _rules.GetEnabledAsync(ct)).FirstOrDefault(r => r.Type == AlertType.Drought);
+
+        return new CropDroughtLimitsResponse(
+            droughtRule?.ThresholdValue,
+            CropDroughtLimits.Crops.Select(c => new CropDroughtLimitResponse(c.Name, c.LimitPercent)).ToList()
+        );
     }
 }

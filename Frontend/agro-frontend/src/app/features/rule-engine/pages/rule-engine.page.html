@@ -7,12 +7,6 @@
           <div class="hero-sub muted">Regras no banco + comportamento no código</div>
         </div>
 
-        <div class="hero-kinds" *ngIf="metadata.length > 0">
-          <div class="kind-card" *ngFor="let m of metadata; trackBy: trackByKind" [pTooltip]="kindFullTooltip(m)"
-            tooltipPosition="bottom" [tooltipStyleClass]="'kind-tooltip'" [showDelay]="120" [hideDelay]="0">
-            <div class="mono kind-name">{{ m.ruleKind }}</div>
-          </div>
-        </div>
       </div>
     </ng-template>
   </p-card>

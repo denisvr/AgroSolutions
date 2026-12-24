@@ -10,7 +10,13 @@ public record RuleEngineRuleResponse(
     decimal ThresholdValue,
     int? DurationMinutes,
     int? CooldownMinutes,
-    bool IsEnabled
+    bool IsEnabled,
+    string Type,
+    string Severity,
+    string? SecondaryMetric,
+    decimal? SecondaryMinValue,
+    decimal? SecondaryMaxValue,
+    decimal? ClearMargin
 );
 
 public record RuleStateResponse(
@@ -23,8 +29,14 @@ public record RuleStateResponse(
     double? MinutesInCondition,
     double? CooldownRemainingMinutes
 );
-public record RuleEngineMetadataResponse(
-    string RuleKind,
-    string Description,
-    string Behavior
+
+public record CropDroughtLimitResponse(
+    string Crop,
+    decimal LimitPercent
+);
+
+/// <param name="DefaultLimitPercent">Limite da regra de seca, usado nas demais culturas; nulo sem regra ativa.</param>
+public record CropDroughtLimitsResponse(
+    decimal? DefaultLimitPercent,
+    List<CropDroughtLimitResponse> Crops
 );

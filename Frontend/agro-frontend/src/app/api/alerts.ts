@@ -318,7 +318,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/rule-engine/metadata": {
+    "/api/rule-engine/crop-limits": {
         parameters: {
             query?: never;
             header?: never;
@@ -340,9 +340,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["RuleEngineMetadataResponse"][];
-                        "application/json": components["schemas"]["RuleEngineMetadataResponse"][];
-                        "text/json": components["schemas"]["RuleEngineMetadataResponse"][];
+                        "text/plain": components["schemas"]["CropDroughtLimitsResponse"];
+                        "application/json": components["schemas"]["CropDroughtLimitsResponse"];
+                        "text/json": components["schemas"]["CropDroughtLimitsResponse"];
                     };
                 };
             };
@@ -551,6 +551,16 @@ export interface components {
          * @enum {integer}
          */
         AlertType: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+        CropDroughtLimitResponse: {
+            crop: string;
+            /** Format: double */
+            limitPercent: number;
+        };
+        CropDroughtLimitsResponse: {
+            /** Format: double */
+            defaultLimitPercent?: number | null;
+            crops: components["schemas"]["CropDroughtLimitResponse"][];
+        };
         FieldStatusResponse: {
             /** Format: uuid */
             fieldId: string;
@@ -603,11 +613,6 @@ export interface components {
             /** Format: date-time */
             resolvedAtUtc: string;
         };
-        RuleEngineMetadataResponse: {
-            ruleKind: string;
-            description: string;
-            behavior: string;
-        };
         RuleEngineRuleResponse: {
             /** Format: uuid */
             id: string;
@@ -623,6 +628,15 @@ export interface components {
             /** Format: int32 */
             cooldownMinutes?: number | null;
             isEnabled: boolean;
+            type: string;
+            severity: string;
+            secondaryMetric?: string | null;
+            /** Format: double */
+            secondaryMinValue?: number | null;
+            /** Format: double */
+            secondaryMaxValue?: number | null;
+            /** Format: double */
+            clearMargin?: number | null;
         };
         RuleStateResponse: {
             ruleKey: string;

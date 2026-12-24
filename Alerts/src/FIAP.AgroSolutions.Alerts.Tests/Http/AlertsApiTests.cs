@@ -126,6 +126,59 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
         alerts[0].GetProperty("resolvedAtUtc").GetString().Should().Be("2026-01-03T03:04:05Z");
     }
 
+    [Fact]
+    public async Task Rules_say_what_they_watch_and_how_their_alert_closes()
+    {
+        await SeedRules();
+
+        var rules = await _client.GetFromJsonAsync<JsonElement>("/api/rule-engine/rules");
+
+        var disease = Rule(rules, "DiseaseRiskV1");
+        disease.GetProperty("type").GetString().Should().Be("DiseaseRisk");
+        disease.GetProperty("severity").GetString().Should().Be("Warning");
+        disease.GetProperty("secondaryMetric").GetString().Should().Be("TemperatureC");
+        disease.GetProperty("secondaryMinValue").GetDecimal().Should().Be(20m);
+        disease.GetProperty("secondaryMaxValue").GetDecimal().Should().Be(32m);
+        disease.GetProperty("clearMargin").GetDecimal().Should().Be(5m);
+
+        var extremeRain = Rule(rules, "HeavyRainCriticalV1");
+        extremeRain.GetProperty("severity").GetString().Should().Be("Critical");
+        foreach (var name in new[] { "secondaryMetric", "secondaryMinValue", "secondaryMaxValue", "clearMargin" })
+        {
+            extremeRain.GetProperty(name).ValueKind.Should().Be(JsonValueKind.Null, name);
+        }
+
+        static JsonElement Rule(JsonElement rules, string key) =>
+            rules.EnumerateArray().Single(r => r.GetProperty("ruleKey").GetString() == key);
+    }
+
+    [Fact]
+    public async Task Crop_limits_list_each_crop_once_and_the_default_limit()
+    {
+        await SeedRules();
+
+        var limits = await _client.GetFromJsonAsync<JsonElement>("/api/rule-engine/crop-limits");
+
+        limits.GetProperty("defaultLimitPercent").GetDecimal().Should().Be(30m);
+        limits.GetProperty("crops").EnumerateArray()
+            .Select(c => (c.GetProperty("crop").GetString(), c.GetProperty("limitPercent").GetDecimal()))
+            .Should().Equal(
+                ("Soja", 50m),
+                ("Milho", 45m),
+                ("Algodão", 35m),
+                ("Café", 60m),
+                ("Feijão", 55m),
+                ("Cana-de-açúcar", 35m),
+                ("Milheto", 45m),
+                ("Pastagem", 40m));
+    }
+
+    private async Task SeedRules()
+    {
+        using var scope = api.Services.CreateScope();
+        await RulesSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AlertsDbContext>());
+    }
+
     private async Task ShouldBeInvalid(string path, string parameter)
     {
         var response = await _client.GetAsync(path);
@@ -133,5 +186,20 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
         (await response.Content.ReadAsStringAsync()).Should().Contain(parameter);
+    }
+}
+
+/// <summary>Its own database, without the seeded rules.</summary>
+public class CropLimitsWithoutRulesTests(ApiFactory<Program, AlertsDbContext> api)
+    : IClassFixture<ApiFactory<Program, AlertsDbContext>>
+{
+    [Fact]
+    public async Task There_is_no_default_limit_without_a_drought_rule()
+    {
+        var limits = await api.CreateClientFor(Guid.NewGuid())
+            .GetFromJsonAsync<JsonElement>("/api/rule-engine/crop-limits");
+
+        limits.GetProperty("defaultLimitPercent").ValueKind.Should().Be(JsonValueKind.Null);
+        limits.GetProperty("crops").GetArrayLength().Should().Be(8);
     }
 }

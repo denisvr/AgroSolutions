@@ -21,11 +21,11 @@ import {
   moistureText,
   numberText,
   percentText,
-  positionOf,
   severityOf,
   stateOf,
   timeAgo,
 } from '../../shared/field-state';
+import { findField } from '../../shared/field-data';
 import { Loader } from '../../shared/loader';
 import { FieldStatusResponse } from '../alerts/api/alerts.models';
 import { AlertsApiService } from '../alerts/api/alerts.service';
@@ -52,14 +52,6 @@ import { TimeChartComponent } from './time-chart.component';
 
 /** Depois de uma simulação, as leituras são processadas aos poucos. */
 const REFRESH_AFTER_MS = [1000, 3000, 6000, 10_000];
-
-function findField(farms: FarmWithFieldsResponse[] | null, fieldId: string) {
-  for (const farm of farms ?? []) {
-    const field = farm.fields.find((f) => f.id === fieldId);
-    if (field) return { farm, field, position: positionOf(field) ?? positionOf(farm) };
-  }
-  return null;
-}
 
 @Component({
   selector: 'app-field-page',

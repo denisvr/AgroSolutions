@@ -27,7 +27,7 @@ The values of *p* are from [FAO Irrigation and Drainage Paper 56, chapter 8, Tab
 | Milheto | Millet | 0.55 | 45% |
 | Pastagem, Pasto | Grazing pasture | 0.60 | 40% |
 
-The crop is free text. Case, accents and surrounding spaces are ignored. Any other crop, or a field whose crop is not yet known, uses the threshold of the drought rule (30%).
+The crop is free text. Case, accents and surrounding spaces are ignored. Any other crop, or a field whose crop is not yet known, uses the threshold of the drought rule (30%). `GET /api/rule-engine/crop-limits` returns this table (one entry per crop, without the aliases) and that default.
 
 **Only this table comes from a source.** The general 30% limit, the waterlogging, heat, cold, disease and rain limits, the margins, the 6 hour gap and the 24 hour rain interval are choices of this project.
 

@@ -53,7 +53,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Chave do sensor do talhão, no lugar do login. */
+                    "X-Sensor-Key"?: string;
+                };
                 path?: never;
                 cookie?: never;
             };
@@ -90,6 +93,120 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fields/{fieldId}/sensor-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fieldId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SensorKeyStatusResponse"];
+                        "application/json": components["schemas"]["SensorKeyStatusResponse"];
+                        "text/json": components["schemas"]["SensorKeyStatusResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fieldId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CreatedSensorKeyResponse"];
+                        "application/json": components["schemas"]["CreatedSensorKeyResponse"];
+                        "text/json": components["schemas"]["CreatedSensorKeyResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    fieldId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -188,6 +305,11 @@ export interface components {
             /** Format: date-time */
             measuredAtUtc: string;
         };
+        CreatedSensorKeyResponse: {
+            key: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
         ProblemDetails: {
             type?: string | null;
             title?: string | null;
@@ -213,6 +335,13 @@ export interface components {
             measuredAtUtc: string;
             /** Format: date-time */
             receivedAtUtc: string;
+        };
+        SensorKeyStatusResponse: {
+            exists: boolean;
+            /** Format: date-time */
+            createdAtUtc?: string | null;
+            /** Format: date-time */
+            lastUsedAtUtc?: string | null;
         };
     };
     responses: never;

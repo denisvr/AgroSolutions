@@ -1,24 +1,32 @@
-<p-card styleClass="login-card">
-  <ng-template pTemplate="header">
-    <div class="login-header">
-      <div class="logo">🌿</div>
-      <div class="titles">
-        <div class="app">AgroSolutions</div>
-        <div class="sub">{{ auth.signInHint }}</div>
-      </div>
-    </div>
-  </ng-template>
+<main class="login">
+  <section class="hero">
+    <p class="brand"><i class="pi pi-sun" aria-hidden="true"></i> AgroSolutions</p>
+    <p class="pitch">Saiba qual talhão precisa de você agora.</p>
+    <svg viewBox="0 0 400 240" aria-hidden="true" focusable="false">
+      <circle class="sun" cx="300" cy="62" r="34" />
+      <path class="hill" d="M0 130 Q110 90 220 124 T400 112 V240 H0 Z" />
+      <path class="soil" d="M0 150 H400 V240 H0 Z" />
+      <g class="rows">
+        <path d="M188 150 L-40 240 M196 150 L70 240 M204 150 L190 240" />
+        <path d="M212 150 L310 240 M220 150 L430 240" />
+      </g>
+      <g class="plants">
+        <path d="M55 202 q-2 -16 -16 -18 q0 14 16 18 q2 -16 16 -18 q0 14 -16 18" />
+        <path d="M128 199 q-2 -14 -14 -16 q0 12 14 16 q2 -14 14 -16 q0 12 -14 16" />
+        <path d="M196 205 q-2 -18 -18 -20 q0 16 18 20 q2 -18 18 -20 q0 16 -18 20" />
+        <path d="M268 199 q-2 -14 -14 -16 q0 12 14 16 q2 -14 14 -16 q0 12 -14 16" />
+        <path d="M345 202 q-2 -16 -16 -18 q0 14 16 18 q2 -16 16 -18 q0 14 -16 18" />
+      </g>
+    </svg>
+  </section>
 
-  <div class="login-body">
+  <section class="sign-in">
+    <h1>Entrar</h1>
+    <p class="muted">{{ auth.signInHint }}</p>
     @for (option of auth.signInOptions; track option.label) {
-      <button
-        pButton
-        type="button"
-        [label]="option.label"
-        [icon]="option.icon"
-        class="p-button-rounded p-button-lg login-btn"
-        (click)="signIn(option)"
-      ></button>
+      <button type="button" class="button primary" (click)="signIn(option)">
+        <i [class]="option.icon" aria-hidden="true"></i> {{ option.label }}
+      </button>
     }
-  </div>
-</p-card>
+  </section>
+</main>

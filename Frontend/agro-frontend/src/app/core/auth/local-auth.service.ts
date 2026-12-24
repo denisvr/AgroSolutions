@@ -1,6 +1,5 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { AccountInfo } from '@azure/msal-browser';
 import type { AuthService, AuthUser, SignInOption } from './auth.service';
 
 // Os mesmos usuários dos dados de exemplo da Farm API (SeedData.cs).
@@ -11,7 +10,7 @@ const USERS = [
 
 type LocalAuth = Pick<
   AuthService,
-  'providerName' | 'signInHint' | 'signInOptions' | 'isLoggedIn' | 'getUser' | 'getAccount' | 'logout'
+  'signInHint' | 'signInOptions' | 'isLoggedIn' | 'getUser' | 'logout'
 >;
 
 @Injectable()
@@ -19,7 +18,6 @@ export class LocalAuthService implements LocalAuth {
   private readonly storageKey = 'agro.localUser';
   private readonly router = inject(Router);
 
-  readonly providerName = 'Login de desenvolvimento (sem senha)';
   readonly signInHint = 'Escolha um usuário de desenvolvimento para continuar.';
   readonly signInOptions: SignInOption[] = USERS.map((user) => ({
     label: `Entrar como ${user.firstName}`,
@@ -41,22 +39,6 @@ export class LocalAuthService implements LocalAuth {
   getUser(): AuthUser | null {
     const user = this.current();
     return user ? { name: user.name, email: user.email, initials: user.initials } : null;
-  }
-
-  // No formato da conta do MSAL, que a tela de perfil mostra.
-  getAccount(): AccountInfo | null {
-    const user = this.current();
-    if (!user) return null;
-
-    return {
-      homeAccountId: user.id,
-      localAccountId: user.id,
-      environment: 'local',
-      tenantId: 'local',
-      username: user.email,
-      name: user.name,
-      idTokenClaims: { oid: user.id, name: user.name, preferred_username: user.email }
-    };
   }
 
   logout(): void {

@@ -16,6 +16,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, catchError, distinctUntilChanged, forkJoin, map, of, tap } from 'rxjs';
 
 import { describeError } from '../../../shared/api-error';
+import { fieldNames } from '../../../shared/field-data';
 import { bySeverity, severityOf } from '../../../shared/field-state';
 import { Loader } from '../../../shared/loader';
 import { FarmWithFieldsResponse } from '../../farm/api/farm.models';
@@ -75,13 +76,7 @@ export class AlertsPage {
   protected readonly resolveError = signal<string | null>(null);
   protected readonly announcement = signal('');
 
-  private readonly names = computed(() => {
-    const names = new Map<string, { field: string; farm: string }>();
-    for (const farm of this.farms.data() ?? []) {
-      for (const field of farm.fields) names.set(field.id, { field: field.name, farm: farm.name });
-    }
-    return names;
-  });
+  private readonly names = computed(() => fieldNames(this.farms.data()));
   protected readonly current = computed(() => this.names().get(this.fieldId()));
   protected readonly unknown = computed(
     () => this.fieldId() !== '' && this.farms.data() !== null && !this.current(),
