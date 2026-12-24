@@ -4,6 +4,7 @@ using FIAP.AgroSolutions.Alerts.Domain.Enums;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
+using System.Diagnostics;
 using static FIAP.AgroSolutions.Alerts.Tests.Scenarios.AlertScenario;
 
 namespace FIAP.AgroSolutions.Alerts.Tests.Scenarios;
@@ -43,6 +44,39 @@ public class AlertLifecycleTests
 
         await field.Read(0.5, rain: 30m);
         (await field.Alerts(AlertType.HeavyRain, AlertSeverity.Critical)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task The_trace_records_the_alert_opened_and_closed()
+    {
+        await using var field = await CreateAsync();
+        using var processing = new Activity("process").Start();
+
+        await field.Read(0, rain: 30m);
+        await field.Read(48);
+
+        var events = processing.Events
+            .Select(e => (e.Name, Rule: e.Tags.Single(t => t.Key == "alert.rule_key").Value,
+                Field: e.Tags.Single(t => t.Key == "field.id").Value))
+            .ToList();
+        var rule = (await field.AllAlerts()).Should().ContainSingle().Subject.RuleKey;
+        events.Should().Equal(
+            ("alert opened", rule, field.FieldId.ToString()),
+            ("alert closed", rule, field.FieldId.ToString()));
+    }
+
+    [Fact]
+    public async Task The_trace_records_an_alert_only_once_it_is_saved()
+    {
+        await using var field = await CreateAsync();
+        using var processing = new Activity("process").Start();
+
+        var failed = () => field.Read(0, rain: 30m, saveFails: true);
+        await failed.Should().ThrowAsync<InvalidOperationException>();
+        processing.Events.Should().BeEmpty();
+
+        await field.Read(0, rain: 30m); // The next attempt.
+        processing.Events.Should().ContainSingle().Which.Name.Should().Be("alert opened");
     }
 
     [Fact]

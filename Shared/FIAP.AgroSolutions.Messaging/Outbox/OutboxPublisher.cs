@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
+using System.Diagnostics;
 using System.Text;
 
 namespace FIAP.AgroSolutions.Messaging.Outbox;
@@ -68,13 +69,7 @@ public sealed class OutboxPublisher<TDbContext>(
                 {
                     try
                     {
-                        Publish(channel, pending);
-                        channel.WaitForConfirmsOrDie(ConfirmTimeout);
-                        if (returned)
-                        {
-                            throw new InvalidOperationException("No queue received the event.");
-                        }
-
+                        PublishAndConfirm(channel, pending, () => returned);
                         pending.ForEach(x => { x.ProcessedAtUtc = DateTime.UtcNow; x.LastError = null; });
                     }
                     catch (Exception ex)
@@ -99,16 +94,60 @@ public sealed class OutboxPublisher<TDbContext>(
         }
     }
 
-    private void Publish(IModel channel, List<OutboxMessage> messages)
+    /// <param name="returned">Whether the broker gave back a message of the batch.</param>
+    private void PublishAndConfirm(IModel channel, List<OutboxMessage> messages, Func<bool> returned)
     {
-        foreach (var message in messages)
+        // The span of each message stays open until the broker confirms the batch.
+        var ambient = Activity.Current;
+        var spans = new List<Activity>(messages.Count);
+        try
         {
-            var properties = channel.CreateBasicProperties();
-            properties.Persistent = true;
-            properties.MessageId = message.Id.ToString();
-            properties.Type = message.Type;
+            foreach (var message in messages)
+            {
+                var properties = channel.CreateBasicProperties();
+                properties.Persistent = true;
+                properties.MessageId = message.Id.ToString();
+                properties.Type = message.Type;
 
-            channel.BasicPublish(exchange, routingKey, mandatory: true, properties, Encoding.UTF8.GetBytes(message.Payload));
+                // Otherwise the open span of the previous message would be the parent of one without a stored trace.
+                Activity.Current = null;
+                var activity = MessagingTelemetry.Start("publish", ActivityKind.Producer,
+                    exchange.Length > 0 ? exchange : routingKey, message.TraceParent);
+                if (activity is not null)
+                {
+                    activity.SetTag("messaging.message.id", properties.MessageId);
+                    spans.Add(activity);
+                }
+
+                // Without anyone listening there is no span, and the stored trace is passed on as it is.
+                if ((activity?.Id ?? message.TraceParent) is { } traceParent)
+                {
+                    properties.Headers = new Dictionary<string, object> { [MessagingTelemetry.Header] = traceParent };
+                }
+
+                channel.BasicPublish(exchange, routingKey, mandatory: true, properties, Encoding.UTF8.GetBytes(message.Payload));
+            }
+
+            channel.WaitForConfirmsOrDie(ConfirmTimeout);
+            if (returned())
+            {
+                throw new InvalidOperationException("No queue received the event.");
+            }
+        }
+        catch (Exception ex)
+        {
+            foreach (var span in spans)
+            {
+                span.SetStatus(ActivityStatusCode.Error);
+                span.SetTag("error.type", ex.GetType().FullName);
+            }
+
+            throw;
+        }
+        finally
+        {
+            spans.ForEach(span => span.Dispose());
+            Activity.Current = ambient;
         }
     }
 }

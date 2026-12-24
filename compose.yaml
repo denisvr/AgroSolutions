@@ -13,6 +13,8 @@ x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: Development
   DevelopmentSignIn: "true"
   RabbitMQ__HostName: rabbitmq
+  # Empty unless observability.env is used, and then the APIs export their traces.
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${AGRO_OTLP_ENDPOINT:-}
 
 # The development sign-in only exists in Debug builds.
 x-api-build-args: &api-build-args
@@ -80,3 +82,16 @@ services:
         CONFIGURATION: local
     ports:
       - "127.0.0.1:4200:80"
+
+  # Optional, turned on with observability.env. See docs/observability.md.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    profiles: [observability]
+    ports:
+      - "127.0.0.1:16686:16686"
+
+  prometheus:
+    build: Observability/Prometheus
+    profiles: [observability]
+    ports:
+      - "127.0.0.1:9090:9090"

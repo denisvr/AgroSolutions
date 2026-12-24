@@ -11,7 +11,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Path | Content |
 |---|---|
 | `Farm/`, `SensorIngestion/`, `Alerts/` | One solution per service, with `Api`, `Application`, `Domain` and `Infrastructure` projects |
-| `Shared/FIAP.AgroSolutions.ServiceDefaults/` | Sign-in, error responses, CORS, Swagger, metrics and health checks, used by every API |
+| `Shared/FIAP.AgroSolutions.ServiceDefaults/` | Sign-in, error responses, CORS, Swagger, metrics, traces and health checks, used by every API |
 | `Shared/FIAP.AgroSolutions.Messaging/` | Outbox publisher, queue consumer, queue names and the field event, used by the services that publish or consume |
 | `Shared/FIAP.AgroSolutions.Testing/` | Runs an API in memory for HTTP tests |
 | `Frontend/agro-frontend/` | Angular app |
@@ -27,6 +27,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Transactional outbox | `SensorIngestion/src/*.Application/Services/ReadingService.cs`, `Farm/src/*.Infrastructure/Persistence/FarmDbContext.cs`, `Shared/FIAP.AgroSolutions.Messaging/Outbox/` |
 | Rule engine | `Alerts/src/*.Application/Services/AlertEngineService.cs` |
 | Message consumer, retries and dead letters | `Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs`, `Alerts/src/*.Infrastructure/Consumers/SensorReadingHandler.cs` |
+| Traces | `Shared/FIAP.AgroSolutions.Messaging/MessagingTelemetry.cs` (message spans), `Shared/FIAP.AgroSolutions.ServiceDefaults/ServiceDefaults.cs` (setup and export) |
 | Copy of the fields in other services | `Shared/FIAP.AgroSolutions.Messaging/Fields/KnownField.cs` |
 | Map page | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; only `field-map.component.ts` uses Leaflet |
 | Field page | `Frontend/agro-frontend/src/app/features/field/`: period rules in `field-model.ts`; only `time-chart.component.ts` uses chart.js |
@@ -42,6 +43,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 ```bash
 docker compose up --build        # the whole system on http://localhost:4200
 docker compose down --volumes    # stop and delete the data
+docker compose --env-file observability.env up --build    # the same, with Jaeger and Prometheus
 dotnet test Shared/FIAP.AgroSolutions.Shared.slnx
 dotnet test Farm/FIAP.AgroSolutions.Farm.slnx
 dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx

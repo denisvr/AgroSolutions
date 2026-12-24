@@ -14,6 +14,9 @@ public class OutboxMessage
     public int AttemptCount { get; set; }
     public string? LastError { get; set; }
 
+    /// <summary>Trace in which the event was written, so that its publication continues it.</summary>
+    public string? TraceParent { get; set; } = MessagingTelemetry.CurrentTraceParent();
+
     public static void Configure(ModelBuilder modelBuilder) => modelBuilder.Entity<OutboxMessage>(b =>
     {
         b.ToTable("OutboxMessages");
@@ -24,6 +27,7 @@ public class OutboxMessage
         b.Property(x => x.ProcessedAtUtc);
         b.Property(x => x.AttemptCount).HasDefaultValue(0);
         b.Property(x => x.LastError).HasMaxLength(1000);
+        b.Property(x => x.TraceParent).HasMaxLength(55);
 
         b.HasIndex(x => x.ProcessedAtUtc);
         b.HasIndex(x => x.OccurredAtUtc);

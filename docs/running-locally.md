@@ -8,10 +8,16 @@ docker compose up --build
 
 Then open `http://localhost:4200` and choose a user.
 
+To also see traces and metrics, in Jaeger and Prometheus, see [Observability](observability.md#running-it-locally):
+
+```bash
+docker compose --env-file observability.env up --build
+```
+
 ## Requirements
 
 - Docker with Docker Compose. Tested with Docker Desktop on Windows (x86-64). Not tested on Apple Silicon.
-- Ports 4200, 5266, 5268, 5036 and 15672 free.
+- Ports 4200, 5266, 5268, 5036 and 15672 free. With observability on, also 16686 and 9090.
 - Internet access, to download images and packages on the first build, for the weather data from Open-Meteo and for the map tiles from openstreetmap.org.
 
 ## The two users

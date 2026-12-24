@@ -27,10 +27,6 @@ Version 2.0 is a portfolio project: **simpler, more correct and easy to run**. A
 
 Numbers so far, for the last step: YAML went from 3,218 to 244 lines (`wc -l` of the tracked YAML files, with the end-to-end test in CI). C# without tests and migrations was 5,951 lines in the tag; measure it again at the end, with the same filter for both.
 
-## Small findings, not fixed
-
-- `prometheus.yml` still names Azure hosts that no longer exist.
-
 ## How we work
 
 - Talk to Denis in Portuguese. Documentation and commits are in English.
