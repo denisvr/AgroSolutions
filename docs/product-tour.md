@@ -17,24 +17,27 @@ Added in version 2.0. It is the home page, and answers one question: which field
 - Each field has one state, worst first: **critical**, **warning** (an open alert), **no data** (no reading ever, or none received in the last 24 hours) and **normal**.
 - A list, sorted by state and then by name, gives the first active alert, soil moisture against the drought limit of the crop, and how long ago the last reading arrived.
 - The map marks each field at its own coordinates, or else at those of its farm. Fields at the same point share a marker.
-- Selecting a row moves the map close to the field; selecting a marker finds the row. From there the field opens in the dashboard.
+- Selecting a row moves the map close to the field; selecting a marker finds the row. From there its field page opens.
 
 If the state cannot be loaded, fields appear as unavailable, never as normal. The page does not refresh by itself.
 
-## Dashboard
+## Field page
 
-![Field dashboard](images/app-dashboard.png)
+![The dashboard of version 1](images/app-dashboard.png)
+
+*The screenshot is of the version 1 dashboard, which this page replaced in version 2.0.*
 
 | Area | What it shows |
 |---|---|
-| Field status | Overall state, and the rule that caused it |
-| Device health | Whether the sensor is still reporting |
-| Field risk | A score from 0 to 100, with its main reasons |
-| Charts | Soil moisture against the drought limit (30% in the screenshot; today it depends on the crop), temperature and rainfall |
-| Active alerts | What fired, when, why and how severe it is |
-| Weather | Forecast for the exact coordinates of the field |
+| Header | A choice of field and of period (24 hours, 7 days or 30 days), when the data was loaded, refresh and simulate |
+| State | The same state as on the map, the last reading, soil moisture against the drought limit, temperature, and the rain in the period |
+| Active alerts | Severity, message and when each one started, critical first, with a link to the alerts of this field |
+| Charts | Soil moisture with the drought limit, temperature and rainfall. Hours without readings are left empty. The same values are available in a table |
+| Forecast | Current weather and the next 5 days from Open-Meteo, with the rain expected in 3 days |
 
-The **risk score** combines sensor health, active alerts, soil moisture and the rain forecast. For example, dry soil scores higher when no rain is expected in the next three days. It is calculated in the [dashboard component](../Frontend/agro-frontend/src/app/features/dashboard/pages/overview/overview.page.ts).
+Each area loads on its own and shows its own error, so a failed call never looks like missing data. A field without readings shows "no data" and dashes, never zeros.
+
+The version 1 dashboard also had a risk score, trends, minimum and maximum values and written "insights". They are gone: their weights were invented in the front end and competed with the [rule engine](alert-engine.md).
 
 ## Alerts
 
@@ -64,7 +67,7 @@ This page makes the engine transparent. It lists the configured rules and, for a
 | `disease` | Warm and moist conditions that favour disease |
 | `normal` | Healthy baseline |
 
-Each simulation replaces the readings and alerts of the field, so scenarios do not mix. Simulated readings then follow the same path as real ones: storage, outbox, RabbitMQ and rule engine. An alert only appears if the simulated period is long enough for its rule.
+The field page offers weather history (30 days), `drought`, `heavyrain` and `disease`; the others are available through the [API](running-locally.md#calling-an-api). Each simulation replaces the readings and alerts of the field, so scenarios do not mix. Readings are processed in the background: the page refreshes a few times and then asks you to use its refresh button if some are still missing. Weather history with a step above one hour gives each reading the rain of the hours skipped. Simulated readings then follow the same path as real ones: storage, outbox, RabbitMQ and rule engine. An alert only appears if the simulated period is long enough for its rule.
 
 ## Video guide
 

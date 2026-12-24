@@ -54,6 +54,7 @@ public class SimulationController : ControllerBase
     /// Retorna HTTP 202 (Accepted) indicando que a simulação foi iniciada.
     /// </returns>
     [HttpPost("burst")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> Burst(
         [FromQuery, NotEmpty] Guid fieldId,
         [FromQuery, Range(1, 2000)] int count = 50,
@@ -74,6 +75,7 @@ public class SimulationController : ControllerBase
     }
 
     [HttpPost("weather-history")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     public async Task<IActionResult> WeatherHistory(
         [FromQuery, NotEmpty] Guid fieldId,
         [FromQuery, Range(-90d, 90d)] decimal latitude,

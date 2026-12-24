@@ -1,0 +1,343 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MenuItem } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
+import { Observable, combineLatest, distinctUntilChanged, map, tap } from 'rxjs';
+
+import { describeError } from '../../shared/api-error';
+import {
+  STATE_INFO,
+  bySeverity,
+  moistureText,
+  numberText,
+  percentText,
+  positionOf,
+  stateOf,
+  timeAgo,
+} from '../../shared/field-state';
+import { Loader } from '../../shared/loader';
+import { FieldStatusResponse } from '../alerts/api/alerts.models';
+import { AlertsApiService } from '../alerts/api/alerts.service';
+import { WeatherForecastResponse } from '../alerts/api/weather.models';
+import { WeatherApiService } from '../alerts/api/weather.service';
+import { FarmWithFieldsResponse } from '../farm/api/farm.models';
+import { FarmApiService } from '../farm/api/farm.service';
+import { SimulationScenario } from '../sensor/api/sensor.models';
+import { SensorApiService } from '../sensor/api/sensor.service';
+import { formatDayLabel } from './day-label';
+import {
+  BURSTS,
+  RANGES,
+  Range,
+  Series,
+  buildSeries,
+  describeLine,
+  describeRain,
+  parseRange,
+  slotStarts,
+  total,
+} from './field-model';
+import { TimeChartComponent } from './time-chart.component';
+
+/** Depois de uma simulação, as leituras são processadas aos poucos. */
+const REFRESH_AFTER_MS = [1000, 3000, 6000, 10_000];
+
+const SEVERITIES: Record<string, { label: string; icon: string; state: string }> = {
+  Critical: { label: 'Crítico', icon: 'pi pi-exclamation-circle', state: 'critical' },
+  Warning: { label: 'Atenção', icon: 'pi pi-exclamation-triangle', state: 'warning' },
+  Info: { label: 'Informativo', icon: 'pi pi-info-circle', state: 'nodata' },
+};
+
+function findField(farms: FarmWithFieldsResponse[] | null, fieldId: string) {
+  for (const farm of farms ?? []) {
+    const field = farm.fields.find((f) => f.id === fieldId);
+    if (field) return { farm, field, position: positionOf(field) ?? positionOf(farm) };
+  }
+  return null;
+}
+
+@Component({
+  selector: 'app-field-page',
+  imports: [DatePipe, RouterLink, MenuModule, TimeChartComponent],
+  templateUrl: './field.page.html',
+  styleUrls: ['../../shared/page.scss', './field.page.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class FieldPage {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly farmApi = inject(FarmApiService);
+  private readonly alertsApi = inject(AlertsApiService);
+  private readonly sensorApi = inject(SensorApiService);
+  private readonly weatherApi = inject(WeatherApiService);
+
+  protected readonly farms = new Loader<FarmWithFieldsResponse[]>();
+  protected readonly status = new Loader<{ value: FieldStatusResponse; at: Date }>();
+  protected readonly series = new Loader<Series>();
+  protected readonly weather = new Loader<WeatherForecastResponse>();
+
+  protected readonly fieldId = signal('');
+  protected readonly range = signal<Range>('7d');
+  protected readonly updatedAt = signal<Date | null>(null);
+  /** `last`: o último recarregamento depois de uma simulação foi pedido. */
+  private readonly phase = signal<'idle' | 'sending' | 'waiting' | 'last' | 'sent'>('idle');
+  protected readonly simulating = computed(() => this.phase() === 'sending');
+  protected readonly processing = computed(() => ['waiting', 'last'].includes(this.phase()));
+  protected readonly sent = computed(() => this.phase() === 'sent');
+  protected readonly simulationError = signal<string | null>(null);
+
+  protected readonly current = computed(() => findField(this.farms.data(), this.fieldId()));
+  protected readonly unknown = computed(() => this.farms.data() !== null && !this.current());
+
+  protected readonly state = computed(() => {
+    const status = this.status.data();
+    if (status) return stateOf(status.value, status.at);
+    return this.status.error() ? 'unavailable' : null;
+  });
+  protected readonly alerts = computed(() =>
+    bySeverity(this.status.data()?.value.activeAlerts ?? []),
+  );
+  protected readonly moisture = computed(() => {
+    const value = this.status.data()?.value;
+    return moistureText(value?.lastSoilMoisturePercent ?? null, value?.droughtLimitPercent ?? null);
+  });
+  protected readonly rainTotal = computed(() => {
+    const series = this.series.data();
+    return series ? total(series.rain) : null;
+  });
+  protected readonly charts = computed(() => {
+    const series = this.series.data();
+    if (!series?.hasReadings) return null;
+
+    const limit = this.status.data()?.value.droughtLimitPercent ?? null;
+    return {
+      ...series,
+      limit,
+      moistureSummary:
+        describeLine('Umidade do solo', series, series.moisture, '%') +
+        (limit === null ? '' : ` Limite de seca: ${percentText(limit)}.`),
+      temperatureSummary: describeLine('Temperatura', series, series.temperature, ' °C'),
+      rainSummary: describeRain(series),
+    };
+  });
+  protected readonly rain3Days = computed(
+    () => this.weather.data()?.daily.slice(0, 3).reduce((sum, d) => sum + d.precipSumMm, 0) ?? 0,
+  );
+
+  protected readonly menuItems = computed<MenuItem[]>(() => [
+    { label: 'Seca', command: () => this.simulate('drought') },
+    { label: 'Chuva forte', command: () => this.simulate('heavyrain') },
+    { label: 'Risco de doença', command: () => this.simulate('disease') },
+    {
+      label: 'Histórico com clima real (30 dias)',
+      disabled: !this.current()?.position,
+      command: () => this.simulate('weather'),
+    },
+  ]);
+
+  protected readonly ranges = RANGES;
+  protected readonly states = STATE_INFO;
+  protected readonly severityOf = (severity: string) => SEVERITIES[severity] ?? SEVERITIES['Info'];
+  protected readonly number = numberText;
+  protected readonly timeAgo = timeAgo;
+  protected readonly dayLabel = formatDayLabel;
+
+  /** Muda a cada talhão: respostas e prazos de uma simulação anterior são ignorados. */
+  private simulation = 0;
+  private timers: ReturnType<typeof setTimeout>[] = [];
+
+  constructor() {
+    combineLatest([
+      this.route.paramMap.pipe(
+        map((p) => p.get('fieldId')!.toLowerCase()),
+        distinctUntilChanged(),
+      ),
+      this.route.queryParamMap.pipe(
+        map((q) => parseRange(q.get('range'))),
+        distinctUntilChanged(),
+      ),
+    ])
+      .pipe(takeUntilDestroyed())
+      .subscribe(([fieldId, range]) => {
+        this.range.set(range);
+        if (fieldId === this.fieldId()) {
+          this.loadStatus();
+          this.loadSeries(false);
+        } else {
+          this.fieldId.set(fieldId);
+          this.showField();
+        }
+      });
+    this.loadFarms();
+
+    effect(() => {
+      if (this.phase() === 'last' && !this.status.loading() && !this.series.loading()) {
+        this.phase.set('sent');
+      }
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      this.stopSimulation();
+      [this.farms, this.status, this.series, this.weather].forEach((l) => l.cancel());
+    });
+  }
+
+  protected selectField(fieldId: string) {
+    this.router.navigate(['/fields', fieldId], { queryParamsHandling: 'preserve' });
+  }
+
+  protected selectRange(range: Range) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { range },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected refresh() {
+    if (this.sent()) this.phase.set('idle');
+    this.loadFarms();
+    this.loadStatus();
+    this.loadSeries();
+  }
+
+  protected loadFarms() {
+    this.farms.load(
+      this.farmApi.getAllWithFields().pipe(tap((farms) => this.farmsArrived(farms))),
+    );
+  }
+
+  protected loadStatus(keep = true) {
+    if (this.unknown()) return;
+
+    this.status.load(
+      this.alertsApi.getFieldStatus(this.fieldId()).pipe(
+        map((value) => ({ value, at: new Date() })),
+        tap(({ at }) => this.updatedAt.set(at)),
+      ),
+      { keep },
+    );
+  }
+
+  protected loadSeries(keep = true) {
+    if (this.unknown()) return;
+
+    const range = this.range();
+    const now = new Date();
+    const request = this.sensorApi.getSeries({
+      fieldId: this.fieldId(),
+      fromUtc: slotStarts(range, now)[0],
+      toUtc: now,
+      // Quinze minutos cabem nas horas locais de qualquer fuso; acima de uma hora o servidor erra.
+      bucketMinutes: 15,
+    });
+
+    this.series.load(request.pipe(map((response) => buildSeries(range, now, response.points))), {
+      keep,
+    });
+  }
+
+  protected loadWeather(farms = this.farms.data()) {
+    if (findField(farms, this.fieldId())?.position) {
+      this.weather.load(this.weatherApi.getForecastByField(this.fieldId()));
+    } else {
+      this.weather.reset();
+    }
+  }
+
+  private showField() {
+    this.stopSimulation();
+    this.updatedAt.set(null);
+    this.weather.reset();
+
+    if (this.unknown()) {
+      this.status.reset();
+      this.series.reset();
+      return;
+    }
+
+    this.loadStatus(false);
+    this.loadSeries(false);
+    if (this.farms.data()) this.loadWeather();
+  }
+
+  private farmsArrived(farms: FarmWithFieldsResponse[]) {
+    if (findField(farms, this.fieldId())) {
+      this.loadWeather(farms);
+    } else {
+      this.stopSimulation();
+      [this.status, this.series, this.weather].forEach((l) => l.reset());
+    }
+  }
+
+  private simulate(kind: SimulationScenario | 'weather') {
+    const question = 'A simulação substitui as leituras e os alertas deste talhão. Deseja continuar?';
+    if (!window.confirm(question)) return;
+
+    const fieldId = this.fieldId();
+    const position = this.current()?.position;
+    let request: Observable<unknown>;
+    if (kind !== 'weather') {
+      request = this.sensorApi.simulateBurst({
+        fieldId,
+        ...BURSTS[this.range()],
+        scenario: kind,
+      });
+    } else if (position) {
+      request = this.sensorApi.simulateWeatherHistory({
+        fieldId,
+        latitude: position.lat,
+        longitude: position.lng,
+        days: 30,
+        stepMinutes: 180,
+      });
+    } else {
+      return;
+    }
+
+    this.stopSimulation();
+    const simulation = this.simulation;
+    this.phase.set('sending');
+
+    // Sem cancelar ao sair: o servidor pode estar no meio da troca das leituras.
+    request.subscribe({
+      next: () => {
+        if (simulation !== this.simulation) return;
+
+        this.phase.set('waiting');
+        if (kind === 'weather') this.selectRange('30d');
+        this.timers = REFRESH_AFTER_MS.map((delay, i) =>
+          setTimeout(() => {
+            this.loadStatus();
+            this.loadSeries();
+            if (i === REFRESH_AFTER_MS.length - 1) this.phase.set('last');
+          }, delay),
+        );
+      },
+      error: (err: unknown) => {
+        if (simulation !== this.simulation) return;
+
+        this.phase.set('idle');
+        this.simulationError.set(describeError(err));
+      },
+    });
+  }
+
+  private stopSimulation() {
+    this.simulation++;
+    this.timers.forEach(clearTimeout);
+    this.timers = [];
+    this.phase.set('idle');
+    this.simulationError.set(null);
+  }
+}

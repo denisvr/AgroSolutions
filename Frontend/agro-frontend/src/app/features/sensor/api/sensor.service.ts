@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { PagedResult, ReadingResponse, SimulationAcceptedResponse, SimulationScenario } from './sensor.models';
+import { PagedResult, ReadingResponse, SensorSeriesResponse, SimulationScenario } from './sensor.models';
 
 export type ReadingsSort = 'MeasuredAtDesc' | 'MeasuredAtAsc' | 'ReceivedAtDesc' | 'ReceivedAtAsc';
 
@@ -14,19 +14,16 @@ export class SensorApiService {
 
   constructor(private http: HttpClient) { }
 
-  getReadingsByField(args: {
-    fieldId: string;
-    fromUtc?: Date;
-    toUtc?: Date;
-    take?: number;
-  }): Observable<ReadingResponse[]> {
-    let params = new HttpParams().set('fieldId', args.fieldId);
+  getSeries(args: { fieldId: string; fromUtc: Date; toUtc: Date; bucketMinutes: number }) {
+    const params = new HttpParams()
+      .set('fromUtc', args.fromUtc.toISOString())
+      .set('toUtc', args.toUtc.toISOString())
+      .set('bucketMinutes', String(args.bucketMinutes));
 
-    if (args.fromUtc) params = params.set('fromUtc', args.fromUtc.toISOString());
-    if (args.toUtc) params = params.set('toUtc', args.toUtc.toISOString());
-    if (args.take) params = params.set('take', String(args.take));
-
-    return this.http.get<ReadingResponse[]>(`${this.ingestionUrl}/api/readings`, { params });
+    return this.http.get<SensorSeriesResponse>(
+      `${this.alertsUrl}/api/fields/${args.fieldId}/sensor/series`,
+      { params },
+    );
   }
 
   getReadingsByFieldPaged(args: {
@@ -36,7 +33,7 @@ export class SensorApiService {
     page?: number;
     pageSize?: number;
     sort?: ReadingsSort;
-  }): Observable<PagedResult<ReadingResponse>> {
+  }): Observable<PagedResult> {
     let params = new HttpParams().set('fieldId', args.fieldId);
 
     if (args.fromUtc) params = params.set('fromUtc', args.fromUtc.toISOString());
@@ -46,7 +43,7 @@ export class SensorApiService {
     params = params.set('pageSize', String(args.pageSize ?? 50));
     params = params.set('sort', args.sort ?? 'MeasuredAtDesc');
 
-    return this.http.get<PagedResult<ReadingResponse>>(`${this.alertsUrl}/api/readings`, { params });
+    return this.http.get<PagedResult>(`${this.alertsUrl}/api/readings`, { params });
   }
 
   getReadingsByFieldFromAlertsAsArray(args: {
@@ -72,14 +69,14 @@ export class SensorApiService {
     count?: number;
     stepSeconds?: number;
     scenario?: SimulationScenario;
-  }): Observable<SimulationAcceptedResponse> {
+  }): Observable<unknown> {
     let params = new HttpParams().set('fieldId', args.fieldId);
 
     if (args.count != null) params = params.set('count', String(args.count));
     if (args.stepSeconds != null) params = params.set('stepSeconds', String(args.stepSeconds));
     if (args.scenario) params = params.set('scenario', args.scenario);
 
-    return this.http.post<SimulationAcceptedResponse>(`${this.ingestionUrl}/api/simulate/burst`, null, { params });
+    return this.http.post(`${this.ingestionUrl}/api/simulate/burst`, null, { params });
   }
 
   simulateWeatherHistory(args: {

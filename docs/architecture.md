@@ -9,7 +9,7 @@ The services described here are the current ones. Version 1, delivered for the h
 | Farmer sign-in | Microsoft Entra ID |
 | Farms and fields with their crop | Farm API and management pages |
 | Ingest soil moisture, temperature and rainfall | Sensor Ingestion API, plus a simulator |
-| Historical charts and a status per field | Angular dashboard |
+| Historical charts and a status per field | Angular map and field pages (a dashboard in version 1) |
 | Alerts, such as moisture below 30% for 24 hours | [Rule engine](alert-engine.md) in the Alerts service |
 | Microservices | Three services, split by business capability (four in version 1) |
 | Messaging | RabbitMQ with a transactional outbox |

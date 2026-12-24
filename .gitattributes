@@ -1,0 +1,3 @@
+# The OpenAPI copies and the types generated from them are compared byte by byte (npm run api:check).
+Frontend/agro-frontend/openapi/*.json text eol=lf
+Frontend/agro-frontend/src/app/api/*.ts text eol=lf

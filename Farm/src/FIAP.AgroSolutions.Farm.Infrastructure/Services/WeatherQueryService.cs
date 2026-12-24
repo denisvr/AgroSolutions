@@ -43,8 +43,10 @@ public sealed class WeatherQueryService : IWeatherQueryService
             return null;
         }
 
-        var lat = field.Latitude ?? farm.Latitude;
-        var lon = field.Longitude ?? farm.Longitude;
+        // Um par só: metade do talhão com metade da fazenda seria outro lugar.
+        var (lat, lon) = field is { Latitude: not null, Longitude: not null }
+            ? (field.Latitude, field.Longitude)
+            : (farm.Latitude, farm.Longitude);
         if (lat is null || lon is null)
         {
             return null;

@@ -1,30 +1,7 @@
-export interface RuleEngineRule {
-  id: string;
-  ruleKey: string;
-  name: string;
-  kind: string;
-  metric: string;
-  operator: string;
-  thresholdValue: number;
-  durationMinutes?: number;
-  cooldownMinutes?: number;
-  isEnabled: boolean;
-}
+import type { components } from '../../../api/alerts';
 
-export interface RuleState {
-  ruleKey: string;
-  ruleName: string;
-  alertActive: boolean;
-  windowStartUtc?: string;
-  lastTriggeredAtUtc?: string;
-  updatedAtUtc: string;
+type Schemas = components['schemas'];
 
-  minutesInCondition?: number;
-  cooldownRemainingMinutes?: number;
-}
-
-export interface RuleMetadata {
-  ruleKind: string;
-  description: string;
-  behavior: string;
-}
+export type RuleEngineRule = Schemas['RuleEngineRuleResponse'];
+export type RuleState = Schemas['RuleStateResponse'];
+export type RuleMetadata = Schemas['RuleEngineMetadataResponse'];

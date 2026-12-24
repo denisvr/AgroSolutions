@@ -1,0 +1,487 @@
+import { Component, input } from '@angular/core';
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { environment } from '../../../environments/environment';
+import { FieldPage } from './field.page';
+import { TimeChartComponent } from './time-chart.component';
+
+@Component({ selector: 'app-time-chart', template: '{{ description() }}' })
+class TimeChartStub {
+  readonly type = input('line');
+  readonly name = input.required<string>();
+  readonly description = input.required<string>();
+  readonly labels = input.required<string[]>();
+  readonly values = input.required<(number | null)[]>();
+  readonly unit = input.required<string>();
+  readonly color = input('');
+  readonly limit = input<number | null>(null);
+}
+
+const { farm, alerts, sensor } = environment.api;
+const FARMS = `${farm}/api/farms/all-with-fields`;
+const STATUS = (id: string) => `${alerts}/api/fields/${id}/status`;
+const SERIES = (id: string) => `${alerts}/api/fields/${id}/sensor/series`;
+const WEATHER = (id: string) => `${farm}/api/weather/field/${id}`;
+const BURST = `${sensor}/api/simulate/burst`;
+const HISTORY = `${sensor}/api/simulate/weather-history`;
+
+const field = (id: string, name: string) => ({ id, farmId: id, name, crop: 'Soja' });
+const FARM_LIST = [
+  {
+    id: 'clara',
+    name: 'Santa Clara',
+    latitude: -12,
+    longitude: -55,
+    fields: [field('soy', 'Talhão Soja'), field('corn', 'Talhão Milho')],
+  },
+  { id: 'lost', name: 'Sem Mapa', fields: [field('nowhere', 'Talhão Perdido')] },
+];
+
+const status = (over: object = {}) => ({
+  fieldId: 'soy',
+  status: 'Warning',
+  lastSoilMoisturePercent: 28,
+  lastTemperatureC: 31.5,
+  lastReadingAtUtc: new Date(Date.now() - 5 * 60_000).toISOString(),
+  droughtLimitPercent: 30,
+  activeAlerts: [
+    { id: '1', severity: 'Warning', message: 'Solo seco', triggeredAtUtc: '2026-01-01T10:00:00Z' },
+    { id: '2', severity: 'Critical', message: 'Calor forte', triggeredAtUtc: '2026-01-01T09:00:00Z' },
+  ],
+  ...over,
+});
+
+const points = () => ({
+  points: [
+    {
+      bucketStartUtc: new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000).toISOString(),
+      avgSoilMoisturePercent: 28,
+      avgTemperatureC: 31,
+      sumRainMm: 4.5,
+      count: 2,
+    },
+  ],
+});
+
+const forecast = () => ({
+  current: { temperatureC: 25, windSpeedKmh: 10, precipitationMm: 0 },
+  daily: [1, 2, 3, 4, 5, 6].map((d) => ({
+    dateUtc: `2026-12-0${d}`,
+    tempMinC: 18,
+    tempMaxC: 30,
+    precipSumMm: d,
+  })),
+});
+
+const SENT = 'Simulação enviada. Se faltarem leituras, clique em Atualizar.';
+const FAILURE = { status: 500, statusText: 'Server Error' };
+
+describe('FieldPage', () => {
+  let harness: RouterTestingHarness;
+  let http: HttpTestingController;
+
+  const page = () => harness.fixture.nativeElement as HTMLElement;
+  const text = () => page().textContent!.replace(/\s+/g, ' ');
+  const panel = (selector: string) =>
+    page().querySelector(selector)!.textContent!.replace(/\s+/g, ' ');
+  const render = () => harness.fixture.detectChanges();
+  const get = (url: string) => http.expectOne((r) => r.url === url);
+  const none = (url: string) => http.expectNone((r) => r.url === url);
+  const button = (label: string) =>
+    [...page().querySelectorAll('button')].find((b) => b.textContent!.trim() === label)!;
+
+  /** Responde o que a tela pede ao abrir um talhão. */
+  const answer = (id = 'soy', over: { status?: object; series?: object } = {}) => {
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS(id)).flush(over.status ?? status());
+    get(SERIES(id)).flush(over.series ?? points());
+    get(WEATHER(id)).flush(forecast());
+    render();
+  };
+
+  const open = async (url = '/fields/soy') => {
+    await harness.navigateByUrl(url);
+    render();
+  };
+
+  /** Abre o menu "Simular" e escolhe uma opção. */
+  const choose = (label: string) => {
+    page().querySelector<HTMLButtonElement>('.simulate-button')!.click();
+    render();
+    const item = [...document.querySelectorAll<HTMLElement>('.p-menu a')].find(
+      (a) => a.textContent!.trim() === label,
+    )!;
+    item.click();
+    render();
+  };
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'fields/:fieldId', component: FieldPage }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    TestBed.overrideComponent(FieldPage, {
+      remove: { imports: [TimeChartComponent] },
+      add: { imports: [TimeChartStub] },
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    http.verify();
+    harness.fixture.destroy();
+    document.querySelectorAll('.p-menu').forEach((m) => m.remove());
+  });
+
+  it('shows the state, the alerts by severity, the charts and the forecast', async () => {
+    await open();
+    answer();
+
+    expect(page().querySelector('h1')!.textContent).toBe('Talhão Soja');
+    expect(panel('.state-panel')).toContain('Atenção');
+    expect(panel('.state-panel')).toContain('há 5 min');
+    expect(panel('.state-panel')).toContain('28% · limite 30%');
+    expect(panel('.state-panel')).toContain('31,5 °C');
+    expect(panel('.state-panel')).toContain('4,5 mm');
+    expect([...page().querySelectorAll('.alerts li')].map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Calor forte'),
+      expect.stringContaining('Solo seco'),
+    ]);
+    expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
+    expect(page().querySelectorAll('.days li')).toHaveLength(5);
+    expect(panel('.forecast')).toContain('Previsão de 6 mm de chuva em 3 dias.');
+    expect(page().querySelectorAll('optgroup')).toHaveLength(2);
+  });
+
+  it('asks for 15-minute buckets over 7 days', async () => {
+    await open();
+    const request = get(SERIES('soy'));
+
+    expect(request.request.params.get('bucketMinutes')).toBe('15');
+    const from = new Date(request.request.params.get('fromUtc')!);
+    expect(from.getHours()).toBe(0);
+    expect(Date.now() - from.getTime()).toBeGreaterThanOrEqual(6 * 86_400_000 - 3_600_000);
+
+    request.flush(points());
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(status());
+    get(WEATHER('soy')).flush(forecast());
+  });
+
+  it('shows each failed call as an error, never as "no data", and retries it', async () => {
+    await open();
+    get(STATUS('soy')).flush(null, FAILURE);
+    get(SERIES('soy')).flush(null, FAILURE);
+    get(FARMS).flush(null, FAILURE);
+    render();
+
+    expect(text()).toContain('Não foi possível carregar as fazendas');
+    expect(panel('.state-panel')).toContain('Estado indisponível');
+    expect(panel('.alerts-panel')).not.toContain('Nenhum alerta');
+    expect(text()).toContain('Não foi possível carregar as leituras');
+    expect(text()).not.toContain('Nenhuma leitura');
+    expect(text()).not.toContain('Sem dados');
+
+    page().querySelector<HTMLButtonElement>('.farms-error button')!.click();
+    get(FARMS).flush(FARM_LIST);
+    get(WEATHER('soy')).flush(null, FAILURE);
+    render();
+    expect(panel('.forecast')).toContain('Não foi possível carregar a previsão');
+
+    page().querySelector<HTMLButtonElement>('.state-panel .notice button')!.click();
+    get(STATUS('soy')).flush(status());
+    page().querySelector<HTMLButtonElement>('.series-error button')!.click();
+    get(SERIES('soy')).flush(points());
+    page().querySelector<HTMLButtonElement>('.forecast button')!.click();
+    get(WEATHER('soy')).flush(forecast());
+    render();
+
+    expect(text()).not.toContain('Não foi possível');
+    expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
+  });
+
+  it('keeps the old data and shows the error when a refresh fails', async () => {
+    await open();
+    answer();
+
+    button('Atualizar').click();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(null, FAILURE);
+    get(SERIES('soy')).flush(null, FAILURE);
+    get(WEATHER('soy')).flush(forecast());
+    render();
+
+    expect(text()).toContain('Não foi possível consultar o estado');
+    expect(text()).toContain('Não foi possível carregar as leituras');
+    expect(panel('.state-panel')).toContain('28% · limite 30%');
+    expect(page().querySelectorAll('app-time-chart')).toHaveLength(3);
+  });
+
+  it('does not show the empty texts together with a failed refresh', async () => {
+    await open();
+    answer('soy', { status: status({ activeAlerts: [] }), series: { points: [] } });
+
+    button('Atualizar').click();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(null, FAILURE);
+    get(SERIES('soy')).flush(null, FAILURE);
+    get(WEATHER('soy')).flush(forecast());
+    render();
+
+    expect(text()).toContain('Não foi possível carregar as leituras');
+    expect(text()).not.toContain('Nenhuma leitura neste período');
+    expect(text()).not.toContain('Nenhum alerta ativo');
+  });
+
+  it('links to the alerts of this field', async () => {
+    await open();
+    answer();
+
+    expect(page().querySelector('.alerts-panel a')!.getAttribute('href')).toBe(
+      '/alerts?fieldId=soy',
+    );
+  });
+
+  it('gives the chart values in a table', async () => {
+    await open();
+    answer();
+
+    const rows = [...page().querySelectorAll('details tbody tr')];
+    expect(page().querySelector('details summary')!.textContent).toBe('Ver valores em tabela');
+    expect(page().querySelector('details caption')).not.toBeNull();
+    expect(page().querySelectorAll('details th[scope="col"]')).toHaveLength(4);
+    expect(rows).toHaveLength(7);
+    const cells = (row: Element) => [...row.children].slice(1).map((c) => c.textContent!.trim());
+    expect(cells(rows[0])).toEqual(['—', '—', '—']);
+    expect(cells(rows[6])).toEqual(['28', '31', '4,5']);
+  });
+
+  it('accepts a field id written in upper case', async () => {
+    await open('/fields/SOY');
+    answer();
+
+    expect(page().querySelector('h1')!.textContent).toBe('Talhão Soja');
+  });
+
+  it('shows the text of a problem+json answer', async () => {
+    await open();
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush({ title: 'Erro', detail: 'O banco não respondeu.' }, FAILURE);
+    get(SERIES('soy')).flush(points());
+    get(WEATHER('soy')).flush(forecast());
+    render();
+
+    expect(text()).toContain('O banco não respondeu. (erro 500)');
+  });
+
+  it('cancels what is pending when the field changes, and shows nothing of the previous one', async () => {
+    await open();
+    answer();
+    button('Atualizar').click();
+    get(FARMS).flush(FARM_LIST);
+    const pending: TestRequest[] = [get(STATUS('soy')), get(SERIES('soy')), get(WEATHER('soy'))];
+
+    await open('/fields/corn');
+
+    expect(pending.map((r) => r.cancelled)).toEqual([true, true, true]);
+    expect(page().querySelector('h1')!.textContent).toBe('Talhão Milho');
+    expect(text()).not.toMatch(/Solo seco|28%|31,5|4,5 mm|Agora:/);
+    expect(page().querySelector('app-time-chart')).toBeNull();
+
+    get(STATUS('corn')).flush(status({ activeAlerts: [], status: 'Normal' }));
+    get(SERIES('corn')).flush({ points: [] });
+    get(WEATHER('corn')).flush(forecast());
+  });
+
+  it('shows a field without readings as having no data, without zeros or a risk score', async () => {
+    await open();
+    answer('soy', {
+      status: status({
+        status: 'Normal',
+        lastSoilMoisturePercent: null,
+        lastTemperatureC: null,
+        lastReadingAtUtc: null,
+        activeAlerts: [],
+      }),
+      series: { points: [] },
+    });
+
+    expect(panel('.state-panel')).toContain('Sem dados');
+    expect([...page().querySelectorAll('.values dd')].map((d) => d.textContent!.trim())).toEqual([
+      '—',
+      '—',
+      '—',
+      '—',
+    ]);
+    expect(text()).toContain('Nenhum alerta ativo.');
+    expect(text()).toContain('Nenhuma leitura neste período.');
+    expect(text()).not.toMatch(/risco \d|Risco:|0%/i);
+  });
+
+  it('says that an unknown field was not found and drops its requests', async () => {
+    await open('/fields/other');
+    const pending = [get(STATUS('other')), get(SERIES('other'))];
+    get(FARMS).flush(FARM_LIST);
+    render();
+
+    expect(pending.map((r) => r.cancelled)).toEqual([true, true]);
+    expect(text()).toContain('Talhão não encontrado');
+    expect(page().querySelector('a[href="/map"]')).not.toBeNull();
+    expect(page().querySelector('.panel')).toBeNull();
+    none(WEATHER('other'));
+  });
+
+  it('does not ask for the forecast of a place without coordinates', async () => {
+    await open('/fields/nowhere');
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('nowhere')).flush(status());
+    get(SERIES('nowhere')).flush(points());
+    render();
+
+    none(WEATHER('nowhere'));
+    expect(panel('.forecast')).toContain('não têm localização');
+    expect(page().querySelector('.forecast a')!.getAttribute('href')).toBe('/farm');
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    choose('Histórico com clima real (30 dias)');
+    expect(confirm).not.toHaveBeenCalled();
+    none(HISTORY);
+  });
+
+  it('reloads series and status when the period changes, and dates the screen by the status', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 0, 1, 10, 0));
+    await open();
+    answer();
+    vi.setSystemTime(new Date(2026, 0, 1, 11, 0));
+
+    button('24 horas').click();
+    await harness.fixture.whenStable();
+    render();
+
+    expect(page().querySelector('app-time-chart')).toBeNull();
+    expect(button('24 horas').getAttribute('aria-pressed')).toBe('true');
+    get(SERIES('soy')).flush(points());
+    render();
+    expect(text()).toContain('Atualizado às 10:00');
+
+    get(STATUS('soy')).flush(status());
+    render();
+    expect(text()).toContain('Atualizado às 11:00');
+  });
+
+  it('simulates only after confirmation', async () => {
+    await open();
+    answer();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    choose('Seca');
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('substitui'));
+    none(BURST);
+  });
+
+  it('refreshes status and series after 1, 3, 6 and 10 seconds', async () => {
+    await open('/fields/soy?range=24h');
+    answer();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    choose('Chuva forte');
+    const post = get(BURST);
+    expect(post.request.params.toString()).toContain('count=49&stepSeconds=1800&scenario=heavyrain');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    post.flush({});
+    render();
+    expect(text()).toContain('Processando as leituras...');
+
+    for (const wait of [1000, 2000, 3000]) {
+      none(STATUS('soy'));
+      vi.advanceTimersByTime(wait);
+      get(STATUS('soy')).flush(status());
+      get(SERIES('soy')).flush(points());
+    }
+    vi.advanceTimersByTime(4000);
+    render();
+    expect(text()).toContain('Processando');
+
+    get(STATUS('soy')).flush(status());
+    render();
+    expect(text()).toContain('Processando');
+    expect(text()).not.toContain('Simulação enviada');
+
+    get(SERIES('soy')).flush(null, FAILURE);
+    render();
+    expect(text()).not.toContain('Processando');
+    expect(text()).toContain(SENT);
+
+    button('Atualizar').click();
+    render();
+    expect(text()).not.toContain(SENT);
+    get(FARMS).flush(FARM_LIST);
+    get(STATUS('soy')).flush(status());
+    get(SERIES('soy')).flush(points());
+    get(WEATHER('soy')).flush(forecast());
+  });
+
+  it('stops the delayed refreshes when the field changes', async () => {
+    await open();
+    answer();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    choose('Risco de doença');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    get(BURST).flush({});
+
+    await open('/fields/corn');
+    expect(text()).not.toContain('Processando');
+    get(STATUS('corn')).flush(status());
+    get(SERIES('corn')).flush(points());
+    get(WEATHER('corn')).flush(forecast());
+    vi.advanceTimersByTime(10_000);
+    none(STATUS('corn'));
+    none(SERIES('corn'));
+    none(STATUS('soy'));
+  });
+
+  it('switches to 30 days for the real weather history', async () => {
+    await open();
+    answer();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    choose('Histórico com clima real (30 dias)');
+    const post = get(HISTORY);
+    expect(post.request.params.toString()).toContain('days=30&stepMinutes=180');
+    post.flush({});
+    await harness.fixture.whenStable();
+    render();
+
+    expect(button('30 dias').getAttribute('aria-pressed')).toBe('true');
+    get(STATUS('soy')).flush(status());
+    get(SERIES('soy')).flush(points());
+  });
+
+  it('shows why a simulation failed', async () => {
+    await open();
+    answer();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    choose('Seca');
+    get(BURST).flush({ title: 'Not Found' }, { status: 404, statusText: 'Not Found' });
+    render();
+
+    expect(text()).toContain('A simulação falhou. Not Found (erro 404)');
+  });
+});

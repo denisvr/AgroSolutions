@@ -77,6 +77,23 @@ public class AlertsApiTests(ApiFactory<Program, AlertsDbContext> api) : IClassFi
     }
 
     [Fact]
+    public async Task Field_status_gives_the_last_temperature()
+    {
+        var fieldId = Guid.NewGuid();
+        await api.AnnounceFieldAsync(fieldId, UserId);
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AlertsDbContext>();
+            db.FieldStates.Add(new FieldState { FieldId = fieldId, LastTemperatureC = 27.5m });
+            await db.SaveChangesAsync();
+        }
+
+        var status = await _client.GetFromJsonAsync<JsonElement>($"/api/fields/{fieldId}/status");
+
+        status.GetProperty("lastTemperatureC").GetDecimal().Should().Be(27.5m);
+    }
+
+    [Fact]
     public async Task Times_are_written_as_utc()
     {
         var fieldId = Guid.NewGuid();

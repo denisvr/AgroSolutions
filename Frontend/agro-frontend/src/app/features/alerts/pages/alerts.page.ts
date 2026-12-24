@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 import { ToolbarModule } from 'primeng/toolbar';
@@ -127,7 +128,8 @@ export class AlertsPage {
     constructor(
         private alertsApi: AlertsApiService,
         private farmsApi: FarmApiService,
-        private toast: MessageService
+        private toast: MessageService,
+        private route: ActivatedRoute
     ) {
         this.loadFields();
 
@@ -151,7 +153,9 @@ export class AlertsPage {
                     }))
                 );
                 this.fieldOptions.set(picks);
-                this.selectedField.set(picks[0] ?? null);
+                // A tela do talhão diz de qual veio: "resolver todos" não pode cair em outro.
+                const wanted = this.route.snapshot.queryParamMap.get('fieldId')?.toLowerCase();
+                this.selectedField.set(picks.find((p) => p.fieldId === wanted) ?? picks[0] ?? null);
             },
             error: () => {
                 this.toast.add({ severity: 'error', summary: 'Erro', detail: 'Falha ao carregar talhões.' });
@@ -236,7 +240,7 @@ export class AlertsPage {
         }
     }
 
-    formatUtc(iso: string | null): string {
+    formatUtc(iso: string | null | undefined): string {
         if (!iso) return '—';
         const d = new Date(iso);
         return d.toLocaleString();

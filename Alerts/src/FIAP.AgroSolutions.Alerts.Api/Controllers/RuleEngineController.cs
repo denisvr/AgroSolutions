@@ -1,4 +1,5 @@
-﻿using FIAP.AgroSolutions.ServiceDefaults;
+﻿using FIAP.AgroSolutions.Alerts.Application.DTOs;
+using FIAP.AgroSolutions.ServiceDefaults;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,15 +13,15 @@ public class RuleEngineController : ControllerBase
     public RuleEngineController(RuleEngineQueryService svc) => _svc = svc;
 
     [HttpGet("rules")]
-    public async Task<IActionResult> GetRules(CancellationToken ct)
+    public async Task<ActionResult<List<RuleEngineRuleResponse>>> GetRules(CancellationToken ct)
         => Ok(await _svc.GetRulesAsync(ct));
 
     [HttpGet("metadata")]
-    public IActionResult GetMetadata()
+    public ActionResult<List<RuleEngineMetadataResponse>> GetMetadata()
         => Ok(_svc.GetMetadata());
 
     [HttpGet("state")]
     [OwnedField]
-    public async Task<IActionResult> GetState([FromQuery, NotEmpty] Guid fieldId, CancellationToken ct)
+    public async Task<ActionResult<List<RuleStateResponse>>> GetState([FromQuery, NotEmpty] Guid fieldId, CancellationToken ct)
         => Ok(await _svc.GetFieldStateAsync(fieldId, ct));
 }

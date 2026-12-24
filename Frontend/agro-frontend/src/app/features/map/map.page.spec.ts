@@ -135,7 +135,7 @@ describe('MapPage', () => {
     expect(page().querySelector('a[href="/farm"]')).not.toBeNull();
   });
 
-  it('centres the map when a row is clicked and opens the field in the dashboard', async () => {
+  it('centres the map when a row is clicked and links to the field page', async () => {
     await answer(FARMS);
 
     rows()[1].click();
@@ -144,9 +144,7 @@ describe('MapPage', () => {
     expect(map().selectedId()).toBe('soy');
     expect(map().focus()).toEqual({ fieldId: 'soy' });
     expect(rows()[1].getAttribute('aria-pressed')).toBe('true');
-    expect(page().querySelector('a.open')!.getAttribute('href')).toBe(
-      '/dashboard?farmId=farm&fieldId=soy',
-    );
+    expect(page().querySelector('a.open')!.getAttribute('href')).toBe('/fields/soy');
   });
 
   it('selects the row and scrolls to it when a marker is clicked', async () => {

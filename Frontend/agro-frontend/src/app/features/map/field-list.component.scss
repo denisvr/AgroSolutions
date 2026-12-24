@@ -8,7 +8,7 @@
 }
 
 .item {
-  --state: var(--map-unavailable);
+  --state: var(--state-unavailable);
   background: var(--surface);
   border: 1px solid var(--border);
   border-left: 5px solid var(--state);
@@ -16,19 +16,19 @@
   box-shadow: var(--shadow-sm);
 
   &--critical {
-    --state: var(--map-critical);
+    --state: var(--state-critical);
   }
 
   &--warning {
-    --state: var(--map-warning);
+    --state: var(--state-warning);
   }
 
   &--noData {
-    --state: var(--map-nodata);
+    --state: var(--state-nodata);
   }
 
   &--normal {
-    --state: var(--map-normal);
+    --state: var(--state-normal);
   }
 
   &--selected {
@@ -85,7 +85,7 @@
 }
 
 .secondary {
-  color: var(--map-secondary);
+  color: var(--secondary-text);
 }
 
 .alert {
@@ -105,7 +105,7 @@
   gap: 6px;
   margin: 0 12px 10px;
   border-radius: 4px;
-  color: var(--map-link);
+  color: var(--link);
   font-weight: 700;
   text-decoration: none;
 

@@ -348,11 +348,8 @@ export class FarmMasterDetailPage implements AfterViewInit {
             });
     }
 
-    openDashboard(field: FieldResponse) {
-        const farm = this.selectedFarm();
-        this.router.navigate(['/dashboard'], {
-            queryParams: { farmId: farm?.id, fieldId: field.id },
-        });
+    openField(field: FieldResponse) {
+        this.router.navigate(['/fields', field.id]);
     }
 
     private formatError(err: any): string {

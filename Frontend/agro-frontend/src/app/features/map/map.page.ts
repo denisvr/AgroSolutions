@@ -30,7 +30,7 @@ interface Snapshot {
   selector: 'app-map-page',
   imports: [DatePipe, RouterLink, FieldListComponent, FieldMapComponent],
   templateUrl: './map.page.html',
-  styleUrl: './map.page.scss',
+  styleUrls: ['../../shared/page.scss', './map.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MapPage {

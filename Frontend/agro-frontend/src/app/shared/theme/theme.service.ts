@@ -1,10 +1,13 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 export type AppTheme = 'light' | 'dark';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly storageKey = 'agro.theme';
+  private readonly current = signal<AppTheme>(this.getTheme());
+  /** Para quem precisa redesenhar quando o tema muda, como os gráficos em canvas. */
+  readonly theme = this.current.asReadonly();
 
   init() {
     const saved = (localStorage.getItem(this.storageKey) as AppTheme | null) ?? null;
@@ -26,6 +29,7 @@ export class ThemeService {
   setTheme(theme: AppTheme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(this.storageKey, theme);
+    this.current.set(theme);
   }
 
   toggle() {
