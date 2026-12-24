@@ -1,7 +1,11 @@
+using FIAP.AgroSolutions.SensorIngestion.Application.Abstractions;
 using FIAP.AgroSolutions.SensorIngestion.Application.DTOs;
+using FIAP.AgroSolutions.SensorIngestion.Infrastructure.External;
 using FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
 using FIAP.AgroSolutions.Testing;
 using FluentAssertions;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -104,6 +108,44 @@ public class SensorIngestionApiTests(ApiFactory<Program, IngestionDbContext> api
         var response = await _client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
 
         await ShouldBeInvalid(response, "fieldId");
+    }
+
+    [Theory]
+    [InlineData("http error")]
+    [InlineData("network")]
+    [InlineData("timeout")]
+    public async Task A_failure_of_the_weather_provider_is_a_503_and_keeps_the_readings(string failure)
+    {
+        using var app = api.WithWebHostBuilder(b => b.ConfigureTestServices(s => s
+            .AddHttpClient<IWeatherHistoryClient, OpenMeteoWeatherHistoryClient>()
+            .ConfigurePrimaryHttpMessageHandler(() => new FailingProvider(failure))));
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, UserId.ToString());
+        var reading = Valid;
+        await api.AnnounceFieldAsync(reading.FieldId, UserId);
+        (await client.PostAsJsonAsync("/api/readings", reading)).EnsureSuccessStatusCode();
+
+        var response = await client.PostAsync(
+            $"/api/simulate/weather-history?fieldId={reading.FieldId}&latitude=0&longitude=0", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/problem+json");
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString()
+            .Should().Be("O serviço de previsão do tempo não respondeu.");
+        (await client.GetFromJsonAsync<List<ReadingResponse>>($"/api/readings?fieldId={reading.FieldId}"))
+            .Should().ContainSingle();
+    }
+
+    private sealed class FailingProvider(string failure) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            failure switch
+            {
+                "http error" => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway)),
+                "network" => throw new HttpRequestException("unreachable"),
+                // What HttpClient throws when its own timeout expires.
+                _ => throw new TaskCanceledException("timeout", new TimeoutException())
+            };
     }
 
     private static CreateReadingRequest Valid => new(Guid.NewGuid(), 55m, 26.5m, 1.2m, DateTime.UtcNow);

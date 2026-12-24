@@ -20,7 +20,13 @@ public class SimulationController : ControllerBase
 {
     private readonly SensorSimulatorService _sim;
 
-    public SimulationController(SensorSimulatorService sim) => _sim = sim;
+    private readonly ILogger<SimulationController> _logger;
+
+    public SimulationController(SensorSimulatorService sim, ILogger<SimulationController> logger)
+    {
+        _sim = sim;
+        _logger = logger;
+    }
 
     /// <summary>
     /// Gera um conjunto de leituras simuladas para um campo agrícola.
@@ -84,7 +90,17 @@ public class SimulationController : ControllerBase
         [FromQuery, Range(10, 180)] int stepMinutes = 60,
         CancellationToken ct = default)
     {
-        await _sim.GenerateWeatherHistoryAsync(fieldId, latitude, longitude, days, TimeSpan.FromMinutes(stepMinutes), ct);
+        try
+        {
+            await _sim.GenerateWeatherHistoryAsync(fieldId, latitude, longitude, days, TimeSpan.FromMinutes(stepMinutes), ct);
+        }
+        // Erro HTTP, rede ou timeout do provedor. Cancelamento pelo chamador não entra aqui.
+        catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "O Open-Meteo não respondeu.");
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+                detail: "O serviço de previsão do tempo não respondeu.");
+        }
 
         return Accepted(new { fieldId, latitude, longitude, days, stepMinutes });
     }

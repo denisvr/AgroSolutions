@@ -2,7 +2,7 @@
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
-using Serilog;
+using Microsoft.Extensions.Logging;
 
 namespace FIAP.AgroSolutions.SensorIngestion.Infrastructure.Persistence;
 
@@ -12,6 +12,7 @@ public static class DatabaseInitializer
     {
         const int maxRetries = 10;
         const int delaySeconds = 6;
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseInitializer).FullName!);
 
         for (int attempt = 1; attempt <= maxRetries; attempt++)
         {
@@ -23,27 +24,27 @@ public static class DatabaseInitializer
 
                 if (!await creator.ExistsAsync())
                 {
-                    Log.Warning("SensorIngestionDb não existe. Criando...");
+                    logger.LogWarning("SensorIngestionDb não existe. Criando...");
                     await creator.CreateAsync();
                 }
 
                 var pending = await db.Database.GetPendingMigrationsAsync();
                 if (pending.Any())
                 {
-                    Log.Information("Aplicando {Count} migrations pendentes...", pending.Count());
+                    logger.LogInformation("Aplicando {Count} migrations pendentes...", pending.Count());
                     await db.Database.MigrateAsync();
-                    Log.Information("Migrations aplicadas com sucesso");
+                    logger.LogInformation("Migrations aplicadas com sucesso");
                 }
                 else
                 {
-                    Log.Information("Banco atualizado, nenhuma migration pendente");
+                    logger.LogInformation("Banco atualizado, nenhuma migration pendente");
                 }
 
                 return;
             }
             catch (Exception ex) when (attempt < maxRetries)
             {
-                Log.Warning(ex, "Tentativa {Attempt}/{Max} falhou. Aguardando {Delay}s...",
+                logger.LogWarning(ex, "Tentativa {Attempt}/{Max} falhou. Aguardando {Delay}s...",
                     attempt, maxRetries, delaySeconds);
                 await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
             }

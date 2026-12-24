@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Security.Claims;
+using System.Text.Json.Nodes;
 
 namespace FIAP.AgroSolutions.Farm.Tests.Http;
 
@@ -43,6 +44,28 @@ public class DevelopmentSignInTests
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync()).Should().Contain(UserId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Swagger_offers_the_header_only_when_the_setting_is_on(bool enabled)
+    {
+        await using var app = await StartAsync(Environments.Development, enabled);
+
+        var document = JsonNode.Parse(await app.GetTestClient().GetStringAsync("/swagger/v1/swagger.json"))!;
+
+        var scheme = document["components"]!["securitySchemes"]!["Development"];
+        if (!enabled)
+        {
+            scheme.Should().BeNull();
+            return;
+        }
+
+        scheme!["type"]!.GetValue<string>().Should().Be("apiKey");
+        scheme["in"]!.GetValue<string>().Should().Be("header");
+        scheme["name"]!.GetValue<string>().Should().Be("Authorization");
+        document["security"]!.AsArray().Should().Contain(r => r!.AsObject().ContainsKey("Development"));
     }
 
     [Theory]

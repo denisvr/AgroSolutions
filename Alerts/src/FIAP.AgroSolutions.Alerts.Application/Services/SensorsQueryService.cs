@@ -115,8 +115,9 @@ public class SensorsQueryService
 
     private static DateTime TruncateToBucket(DateTime utc, int bucketMinutes)
     {
-        // Assume UTC já
-        var minutes = (utc.Minute / bucketMinutes) * bucketMinutes;
-        return new DateTime(utc.Year, utc.Month, utc.Day, utc.Hour, minutes, 0, DateTimeKind.Utc);
+        // Assume UTC já. Os blocos são contados a partir da época Unix, então valem para qualquer tamanho.
+        var size = TimeSpan.FromMinutes(bucketMinutes).Ticks;
+        var sinceEpoch = utc.Ticks - DateTime.UnixEpoch.Ticks;
+        return DateTime.UnixEpoch.AddTicks(sinceEpoch - sinceEpoch % size);
     }
 }

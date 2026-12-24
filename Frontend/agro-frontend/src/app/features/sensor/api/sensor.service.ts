@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { environment } from '../../../../environments/environment';
-import { PagedResult, ReadingResponse, SensorSeriesResponse, SimulationScenario } from './sensor.models';
+import { PagedResult, SensorSeriesResponse, SimulationScenario } from './sensor.models';
 
 export type ReadingsSort = 'MeasuredAtDesc' | 'MeasuredAtAsc' | 'ReceivedAtDesc' | 'ReceivedAtAsc';
 
@@ -44,24 +44,6 @@ export class SensorApiService {
     params = params.set('sort', args.sort ?? 'MeasuredAtDesc');
 
     return this.http.get<PagedResult>(`${this.alertsUrl}/api/readings`, { params });
-  }
-
-  getReadingsByFieldFromAlertsAsArray(args: {
-    fieldId: string;
-    fromUtc?: Date;
-    toUtc?: Date;
-    take?: number;
-  }): Observable<ReadingResponse[]> {
-    const pageSize = args.take ?? 500;
-
-    return this.getReadingsByFieldPaged({
-      fieldId: args.fieldId,
-      fromUtc: args.fromUtc ?? null,
-      toUtc: args.toUtc ?? null,
-      page: 1,
-      pageSize,
-      sort: 'MeasuredAtDesc',
-    }).pipe(map(r => r.items ?? []));
   }
 
   simulateBurst(args: {

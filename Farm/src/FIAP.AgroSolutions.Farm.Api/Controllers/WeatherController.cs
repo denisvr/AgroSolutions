@@ -13,18 +13,35 @@ public sealed class WeatherController : ControllerBase
 {
     private readonly IWeatherQueryService _service;
 
-    public WeatherController(IWeatherQueryService service) => _service = service;
+    private readonly ILogger<WeatherController> _logger;
+
+    public WeatherController(IWeatherQueryService service, ILogger<WeatherController> logger)
+    {
+        _service = service;
+        _logger = logger;
+    }
 
     [HttpGet("field/{fieldId:guid}")]
     public async Task<ActionResult<WeatherForecastResponse>> GetByField(Guid fieldId, CancellationToken ct)
     {
         var userId = User.GetUserId();
 
-        var data = await _service.GetForecastByFieldAsync(userId, fieldId, ct);
+        WeatherForecastResponse? data;
+        try
+        {
+            data = await _service.GetForecastByFieldAsync(userId, fieldId, ct);
+        }
+        // Erro HTTP, rede ou timeout do provedor. Cancelamento pelo chamador não entra aqui.
+        catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            _logger.LogWarning(ex, "O Open-Meteo não respondeu.");
+            return Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
+                detail: "O serviço de previsão do tempo não respondeu.");
+        }
 
         if (data is null)
         {
-            return NotFound("Weather unavailable for this field");
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: "Weather unavailable for this field");
         }
 
         return Ok(data);

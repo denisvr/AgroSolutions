@@ -66,6 +66,7 @@ Every error uses the standard `application/problem+json` format.
 | 403 | The token does not identify a user |
 | 404 | The resource does not exist, or belongs to another user. The APIs do not tell the two apart |
 | 500 | An unexpected failure. The details go to the log, not to the response |
+| 503 | The weather provider, Open-Meteo, did not answer. Nothing is cached and the existing readings are kept |
 
 Dates and times in responses are UTC and end in `Z`. The weather forecast gives calendar days, such as `2026-12-23`.
 
