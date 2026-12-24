@@ -1,5 +1,6 @@
 using FIAP.AgroSolutions.Messaging.Fields;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace FIAP.AgroSolutions.Messaging.Tests;
@@ -88,6 +89,25 @@ public sealed class DeliveryTests(DeliveryTests.RunningBroker broker)
                 return true;
             });
         }
+
+        (await With(db => new KnownFields<TestDb>(db).IsOwnedByAsync(fieldId, owner, default))).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_crop_is_stored_and_updated_and_an_event_without_it_keeps_it()
+    {
+        var (fieldId, owner) = (Guid.NewGuid(), Guid.NewGuid());
+        Task<string?> Handle(string? crop, bool deleted = false) => With(async db =>
+        {
+            await new FieldChangedHandler<TestDb>(db).HandleAsync(new FieldChanged(fieldId, owner, deleted, crop), default);
+            return (await db.Set<KnownField>().SingleAsync(x => x.FieldId == fieldId)).Crop;
+        });
+
+        (await Handle("Soja")).Should().Be("Soja");
+        (await Handle("Café")).Should().Be("Café");
+        (await Handle(null)).Should().Be("Café");
+        await Handle(null, deleted: true);
+        await Handle("Milho");
 
         (await With(db => new KnownFields<TestDb>(db).IsOwnedByAsync(fieldId, owner, default))).Should().BeFalse();
     }

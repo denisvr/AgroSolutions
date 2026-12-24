@@ -18,14 +18,15 @@ public class FarmDbContext : DbContext
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     /// <summary>
-    /// Todo talhão criado ou excluído gera um evento na mesma gravação,
-    /// para que os outros serviços saibam quais talhões existem e de quem são.
+    /// Todo talhão criado, excluído ou com a cultura alterada gera um evento na mesma gravação,
+    /// para que os outros serviços saibam quais talhões existem, de quem são e o que plantam.
     /// </summary>
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         var changes = ChangeTracker.Entries<Field>()
-            .Where(e => e.State is EntityState.Added or EntityState.Deleted)
-            .Select(e => new FieldChanged(e.Entity.Id, e.Entity.OwnerUserId, Deleted: e.State == EntityState.Deleted))
+            .Where(e => e.State is EntityState.Added or EntityState.Deleted
+                || (e.State == EntityState.Modified && e.Property(x => x.Crop).IsModified))
+            .Select(e => new FieldChanged(e.Entity.Id, e.Entity.OwnerUserId, Deleted: e.State == EntityState.Deleted, e.Entity.Crop))
             .ToList();
 
         OutboxMessages.AddRange(changes.Select(change => new OutboxMessage

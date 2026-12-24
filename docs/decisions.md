@@ -80,3 +80,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** rules ignored gaps in the data, alerts never closed, one alert per type hid the extreme rain alert behind the heavy rain warning, and simulations mixed with the readings already in the field.
 - **Decision:** rules use only measured time. A gap over 6 hours breaks continuity, late readings are only stored, and each rule opens and closes its own alert. A simulation first deletes the readings of the field and sends `SensorReadingsCleared` through the readings queue, so Alerts deletes its readings, state and alerts in the same order.
 - **Consequence:** the seeded rules use real durations, so a demonstration needs a simulation that spans them. A simulation erases the alert history of the field. Nothing closes or opens while a sensor is silent. See [Alert engine](alert-engine.md).
+
+## 13. Take the drought limit from the crop and close alerts with a margin
+
+- **Context:** every crop used the same 30% drought limit, with no source and no definition of the percentage. A value near a limit opened and closed alerts repeatedly, and messages did not say what had been measured.
+- **Decision:** soil moisture means percentage of available water. Drought limits for eight crops come from FAO-56, Table 22, and live in code; other crops keep the threshold of the rule. Farm includes the crop in the field event and announces it when it changes. Duration rules close only past a margin, and messages give the value and the limit.
+- **Consequence:** the other services depend on the order of the field events for the crop. Changing a crop limit needs a deployment. The limits ignore evapotranspiration, soil type and growth stage, and the margins are a project choice. See [Alert engine](alert-engine.md).

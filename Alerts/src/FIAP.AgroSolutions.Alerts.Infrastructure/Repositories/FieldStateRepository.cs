@@ -18,6 +18,9 @@ public class FieldStateRepository : IFieldStateRepository
         .FirstOrDefaultAsync(x => x.FieldId == fieldId, ct);
     }
 
+    public Task<string?> GetCropAsync(Guid fieldId, CancellationToken ct) =>
+        _db.KnownFields.Where(x => x.FieldId == fieldId).Select(x => x.Crop).FirstOrDefaultAsync(ct);
+
     public async Task UpsertAsync(FieldState state, CancellationToken ct)
     {
         var existing = await _db.FieldStates

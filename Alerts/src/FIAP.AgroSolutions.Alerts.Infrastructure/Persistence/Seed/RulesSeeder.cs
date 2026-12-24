@@ -31,7 +31,7 @@ public static class RulesSeeder
             new AlertRule
             {
                 RuleKey = "DroughtV1",
-                Name = "Alerta de Seca (umidade < 30% por 24h)",
+                Name = "Alerta de Seca (limite da cultura, ou 30%, por 24h)",
                 IsEnabled = true,
                 Type = AlertType.Drought,
                 Severity = AlertSeverity.Warning,
@@ -40,7 +40,8 @@ public static class RulesSeeder
                 Operator = ComparisonOp.LessThan,
                 ThresholdValue = 30m,
                 DurationMinutes = 24 * 60,
-                MessageTemplate = "Umidade do solo abaixo de {threshold}% por mais de {hours}h."
+                ClearMargin = 5m,
+                MessageTemplate = "Umidade do solo abaixo de {threshold}% por mais de {hours}h (agora {value}%). {limitOrigin}"
             },
 
             // --------------------------------------------------
@@ -60,7 +61,8 @@ public static class RulesSeeder
                 Operator = ComparisonOp.GreaterThan,
                 ThresholdValue = 80m,
                 DurationMinutes = 12 * 60,
-                MessageTemplate = "Umidade do solo acima de {threshold}% por {hours}h: risco de encharcamento/doenças."
+                ClearMargin = 5m,
+                MessageTemplate = "Umidade do solo acima de {threshold}% por {hours}h (agora {value}%): risco de encharcamento/doenças."
             },
 
             // --------------------------------------------------
@@ -79,7 +81,8 @@ public static class RulesSeeder
                 Operator = ComparisonOp.GreaterOrEqual,
                 ThresholdValue = 35m,
                 DurationMinutes = 2 * 60,
-                MessageTemplate = "Temperatura >= {threshold}°C por {hours}h: estresse térmico."
+                ClearMargin = 1m,
+                MessageTemplate = "Temperatura >= {threshold}°C por {hours}h (agora {value}°C): estresse térmico."
             },
 
             // --------------------------------------------------
@@ -99,7 +102,8 @@ public static class RulesSeeder
                 Operator = ComparisonOp.LessOrEqual,
                 ThresholdValue = 5m,
                 DurationMinutes = 60,
-                MessageTemplate = "Temperatura <= {threshold}°C por {hours}h: estresse por frio."
+                ClearMargin = 1m,
+                MessageTemplate = "Temperatura <= {threshold}°C por {hours}h (agora {value}°C): estresse por frio."
             },
 
             // --------------------------------------------------
@@ -179,7 +183,8 @@ public static class RulesSeeder
                 SecondaryMetric = SensorMetric.TemperatureC,
                 SecondaryMinValue = 20m,
                 SecondaryMaxValue = 32m,
-                MessageTemplate = "Risco de doença: umidade >= {threshold}% e temperatura 20-32°C por {hours}h."
+                ClearMargin = 5m,
+                MessageTemplate = "Risco de doença: umidade >= {threshold}% (agora {value}%) e temperatura 20-32°C (agora {secondary}°C) por {hours}h."
             }
         };
 

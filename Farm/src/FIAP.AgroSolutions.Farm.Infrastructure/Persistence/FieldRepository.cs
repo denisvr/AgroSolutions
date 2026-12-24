@@ -32,7 +32,9 @@ public class FieldRepository : IFieldRepository
 
     public async Task UpdateAsync(Field field, CancellationToken ct)
     {
-        _db.Fields.Update(field);
+        // Compara com o que está gravado: Update() marcaria todas as colunas como alteradas.
+        var saved = await _db.Fields.SingleAsync(x => x.Id == field.Id, ct);
+        _db.Entry(saved).CurrentValues.SetValues(field);
         await _db.SaveChangesAsync(ct);
     }
 

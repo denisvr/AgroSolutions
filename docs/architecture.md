@@ -92,6 +92,7 @@ erDiagram
         guid FieldId
         guid OwnerUserId
         bool Deleted
+        string Crop
     }
     SENSOR_READING {
         guid Id
@@ -111,6 +112,7 @@ erDiagram
         string RuleKey
         enum Kind
         decimal ThresholdValue
+        decimal ClearMargin
         int DurationMinutes
     }
     RULE_STATE {
@@ -130,7 +132,7 @@ erDiagram
 
 Alerts keeps its own copy of the readings, built from events. It can evaluate rules and draw charts even if Sensor Ingestion is offline. The cost is duplicated data that is eventually consistent.
 
-Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns them. Farm has its own outbox and announces every field created or deleted, including the fields of a deleted farm. Sensor Ingestion uses the copy to refuse readings for unknown fields.
+Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns them. Farm has its own outbox and announces every field created, deleted or given another crop, including the fields of a deleted farm. Sensor Ingestion uses the copy to refuse readings for unknown fields, and Alerts uses the crop for the [drought limit](alert-engine.md#drought-limit-by-crop).
 
 ## Messaging
 
@@ -141,7 +143,7 @@ Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns 
 
 - **Publishing:** an event is marked as processed only after RabbitMQ confirms it. While the broker is offline, events wait in the outbox.
 - **Consuming:** a message that fails is tried 4 times in about 20 seconds. Then it moves to the dead-letter queue, named after the original with `.dead`, with the error in the `x-error` header. A message that cannot be read goes there directly.
-- **Repeated messages:** delivery is at least once. Alerts ignores a reading it already has, and field events give the same result in any order.
+- **Repeated messages:** delivery is at least once. Alerts ignores a reading it already has, and field events are safe to repeat. A deletion wins in any order; for the crop the last event wins, so it depends on the order of delivery.
 - **Broker offline:** the services start and keep answering, and reconnect by themselves. Their health checks do not include RabbitMQ.
 
 ## Security

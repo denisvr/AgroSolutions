@@ -1,3 +1,4 @@
+using FIAP.AgroSolutions.Alerts.Application.Services;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
 using FIAP.AgroSolutions.Alerts.Infrastructure.Repositories;
@@ -176,6 +177,187 @@ public class AlertLifecycleTests
         await field.Read(4, temp: 36m);
         (await field.Alerts(AlertType.HeatStress)).Should().HaveCount(2);
     }
+
+    [Fact]
+    public async Task Readings_oscillating_around_the_limit_keep_one_open_alert()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 24, soil: Dry);
+        for (var hour = 25; hour <= 80; hour += 2)
+        {
+            await field.Read(hour, soil: 31m);
+            await field.Read(hour + 1, soil: 29m);
+        }
+
+        await field.Read(83, soil: 34.9m);
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().BeNull();
+
+        await field.Read(84, soil: 35m);
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().Be(At(84));
+    }
+
+    [Fact]
+    public async Task The_margin_neither_delays_nor_anticipates_the_alert()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 30, soil: 31m);
+        (await field.AllAlerts()).Should().BeEmpty();
+
+        await field.ReadEvery(1, 31, 55, soil: 29.9m);
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.TriggeredAtUtc.Should().Be(At(55));
+    }
+
+    [Fact]
+    public async Task Before_the_alert_a_reading_inside_the_margin_restarts_the_count()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 23, soil: 29m);
+        await field.Read(24, soil: 31m);
+        await field.ReadEvery(1, 25, 48, soil: 29m);
+        (await field.AllAlerts()).Should().BeEmpty();
+
+        await field.Read(49, soil: 29m);
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Heat_closes_only_below_the_margin()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 2, temp: 36m);
+        await field.Read(3, temp: 34m);
+        (await field.Alerts(AlertType.HeatStress)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().BeNull();
+
+        await field.Read(4, temp: 33.9m);
+        (await field.Alerts(AlertType.HeatStress)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().Be(At(4));
+    }
+
+    [Fact]
+    public async Task Disease_risk_closes_when_the_temperature_leaves_the_range()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 12, soil: 75m);
+        await field.Read(13, soil: 68m);
+        (await field.Alerts(AlertType.DiseaseRisk)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().BeNull();
+
+        await field.Read(14, soil: 68m, temp: 33m);
+        (await field.Alerts(AlertType.DiseaseRisk)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().Be(At(14));
+    }
+
+    [Fact]
+    public async Task After_a_manual_resolve_a_reading_inside_the_margin_does_not_fire()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 2, temp: 36m);
+        var first = (await field.Alerts(AlertType.HeatStress)).Single();
+        await field.ResolveByHand(first.Id, 2.5);
+
+        await field.ReadEvery(1, 3, 8, temp: 34.5m);
+
+        (await field.Alerts(AlertType.HeatStress)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Messages_give_the_current_value_and_the_limit()
+    {
+        await using var field = await CreateAsync();
+
+        await field.ReadEvery(1, 0, 24, soil: 28m);
+        await field.ReadEvery(1, 25, 27, temp: 36.5m);
+
+        (await field.Alerts(AlertType.Drought)).Single().Message
+            .Should().Be("Umidade do solo abaixo de 30% por mais de 24h (agora 28%). Limite geral.");
+        (await field.Alerts(AlertType.HeatStress)).Single().Message
+            .Should().Contain("35°C").And.Contain("36.5°C");
+    }
+
+    [Theory]
+    [InlineData("Soja", 1)]
+    [InlineData("Algodão", 0)]
+    [InlineData("Trigo", 0)] // not in the table: the general limit of 30%
+    public async Task The_drought_limit_depends_on_the_crop(string crop, int alerts)
+    {
+        await using var field = await CreateAsync();
+        await field.SetCrop(crop);
+
+        await field.ReadEvery(1, 0, 24, soil: 45m);
+
+        (await field.Alerts(AlertType.Drought)).Should().HaveCount(alerts);
+    }
+
+    [Fact]
+    public async Task A_new_crop_is_used_on_the_next_reading()
+    {
+        await using var field = await CreateAsync();
+        await field.SetCrop("Algodão");
+        await field.ReadEvery(1, 0, 30, soil: 45m);
+
+        await field.SetCrop("Café");
+        await field.ReadEvery(1, 31, 54, soil: 45m);
+        (await field.AllAlerts()).Should().BeEmpty();
+
+        await field.Read(55, soil: 45m);
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.Message.Should().Be("Umidade do solo abaixo de 60% por mais de 24h (agora 45%). Limite para Café.");
+    }
+
+    [Fact]
+    public async Task The_margin_applies_to_the_limit_of_the_crop()
+    {
+        await using var field = await CreateAsync();
+        await field.SetCrop("Soja");
+        await field.ReadEvery(1, 0, 24, soil: 28m);
+
+        await field.Read(25, soil: 54.9m);
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().BeNull();
+
+        await field.Read(26, soil: 55m);
+        (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
+            .Which.ResolvedAtUtc.Should().Be(At(26));
+    }
+}
+
+public class CropDroughtLimitsTests
+{
+    [Theory]
+    [InlineData("Soja", 50)]
+    [InlineData("Milho", 45)]
+    [InlineData("Algodão", 35)]
+    [InlineData("Café", 60)]
+    [InlineData("Feijão", 55)]
+    [InlineData("Cana-de-açúcar", 35)]
+    [InlineData("Milheto", 45)]
+    [InlineData("Pastagem", 40)]
+    [InlineData("  SOJA ", 50)]
+    [InlineData("algodao", 35)]
+    [InlineData("CAFÉ", 60)]
+    [InlineData("Cafe\u0301", 60)] // accent typed as a separate character
+    [InlineData("FEIJÃO", 55)]
+    [InlineData("cana", 35)]
+    [InlineData("Pasto", 40)]
+    public void Matches_the_text_typed_by_the_user(string crop, int limit) =>
+        CropDroughtLimits.For(crop).Should().Be(limit);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Trigo")]
+    [InlineData("Soja e milho")]
+    public void Has_no_limit_for_other_crops(string? crop) => CropDroughtLimits.For(crop).Should().BeNull();
 }
 
 public class FieldResetTests

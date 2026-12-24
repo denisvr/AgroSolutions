@@ -7,11 +7,13 @@ public class AlertsQueryService
 {
     private readonly IAlertRepository _alerts;
     private readonly IFieldStateRepository _states;
+    private readonly IAlertRuleRepository _rules;
 
-    public AlertsQueryService(IAlertRepository alerts, IFieldStateRepository states)
+    public AlertsQueryService(IAlertRepository alerts, IFieldStateRepository states, IAlertRuleRepository rules)
     {
         _alerts = alerts;
         _states = states;
+        _rules = rules;
     }
 
     public async Task<List<AlertResponse>> GetAlertsByFieldAsync(Guid fieldId, CancellationToken ct)
@@ -52,13 +54,19 @@ public class AlertsQueryService
             ? "Normal"
             : ComputeOverallStatus(activeAlerts);
 
+        var droughtRule = (await _rules.GetEnabledAsync(ct)).FirstOrDefault(r => r.Type == Domain.Enums.AlertType.Drought);
+        decimal? droughtLimit = droughtRule is null
+            ? null
+            : CropDroughtLimits.LimitFor(droughtRule, await _states.GetCropAsync(fieldId, ct));
+
         return new FieldStatusResponse(
             fieldId,
             status,
             state?.LastSoilMoisturePercent,
             state?.LastReadingAtUtc,
             state?.UpdatedAtUtc ?? DateTime.UtcNow,
-            activeItems
+            activeItems,
+            droughtLimit
         );
     }
 

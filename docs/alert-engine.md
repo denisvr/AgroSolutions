@@ -4,6 +4,35 @@ The engine answers one question for every reading: **does this field need attent
 
 A simple comparison is not enough. "Soil moisture below 30%" can be noise; "below 30% for 24 hours" is a drought. The engine needs memory, it must not flood the farmer with repeated alerts, and it must close an alert when the situation returns to normal.
 
+## What the soil moisture percentage means
+
+`SoilMoisturePercent` is the **percentage of available water** in the soil: 100 is field capacity and 0 is the wilting point. The crop limits below only make sense on this scale.
+
+A sensor that reports volumetric water content must be converted before sending, using the field capacity and wilting point of its soil: `100 × (content − wilting point) / (field capacity − wilting point)`. The system does not convert. Readings outside 0 to 100 are refused.
+
+## Drought limit by crop
+
+A crop can use a fraction *p* of the total available water before water stress starts. The drought limit is what is left: `(1 − p) × 100`.
+
+The values of *p* are from [FAO Irrigation and Drainage Paper 56, chapter 8, Table 22](https://www.fao.org/4/x0490e/x0490e0e.htm), for a crop evapotranspiration of about 5 mm/day.
+
+| Crop (as typed in the field) | Table entry | *p* | Drought limit |
+|---|---|---|---|
+| Soja | Soybean | 0.50 | 50% |
+| Milho | Maize, grain | 0.55 | 45% |
+| Algodão | Cotton | 0.65 | 35% |
+| Café | Coffee | 0.40 | 60% |
+| Feijão | Dry beans | 0.45 | 55% |
+| Cana-de-açúcar, Cana | Sugar cane | 0.65 | 35% |
+| Milheto | Millet | 0.55 | 45% |
+| Pastagem, Pasto | Grazing pasture | 0.60 | 40% |
+
+The crop is free text. Case, accents and surrounding spaces are ignored. Any other crop, or a field whose crop is not yet known, uses the threshold of the drought rule (30%).
+
+**Only this table comes from a source.** The general 30% limit, the waterlogging, heat, cold, disease and rain limits, the margins, the 6 hour gap and the 24 hour rain interval are choices of this project.
+
+Farm announces the crop when a field is created and when its crop changes. A change is used from the next reading.
+
 ## A hybrid design
 
 - **Parameters live in the database:** metric, operator, threshold, duration, cooldown, severity and message.
@@ -65,11 +94,22 @@ stateDiagram-v2
     Counting --> Normal: condition ends
     Counting --> Counting: gap over 6 h, count restarts
     Counting --> Alerting: held for the whole duration
-    Alerting --> Normal: condition ends, alert closed
+    Alerting --> Alerting: inside the margin
+    Alerting --> Normal: past the margin, alert closed
     Alerting --> ResolvedByHand: user resolves
+    ResolvedByHand --> ResolvedByHand: inside the margin
     ResolvedByHand --> Alerting: still met after the interval
-    ResolvedByHand --> Normal: condition ends
+    ResolvedByHand --> Normal: past the margin
 ```
+
+## Margin
+
+A value that hovers around a limit would open and close an alert again and again. A duration rule therefore has a **margin**: while its alert is active, the condition ends only when the value passes the limit by that much. A soybean drought opens below 50% and closes at 55% or more; heat stress opens at 35 °C and closes below 34 °C.
+
+- A reading between the limit and the margin changes nothing: it neither closes the alert nor raises a new one.
+- The margin affects neither when an alert opens nor the count before it.
+- In the disease rule, the margin applies to moisture only. The temperature leaving 20–32 °C ends the condition.
+- Rain rules have no margin.
 
 ## Window totals
 
@@ -86,16 +126,18 @@ A window rule adds the rain measured in the last period, including the current r
 
 | Rule | Condition | Time | Closes |
 |---|---|---|---|
-| Drought | Soil moisture < 30% | For 24 h | When moisture recovers |
-| Waterlogging | Soil moisture > 80% | For 12 h | When moisture drops |
-| Heat stress | Temperature ≥ 35 °C | For 2 h | When it cools |
-| Cold stress | Temperature ≤ 5 °C | For 1 h | When it warms |
-| Disease risk | Moisture ≥ 70% and 20–32 °C | For 12 h | When either ends |
+| Drought | Soil moisture below the crop limit, else < 30% | For 24 h | At the limit + 5 or more |
+| Waterlogging | Soil moisture > 80% | For 12 h | At 75% or less |
+| Heat stress | Temperature ≥ 35 °C | For 2 h | Below 34 °C |
+| Cold stress | Temperature ≤ 5 °C | For 1 h | Above 6 °C |
+| Disease risk | Moisture ≥ 70% and 20–32 °C | For 12 h | Below 65%, or temperature outside the range |
 | Heavy rain (warning) | One reading with rain ≥ 20 mm | Immediate | 24 h after the last one |
 | Extreme rain (critical) | Total rain ≥ 50 mm | 60 min window | 24 h after the total was last reached |
 | No rain | Total rain < 1 mm | 7 day window | When it rains 1 mm or more |
 
-The rules are seeded only into an empty table. A database created before these values keeps its old rules: reset it (`docker compose down --volumes` when running locally).
+An alert message gives the value of the reading that raised it and the limit used; for drought it also says whether the limit is the crop's or the general one.
+
+The rules are seeded only into an empty table. A database created before these values keeps its old rules, without margins and with the old messages: reset it (`docker compose down --volumes` when running locally).
 
 The screenshot shows the rules of version 1, with shorter demo values and no threshold for extreme rain.
 
@@ -105,11 +147,14 @@ The screenshot shows the rules of version 1, with shorter demo values and no thr
 
 - **A silent sensor raises no alert.** Version 1 had a disabled offline check, which was removed.
 - **Open alerts wait for data.** An alert stays open until a later reading shows the condition ended.
+- **The drought limit is approximate.** FAO-56 adjusts *p* when evapotranspiration differs from 5 mm/day, and notes that soil type matters. Neither is taken into account, nor is the growth stage of the crop.
+- **Waterlogging is not saturation.** On the available water scale, saturated soil is above 100, which is not accepted. The 80% and 70% limits mean very moist soil.
 - **Old databases** need a reset to get the current rules, as described above.
 
 ## Where to look
 
 - [`AlertEngineService`](../Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/AlertEngineService.cs): evaluation logic
+- [`CropDroughtLimits`](../Alerts/src/FIAP.AgroSolutions.Alerts.Application/Services/CropDroughtLimits.cs): drought limit by crop
 - [`QueueConsumer`](../Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs): RabbitMQ consumer, with retries and dead letters
 - [`RulesSeeder`](../Alerts/src/FIAP.AgroSolutions.Alerts.Infrastructure/Persistence/Seed/RulesSeeder.cs): initial rules
 - [`AlertLifecycleTests`](../Alerts/src/FIAP.AgroSolutions.Alerts.Tests/Scenarios/AlertLifecycleTests.cs): scenarios with the seeded rules
