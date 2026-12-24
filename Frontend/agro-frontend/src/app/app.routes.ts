@@ -31,16 +31,12 @@ export const routes: Routes = [
       {
         path: 'farms',
         title: title('Fazendas'),
-        loadComponent: () =>
-          import('./features/farm/pages/farm-master-detail/farm-master-detail.page').then(
-            (m) => m.FarmMasterDetailPage,
-          ),
+        loadComponent: () => import('./features/farm/farms.page').then((m) => m.FarmsPage),
       },
       {
         path: 'rules',
         title: title('Regras'),
-        loadComponent: () =>
-          import('./features/rule-engine/pages/rule-engine.page').then((m) => m.RuleEnginePage),
+        loadComponent: () => import('./features/rule-engine/rules.page').then((m) => m.RulesPage),
       },
       // Endereços antigos.
       { path: 'farm', redirectTo: 'farms' },

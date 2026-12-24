@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { OpenAlerts } from '../../../core/open-alerts';
 import { environment } from '../../../../environments/environment';
 import { AlertsPage } from './alerts.page';
 
@@ -58,6 +59,21 @@ describe('AlertsPage', () => {
     await harness.navigateByUrl(url);
     render();
   };
+  const confirmButton = (label: string) =>
+    [...document.querySelectorAll<HTMLElement>('.p-confirmdialog button')].find(
+      (b) => b.textContent!.trim() === label,
+    )!;
+  const resolveAll = async (answer: 'Resolver' | 'Cancelar') => {
+    click(button('Resolver todos'));
+    await harness.fixture.whenStable();
+    click(confirmButton(answer));
+    await harness.fixture.whenStable();
+  };
+  /** Na visão de um talhão, resolver também atualiza o número do menu. */
+  const badge = (open = 0) =>
+    get(STATUSES).flush([
+      { fieldId: 'soy', activeAlerts: Array.from({ length: open }, (_, i) => alert(`n${i}`)) },
+    ]);
   const openField = async (list: object[], id = 'soy') => {
     await open(`/alerts?fieldId=${id}`);
     get(FARMS).flush(FARM_LIST);
@@ -124,7 +140,8 @@ describe('AlertsPage', () => {
 
     expect(messages()).toEqual(['mensagem a']);
     expect(rows()[0].textContent).toContain('Chuva intensa');
-    expect(rows()[0].textContent).toContain('Desde');
+    expect(rows()[0].textContent).toMatch(/Aberto há \d+ dias/);
+    expect(rows()[0].querySelector('.since')!.getAttribute('title')).toMatch(/^Desde 02\/01\/2026/);
 
     click(button('Resolvidos'));
     expect(button('Resolvidos').getAttribute('aria-pressed')).toBe('true');
@@ -176,8 +193,10 @@ describe('AlertsPage', () => {
 
     expect(resolve.getAttribute('aria-disabled')).toBe('true');
     get(RESOLVE('a')).flush({ resolvedCount: 1, ...DONE });
+    badge(1);
     get(ALERTS).flush([alert('a', DONE), alert('b')]);
     render();
+    expect(TestBed.inject(OpenAlerts).count()).toBe(1);
 
     expect(messages()).toEqual(['mensagem b']);
     expect(page().querySelector('[aria-live]')!.textContent).toBe(
@@ -200,18 +219,22 @@ describe('AlertsPage', () => {
 
   it('resolves all only after a confirmation that names the field, the farm and the count', async () => {
     await openField([alert('a'), alert('b'), alert('c', DONE)]);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const trigger = button('Resolver todos');
 
-    click(button('Resolver todos'));
-    expect(confirm).toHaveBeenCalledWith(
+    click(trigger);
+    await harness.fixture.whenStable();
+    expect(document.querySelector('.p-confirmdialog')!.textContent).toContain(
       'Resolver os 2 alertas abertos do talhão "Talhão Soja" da fazenda "Santa Clara"?',
     );
+    click(confirmButton('Cancelar'));
+    none(RESOLVE('a'));
+    expect(document.activeElement).toBe(trigger);
 
-    confirm.mockReturnValue(true);
-    click(button('Resolver todos'));
+    await resolveAll('Resolver');
     // Só os listados, um a um: um alerta aberto depois da lista continua aberto.
     get(RESOLVE('a')).flush({ resolvedCount: 1, ...DONE });
     get(RESOLVE('b')).flush({ resolvedCount: 1, ...DONE });
+    badge(1);
     get(ALERTS).flush([alert('a', DONE), alert('b', DONE), alert('c', DONE), alert('new')]);
     render();
 
@@ -222,12 +245,12 @@ describe('AlertsPage', () => {
 
   it('says how many were not resolved and keeps them actionable', async () => {
     await openField([alert('a'), alert('b'), alert('c')]);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    click(button('Resolver todos'));
+    await resolveAll('Resolver');
     get(RESOLVE('a')).flush({ resolvedCount: 1, ...DONE });
     get(RESOLVE('b')).flush(null, FAILURE);
     get(RESOLVE('c')).flush(null, FAILURE);
+    badge(2);
     get(ALERTS).flush([alert('a', DONE), alert('b'), alert('c')]);
     render();
 
@@ -236,6 +259,28 @@ describe('AlertsPage', () => {
     expect(messages()).toEqual(['mensagem b', 'mensagem c']);
     expect(button('Resolver todos').getAttribute('aria-disabled')).toBe('false');
     expect(button('Resolver').getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('refreshes every 30 s without moving the focus or clearing the rows', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      await openField([alert('a')]);
+      const row = rows()[0];
+      row.focus();
+
+      vi.advanceTimersByTime(30_000);
+      // Ainda sem resposta: nada de um segundo pedido.
+      const pending = get(ALERTS);
+      vi.advanceTimersByTime(30_000);
+      none(ALERTS);
+      pending.flush([alert('a'), alert('b')]);
+      render();
+
+      expect(rows()).toHaveLength(2);
+      expect(document.activeElement).toBe(row);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not offer to resolve all while the field has no name', async () => {
@@ -269,6 +314,7 @@ describe('AlertsPage', () => {
     await openField([alert('a'), alert('b')]);
     click(rows()[0].querySelector('button')!);
     get(RESOLVE('a')).flush({ resolvedCount: 1, ...DONE });
+    badge(1);
     get(ALERTS).flush(null, FAILURE);
     render();
 
@@ -304,6 +350,7 @@ describe('AlertsPage', () => {
     const pending = get(ALERTS);
     one.flush({ resolvedCount: 1, ...DONE });
     two.flush(null, FAILURE);
+    badge(1);
     render();
 
     // O talhão atual não é afetado: sem novo pedido, aviso nem erro do anterior.

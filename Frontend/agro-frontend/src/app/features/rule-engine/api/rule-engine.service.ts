@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
-import { RuleEngineRule, RuleState } from './rule-engine.models';
+import { CropLimits, RuleEngineRule, RuleState } from './rule-engine.models';
 
 @Injectable({ providedIn: 'root' })
 export class RuleEngineApiService {
@@ -11,6 +11,10 @@ export class RuleEngineApiService {
 
   getRules() {
     return this.http.get<RuleEngineRule[]>(`${this.baseUrl}/api/rule-engine/rules`);
+  }
+
+  getCropLimits() {
+    return this.http.get<CropLimits>(`${this.baseUrl}/api/rule-engine/crop-limits`);
   }
 
   getState(fieldId: string) {

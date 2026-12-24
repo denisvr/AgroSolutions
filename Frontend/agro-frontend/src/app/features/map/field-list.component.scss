@@ -1,39 +1,19 @@
 .list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .item {
-  --state: var(--state-unavailable);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--state);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
-
-  &--critical {
-    --state: var(--state-critical);
-  }
-
-  &--warning {
-    --state: var(--state-warning);
-  }
-
-  &--noData {
-    --state: var(--state-nodata);
-  }
-
-  &--normal {
-    --state: var(--state-normal);
-  }
 
   &--selected {
     border-color: var(--primary);
-    border-left-color: var(--state);
     box-shadow: 0 0 0 1px var(--primary);
   }
 }
@@ -41,32 +21,27 @@
 .row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 12px 12px 4px;
   border: 0;
-  border-radius: inherit;
+  border-radius: 10px 10px 0 0;
   background: transparent;
-  color: var(--text);
+  color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
   overflow-wrap: anywhere;
+  cursor: pointer;
 
   &:hover {
-    background: rgba(59, 130, 246, 0.07);
+    background: var(--sunken);
   }
-}
-
-.row:focus-visible,
-.open:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 1px;
 }
 
 .head {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 8px;
 }
@@ -75,41 +50,24 @@
   font-weight: 700;
 }
 
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--state);
-  font-weight: 700;
-  font-size: 13px;
-}
-
-.secondary {
-  color: var(--secondary-text);
-}
-
-.alert {
-  font-size: 13px;
-}
-
-.details {
+.meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 14px;
-  font-size: 13px;
 }
 
 .open {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 12px 10px;
-  border-radius: 4px;
-  color: var(--link);
-  font-weight: 700;
-  text-decoration: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-weight: 650;
+}
 
-  &:hover {
-    text-decoration: underline;
+@media (pointer: coarse) {
+  .open {
+    min-height: 44px;
   }
 }

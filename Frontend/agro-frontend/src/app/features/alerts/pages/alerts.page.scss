@@ -2,15 +2,24 @@
   display: block;
 }
 
-.help,
-.announcement,
-p.notice {
-  margin: 0;
-}
-
 // Sem texto, não ocupa o espaço entre os blocos.
 .announcement:empty {
   position: absolute;
+}
+
+.controls,
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.segmented .button[aria-pressed='true'] {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  color: var(--link);
 }
 
 .list-header {
@@ -20,24 +29,26 @@ p.notice {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
-
-  h2 {
-    margin: 0;
-  }
 }
 
 .list-error {
   margin-bottom: 8px;
 }
 
-h2:focus-visible,
-.alert:focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
+.alerts {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
 }
 
 .alert {
-  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 
 .message {
@@ -46,9 +57,4 @@ h2:focus-visible,
 
 .resolve {
   margin-left: auto;
-}
-
-.button[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: default;
 }

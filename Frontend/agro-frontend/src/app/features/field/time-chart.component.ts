@@ -50,7 +50,7 @@ export class TimeChartComponent {
   readonly values = input.required<(number | null)[]>();
   readonly unit = input.required<string>();
   /** Variável CSS com a cor da série; o canvas não entende `var()`. */
-  readonly color = input('--link');
+  readonly color = input('--moisture');
   readonly limit = input<number | null>(null);
 
   private readonly theme = inject(ThemeService).theme;
@@ -80,8 +80,8 @@ export class TimeChartComponent {
     const styles = getComputedStyle(canvas);
     const css = (name: string) => styles.getPropertyValue(name).trim();
     const color = css(this.color());
-    const text = css('--secondary-text');
-    const grid = { color: css('--border') };
+    const text = css('--muted');
+    const grid = { color: css('--line') };
     const values = this.values();
     const limit = this.limit();
     const unit = this.unit();
@@ -110,7 +110,7 @@ export class TimeChartComponent {
                 {
                   label: 'Limite de seca',
                   data: values.map(() => limit),
-                  borderColor: css('--state-critical'),
+                  borderColor: css('--critical'),
                   borderDash: [6, 6],
                   borderWidth: 2,
                   pointRadius: 0,
@@ -125,6 +125,9 @@ export class TimeChartComponent {
         interaction: { mode: 'index', intersect: false },
         plugins: {
           tooltip: {
+            backgroundColor: css('--text'),
+            titleColor: css('--surface'),
+            bodyColor: css('--surface'),
             callbacks: {
               label: (item) => `${item.dataset.label}: ${numberText(item.parsed.y!)}${unit}`,
             },

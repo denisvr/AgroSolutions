@@ -8,12 +8,13 @@ import {
   output,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { STATE_INFO, moistureText, timeAgo } from '../../shared/field-state';
+import { STATE_INFO, timeAgo } from '../../shared/field-state';
+import { MoistureBarComponent } from '../../shared/moisture-bar.component';
 import { FieldRow } from './map-model';
 
 @Component({
   selector: 'app-field-list',
-  imports: [RouterLink],
+  imports: [RouterLink, MoistureBarComponent],
   templateUrl: './field-list.component.html',
   styleUrl: './field-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,7 +28,6 @@ export class FieldListComponent {
   readonly fieldSelected = output<string>();
 
   protected readonly states = STATE_INFO;
-  protected readonly moisture = moistureText;
   protected readonly timeAgo = timeAgo;
 
   constructor() {

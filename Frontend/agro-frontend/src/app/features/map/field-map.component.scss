@@ -24,8 +24,8 @@ app-field-map {
 
 .field-marker {
   border-radius: 50%;
-  border: 2px solid #ffffff;
-  color: #ffffff;
+  border: 2px solid var(--surface);
+  color: var(--surface);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 
   i {
@@ -33,23 +33,23 @@ app-field-map {
   }
 
   &--critical {
-    background: #b91c1c;
+    background: var(--critical);
   }
 
   &--warning {
-    background: #b45309;
+    background: var(--warning);
   }
 
   &--noData {
-    background: #4b5563;
+    background: var(--nodata);
   }
 
   &--normal {
-    background: #15803d;
+    background: var(--normal);
   }
 
   &--unavailable {
-    background: #6b7280;
+    background: var(--nodata);
   }
 
   &--selected,
@@ -66,9 +66,9 @@ app-field-map {
   min-width: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #111827;
-  color: #ffffff;
-  font-size: 11px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 13px;
   font-weight: 700;
   line-height: 18px;
   text-align: center;
@@ -83,14 +83,14 @@ html[data-theme='dark'] .field-map {
   .leaflet-control-attribution {
     background: var(--surface);
     color: var(--text);
-    border-color: var(--border);
+    border-color: var(--line);
   }
 
   .leaflet-control-attribution a {
-    color: #93c5fd;
+    color: var(--link);
   }
 }
 
 html[data-theme='light'] .field-map .leaflet-control-attribution a {
-  color: #1d4ed8;
+  color: var(--link);
 }

@@ -4,3 +4,4 @@ type Schemas = components['schemas'];
 
 export type RuleEngineRule = Schemas['RuleEngineRuleResponse'];
 export type RuleState = Schemas['RuleStateResponse'];
+export type CropLimits = Schemas['CropDroughtLimitsResponse'];
