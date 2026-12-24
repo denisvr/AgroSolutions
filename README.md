@@ -65,7 +65,7 @@ Sensor ingestion never waits for rule evaluation. Readings are stored, published
 
 ## Version 1.0 and version 2.0
 
-Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) tag is version 1.0 as delivered, and `main` is version 2.0. After the course I went back to the project with one goal: less code that does more of what it promises.
+Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) tag is version 1.0 as delivered, and `main` is version 2.0. After the course I went back to the project with one goal: a system that does what it promises, without growing.
 
 | | Version 1.0, February 2026 | Version 2.0 |
 |---|---|---|
@@ -82,12 +82,12 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 
 | Non-blank lines | Version 1 | Version 2.0 |
 |---|---:|---:|
-| C# | 5,013 | 4,571 |
-| Front end | 6,277 | 5,934 |
-| YAML | 2,880 | 223 |
-| Tests, C# and front end | 1,101 | 4,761 |
+| C# | 5,013 | 5,029 |
+| Front end | 6,277 | 5,959 |
+| YAML | 2,880 | 275 |
+| Tests, C# and front end | 1,101 | 6,817 |
 
-<div align="center"><sub>Same filter for both. Not counted: EF Core migrations and, in version 2.0, 1,450 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains part of the drop.</sub></div>
+<div align="center"><sub>Same filter for both. Not counted: EF Core migrations and, in version 2.0, 1,606 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
 
 ## Version 1: built within real limits
 
@@ -210,9 +210,7 @@ The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as deli
 
 Not verified yet in version 2.0: sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
 
-Looking at it now, these are the gaps I would close first:
-
-- **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
+The main gap is reproducibility: there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
 
 ## About me
 
