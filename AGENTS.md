@@ -36,6 +36,8 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Shared by the map, field and alerts pages | `Frontend/agro-frontend/src/app/shared/`: field state and alert severity, request state (`loader.ts`), error messages (`api-error.ts`), styles (`page.scss`) |
 | API types in the front end | `Frontend/agro-frontend/openapi/*.json` (copies of each API's OpenAPI document) and `src/app/api/*.ts` (generated from them; do not edit) |
 | Development sign-in | `Shared/FIAP.AgroSolutions.ServiceDefaults/DevelopmentSignIn.cs`, `Frontend/agro-frontend/src/app/core/auth/auth.providers.local.ts` |
+| Sensor keys | `SensorIngestion/src/*.Api/Authentication/SensorKeyAuthentication.cs`, `*.Application/Services/SensorKeyService.cs` |
+| Dead letters | `Shared/FIAP.AgroSolutions.Messaging/RedeliverCommand.cs`, `Observability/Prometheus/alerts.yml` |
 | Ownership checks | `Shared/FIAP.AgroSolutions.ServiceDefaults/OwnedFieldAttribute.cs`, `UserIdentity.cs`; proved by `IsolationTests.cs` in each API |
 
 ## Commands
@@ -79,8 +81,8 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 
 ## How we work
 
-- Talk to Denis in Portuguese. Documentation and commits are in English.
-- One branch and one pull request per step. **Denis decides every merge.**
+- Talk to the owner in Portuguese. Documentation and commits are in English.
+- One branch and one pull request per step. The owner decides every merge.
 - A fix comes with a test that failed before it. Documentation changes in the same pull request.
 - State only what was verified, and say what was not tested.
 - Three models share the work, all at medium effort:
@@ -92,9 +94,9 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 
 ## Traps
 
-- GitHub Actions does not start any job because of account billing, which only Denis can fix. Until then, run every test locally.
+- GitHub Actions does not start any job because of account billing, which only the owner can fix. Until then, run every test locally.
 - Build the solutions one after the other. Tests can then run in parallel with `--no-build`.
 - `npm install` drops two `@emnapi/*` entries from the lock file. Keep them, or `npm ci` fails on Node 24.
 - `docker compose up --wait` returns before the APIs are ready; allow a few seconds.
 - Preserve the line endings and BOM of existing files.
-- On Denis's machine, containers named `supabase_*` belong to another project. Do not stop Docker or prune.
+- On the owner's machine, containers named `supabase_*` belong to another project. Do not stop Docker or prune.

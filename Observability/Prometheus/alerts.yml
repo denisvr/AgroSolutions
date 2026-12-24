@@ -1,0 +1,12 @@
+groups:
+  - name: messaging
+    rules:
+      # A message ends here after every retry failed, and stays until someone sends it back.
+      - alert: DeadLetters
+        expr: rabbitmq_detailed_queue_messages{queue=~".+[.]dead"} > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} message(s) waiting in {{ $labels.queue }}"
+          description: "See docs/observability.md to find the cause and send them back."

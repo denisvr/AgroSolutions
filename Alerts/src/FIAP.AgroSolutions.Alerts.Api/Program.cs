@@ -12,6 +12,12 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// "redeliver <fila>" devolve as mensagens mortas e sai, sem subir a API.
+if (RedeliverCommand.TryRun(args, builder.Configuration))
+{
+    return;
+}
+
 builder.AddServiceDefaults("Alerts API", "agro-alerts", "AlertsDb");
 
 builder.Services.AddDbContext<AlertsDbContext>(o =>

@@ -19,9 +19,12 @@ public static class Topology
 
     public static string DeadLetter(string queue) => $"{queue}.dead";
 
+    /// <summary>Every queue, each with its dead-letter queue.</summary>
+    public static IReadOnlyList<string> Queues { get; } = [SensorReadings, SensorIngestionFields, AlertsFields];
+
     internal static void Declare(IModel channel)
     {
-        foreach (var queue in new[] { SensorReadings, SensorIngestionFields, AlertsFields })
+        foreach (var queue in Queues)
         {
             channel.QueueDeclare(queue, durable: true, exclusive: false, autoDelete: false);
             channel.QueueDeclare(DeadLetter(queue), durable: true, exclusive: false, autoDelete: false);

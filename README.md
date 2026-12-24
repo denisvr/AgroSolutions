@@ -205,8 +205,6 @@ Not verified yet in version 2.0: sign-in with a real Entra ID tenant, Apple Sili
 
 Looking at it now, these are the gaps I would close first:
 
-- **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
-- **Dead-letter queues** have no alert and no tool to send the messages back.
 - **Tests:** the front-end unit tests only cover application startup, access tokens, the development sign-in, and the map, field and alerts pages. There is a single end-to-end test.
 - **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
 

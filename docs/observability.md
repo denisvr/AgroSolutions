@@ -48,7 +48,25 @@ A simulation sends all its readings in one request, so they all belong to the sa
 ## Metrics
 
 - OpenTelemetry instruments ASP.NET Core and the .NET runtime in every API, plus outgoing HTTP calls. Each API exposes `/metrics`.
-- Prometheus scrapes the three APIs and RabbitMQ every 15 seconds. See [`prometheus.yml`](../Observability/Prometheus/prometheus.yml). The configuration is built into the image.
+- Prometheus scrapes the three APIs and RabbitMQ every 15 seconds. See [`prometheus.yml`](../Observability/Prometheus/prometheus.yml). The configuration and the alert rule are built into the image.
+
+## Dead letters
+
+A message that keeps failing is moved to a dead-letter queue, named after its queue with `.dead`, and stays there. RabbitMQ publishes the depth of each queue at `/metrics/detailed?family=queue_coarse_metrics`, which Prometheus scrapes in a job of its own, because `/metrics` only gives totals.
+
+The rule `DeadLetters`, in [`alerts.yml`](../Observability/Prometheus/alerts.yml), fires when a `.dead` queue has held a message for 1 minute. It shows in Prometheus at `http://localhost:9090/alerts`. There is no Alertmanager, so nothing is sent to anyone.
+
+To act on it:
+
+1. Find the cause. The `x-error` header of the message has the error; it can be read in the RabbitMQ management page, `http://localhost:15672`, and the log of the consumer has the details.
+2. Fix it.
+3. [Send the messages back](running-locally.md#dead-letters).
+
+The rule has a test, which is not part of CI:
+
+```bash
+docker run --rm --entrypoint promtool -v "$PWD/Observability/Prometheus:/rules" -w /rules prom/prometheus:v3.13.7 test rules alerts.test.yml
+```
 
 ## Version 1
 
