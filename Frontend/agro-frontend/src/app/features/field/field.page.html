@@ -102,11 +102,11 @@
             }
           </div>
 
-          @if (now) {
+          @if (now?.value?.lastSoilMoisturePercent != null) {
             <app-moisture-bar
               size="large"
-              [value]="now.value.lastSoilMoisturePercent ?? null"
-              [limit]="now.value.droughtLimitPercent ?? null"
+              [value]="now!.value.lastSoilMoisturePercent!"
+              [limit]="now!.value.droughtLimitPercent ?? null"
             />
           }
 

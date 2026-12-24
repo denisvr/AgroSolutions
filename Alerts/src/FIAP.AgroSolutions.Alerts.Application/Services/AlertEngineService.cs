@@ -1,4 +1,5 @@
 ﻿using FIAP.AgroSolutions.Alerts.Application.Abstractions;
+using System.Globalization;
 using FIAP.AgroSolutions.Alerts.Application.DTOs;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
@@ -322,14 +323,19 @@ public class AlertEngineService
         var secondary = rule.SecondaryMetric is { } metric ? GetMetricValue(metric, evt) : (decimal?)null;
 
         return (rule.MessageTemplate ?? string.Empty)
-            .Replace("{threshold}", limit.ToString("0.##"))
-            .Replace("{hours}", ((rule.DurationMinutes ?? 0) / 60m).ToString("0.##"))
+            .Replace("{threshold}", Number(limit))
+            .Replace("{hours}", Number((rule.DurationMinutes ?? 0) / 60m))
             .Replace("{minutes}", (rule.DurationMinutes ?? 0).ToString())
-            .Replace("{value}", metricValue.ToString("0.##"))
-            .Replace("{secondary}", secondary?.ToString("0.##"))
+            .Replace("{value}", Number(metricValue))
+            .Replace("{secondary}", secondary is { } second ? Number(second) : null)
             .Replace("{limitOrigin}", limitOrigin)
             .Replace("{measuredAt}", measuredAtUtc.ToString("O"));
     }
+
+    // A mensagem é em português, seja qual for o idioma do servidor.
+    private static string Number(decimal value) => value.ToString("0.##", DecimalComma);
+
+    private static readonly NumberFormatInfo DecimalComma = new() { NumberDecimalSeparator = "," };
 
     private static DateTime EnsureUtc(DateTime dt) =>
         dt.Kind == DateTimeKind.Utc ? dt : DateTime.SpecifyKind(dt, DateTimeKind.Utc);

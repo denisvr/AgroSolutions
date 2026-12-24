@@ -137,7 +137,7 @@ A window rule adds the rain measured in the last period, including the current r
 
 An alert message gives the value of the reading that raised it and the limit used; for drought it also says whether the limit is the crop's or the general one.
 
-The rules are seeded only into an empty table. A database created before these values keeps its old rules, without margins and with the old messages: reset it (`docker compose down --volumes` when running locally).
+The rules are seeded only into an empty table. A database created before these values keeps its old limits, without margins: reset it (`docker compose down --volumes` when running locally). The text of the messages is updated at every start.
 
 The screenshot shows the rules of version 1, with shorter demo values and no threshold for extreme rain.
 

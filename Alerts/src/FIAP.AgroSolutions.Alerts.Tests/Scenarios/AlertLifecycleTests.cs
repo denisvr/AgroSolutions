@@ -1,3 +1,4 @@
+using FIAP.AgroSolutions.Alerts.Infrastructure.Persistence.Seed;
 using FIAP.AgroSolutions.Alerts.Application.Services;
 using FIAP.AgroSolutions.Alerts.Domain.Entities;
 using FIAP.AgroSolutions.Alerts.Domain.Enums;
@@ -305,7 +306,7 @@ public class AlertLifecycleTests
     }
 
     [Fact]
-    public async Task Messages_give_the_current_value_and_the_limit()
+    public async Task Messages_give_the_value_that_opened_the_alert_and_the_limit()
     {
         await using var field = await CreateAsync();
 
@@ -313,9 +314,42 @@ public class AlertLifecycleTests
         await field.ReadEvery(1, 25, 27, temp: 36.5m);
 
         (await field.Alerts(AlertType.Drought)).Single().Message
-            .Should().Be("Umidade do solo abaixo de 30% por mais de 24h (agora 28%). Limite geral.");
+            .Should().Be("Umidade do solo abaixo de 30% por 24 h. Medição que abriu o alerta: 28%. Limite geral.");
         (await field.Alerts(AlertType.HeatStress)).Single().Message
-            .Should().Contain("35°C").And.Contain("36.5°C");
+            .Should().Be("Temperatura de 35 °C ou mais por 2 h, com risco de estresse por calor. Medição que abriu o alerta: 36,5 °C.");
+    }
+
+    [Fact]
+    public async Task A_database_that_already_has_rules_gets_the_new_messages_and_keeps_its_limits()
+    {
+        await using var field = await CreateAsync();
+        await using (var old = field.Context())
+        {
+            var rule = old.AlertRules.Single(r => r.RuleKey == "HeavyRainV1");
+            rule.MessageTemplate = "old text";
+            rule.ThresholdValue = 15m;
+            await old.SaveChangesAsync();
+        }
+
+        await using var ctx = field.Context();
+        await RulesSeeder.SeedAsync(ctx);
+
+        ctx.AlertRules.Count().Should().Be(8);
+        var updated = ctx.AlertRules.Single(r => r.RuleKey == "HeavyRainV1");
+        updated.MessageTemplate.Should().StartWith("Choveu");
+        updated.ThresholdValue.Should().Be(15m);
+    }
+
+    [Fact]
+    public async Task Rain_messages_are_plain_sentences()
+    {
+        await using var field = await CreateAsync();
+
+        await field.Read(0, rain: 56.89m);
+
+        (await field.AllAlerts()).Select(a => a.Message).Should().BeEquivalentTo(
+            "Choveu 56,89 mm em 60 minutos. O limite é 50 mm.",
+            "Choveu 56,89 mm em uma única leitura. O limite é 20 mm.");
     }
 
     [Theory]
@@ -345,7 +379,7 @@ public class AlertLifecycleTests
 
         await field.Read(55, soil: 45m);
         (await field.Alerts(AlertType.Drought)).Should().ContainSingle()
-            .Which.Message.Should().Be("Umidade do solo abaixo de 60% por mais de 24h (agora 45%). Limite para Café.");
+            .Which.Message.Should().Be("Umidade do solo abaixo de 60% por 24 h. Medição que abriu o alerta: 45%. Limite para Café.");
     }
 
     [Fact]

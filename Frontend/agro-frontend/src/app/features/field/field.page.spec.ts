@@ -360,7 +360,7 @@ describe('FieldPage', () => {
       '—',
       '—',
     ]);
-    expect(panel('.state-panel')).toContain('Sem leitura');
+    expect(panel('.state-panel')).not.toContain('Sem leitura');
     expect(page().querySelector('.reason')!.textContent).toBe('Nenhuma leitura recebida.');
     expect(page().querySelector('.alerts-panel')).toBeNull();
     expect(text()).toContain('Nenhuma leitura neste período.');
