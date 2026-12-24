@@ -8,7 +8,7 @@
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-event--driven-FF6600?logo=rabbitmq&logoColor=white)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-hybrid-326CE5?logo=kubernetes&logoColor=white)
-![Prometheus and Grafana](https://img.shields.io/badge/Prometheus%20%2B%20Grafana-observability-E6522C?logo=prometheus&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-metrics%20%2B%20traces-E6522C?logo=opentelemetry&logoColor=white)
 ![Azure](https://img.shields.io/badge/Azure-Container%20Apps-0078D4)
 
 [Product tour](docs/product-tour.md) · [Architecture](docs/architecture.md) · [Alert engine](docs/alert-engine.md) · [Azure](docs/azure.md) · [Hybrid cloud](docs/hybrid.md) · [CI/CD](docs/ci-cd.md) · [Observability](docs/observability.md) · [Decisions](docs/decisions.md) · [Demo video 🇧🇷](https://www.youtube.com/watch?v=s24TW8aGrFE)
@@ -36,7 +36,7 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 | **Identity** | Microsoft Entra ID, OAuth 2.0 / OpenID Connect |
 | **Cloud** | Version 1 ran on 13 Azure resources, plus a fourth service on a local Kubernetes cluster |
 | **Delivery** | GitHub Actions today; version 1 used 6 Azure DevOps pipelines, from pull request to running container |
-| **Observability** | OpenTelemetry → Prometheus → Grafana |
+| **Observability** | OpenTelemetry: traces in Jaeger, from a reading to its alert, and metrics in Prometheus. Version 1 had Grafana dashboards |
 
 ## Architecture
 
@@ -62,6 +62,25 @@ Around this core, **Microsoft Entra ID** signs users in, **Open-Meteo** supplies
 Sensor ingestion never waits for rule evaluation. Readings are stored, published as events and evaluated independently, so a traffic burst or an outage in Alerts does not stop data coming in.
 
 **[Explore the architecture →](docs/architecture.md)**
+
+## Version 2.0: simpler, and easier to trust
+
+After the course I went back to the project with one goal: less code that does more of what it promises.
+
+| Non-blank lines | Version 1 | Version 2.0 |
+|---|---:|---:|
+| C# | 5,013 | 4,571 |
+| Front end | 6,277 | 5,934 |
+| YAML | 2,880 | 223 |
+| Tests, C# and front end | 1,101 | 4,761 |
+
+<div align="center"><sub>Same filter for both. Not counted: EF Core migrations and, in version 2.0, 1,450 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains part of the drop.</sub></div>
+
+- **It runs with one command**, without an Azure account.
+- **One user cannot reach another's data**, and tests prove it for each API.
+- **A failure does not lose a message:** the broker confirms each publication, consumers retry, and what still fails is kept in a dead-letter queue.
+- **The front end tells an error from missing data**, and its types come from the APIs.
+- **One reading can be followed** from its arrival to the alert it raised.
 
 ## Version 1: built within real limits
 
@@ -117,9 +136,13 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 
 ## Watching it run
 
+![One trace in Jaeger, 825 ms long: the POST of a reading in Sensor Ingestion, its publication, and its processing in Alerts](docs/images/trace-reading-to-alert.png)
+
+<div align="center"><sub>Version 2.0, running locally: one reading, from the request to the alert, across two services and a queue.</sub></div>
+
 ![Grafana dashboard with requests per service, 95th percentile latency, active requests, 332 events processed in 10 minutes, success rate and error status](docs/images/grafana-dashboard.png)
 
-<div align="center"><sub>Grafana during the demo, while the platform processed a simulated month of readings.</sub></div>
+<div align="center"><sub>Version 1: Grafana during the demo, while the platform processed a simulated month of readings.</sub></div>
 
 **[Explore observability →](docs/observability.md)**
 
@@ -146,7 +169,7 @@ This run can be followed end to end: PR 82 → commit [`322a893`](https://github
 | Docker, Kubernetes | One Dockerfile per API, [manifests](https://github.com/denisvr/AgroSolutions/tree/hackathon-final/Users/ks8/base) and pipeline rollout in version 1 |
 | Azure DevOps | Multi-stage YAML, environments and a self-hosted agent in version 1 |
 | Serverless | [Azure Function](https://github.com/denisvr/AgroSolutions/blob/hackathon-final/Frontend/agro-frontend/api/config/index.js) for runtime configuration, in version 1 |
-| Monitoring | OpenTelemetry, Prometheus, Grafana, health checks |
+| Monitoring | OpenTelemetry metrics and traces, Prometheus, Jaeger, health checks; Grafana in version 1 |
 
 ## Run
 
@@ -156,7 +179,7 @@ With Docker, one command starts the whole system: SQL Server, RabbitMQ, the thre
 docker compose up --build
 ```
 
-Open `http://localhost:4200` and sign in as Ana or Bruno. This sign-in has no password and works only in development builds. Addresses, API calls, reset and how to use your own Entra ID are in [Running locally](docs/running-locally.md).
+Open `http://localhost:4200` and sign in as Ana or Bruno. This sign-in has no password and works only in development builds. To also see traces and metrics, run `docker compose --env-file observability.env up --build`. Addresses, API calls, reset and how to use your own Entra ID are in [Running locally](docs/running-locally.md).
 
 ## Run the tests
 
@@ -176,14 +199,16 @@ One end-to-end test drives the running system in a browser, from a simulated dro
 
 ## Status and what comes next
 
-The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**. Version 2.0 is in progress on `main`. The Azure environment is no longer online, so the screenshots come from the recorded demo. The UI and code comments are in Portuguese.
+The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The UI and code comments are in Portuguese.
+
+Not verified yet in version 2.0: sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
 
 Looking at it now, these are the gaps I would close first:
 
 - **Sensors have no identity of their own:** readings are sent with the token of the farmer who owns the field.
 - **Dead-letter queues** have no alert and no tool to send the messages back.
 - **Tests:** the front-end unit tests only cover application startup, access tokens, the development sign-in, and the map, field and alerts pages. There is a single end-to-end test.
-- **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard was not versioned.
+- **Reproducibility:** there is no infrastructure as code, and the Grafana dashboard of version 1 was not versioned.
 
 ## About me
 
