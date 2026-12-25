@@ -47,12 +47,8 @@ public sealed class OutboxPublisher<TDbContext>(
     {
         using var connection = options.Connect();
         using var channel = connection.CreateModel();
-        channel.ConfirmSelect();
+        var confirms = new PublishConfirms(channel);
         Topology.Declare(channel);
-
-        // The broker confirms even a message that no queue received, but returns it first.
-        var returned = false;
-        channel.BasicReturn += (_, _) => returned = true;
 
         while (true)
         {
@@ -69,7 +65,7 @@ public sealed class OutboxPublisher<TDbContext>(
                 {
                     try
                     {
-                        PublishAndConfirm(channel, pending, () => returned);
+                        PublishAndConfirm(channel, pending, confirms);
                         pending.ForEach(x => { x.ProcessedAtUtc = DateTime.UtcNow; x.LastError = null; });
                     }
                     catch (Exception ex)
@@ -94,8 +90,7 @@ public sealed class OutboxPublisher<TDbContext>(
         }
     }
 
-    /// <param name="returned">Whether the broker gave back a message of the batch.</param>
-    private void PublishAndConfirm(IModel channel, List<OutboxMessage> messages, Func<bool> returned)
+    private void PublishAndConfirm(IModel channel, List<OutboxMessage> messages, PublishConfirms confirms)
     {
         // The span of each message stays open until the broker confirms the batch.
         var ambient = Activity.Current;
@@ -128,11 +123,7 @@ public sealed class OutboxPublisher<TDbContext>(
                 channel.BasicPublish(exchange, routingKey, mandatory: true, properties, Encoding.UTF8.GetBytes(message.Payload));
             }
 
-            channel.WaitForConfirmsOrDie(ConfirmTimeout);
-            if (returned())
-            {
-                throw new InvalidOperationException("No queue received the event.");
-            }
+            confirms.Wait(ConfirmTimeout, "No queue received the event.");
         }
         catch (Exception ex)
         {

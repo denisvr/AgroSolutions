@@ -101,6 +101,7 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 
 ## Traps
 
+- Never call `WaitForConfirms` or `WaitForConfirmsOrDie` outside `PublishConfirms`: RabbitMQ.Client 6.8.1 sometimes reports a refused message as confirmed, and the message is lost.
 - GitHub Actions runs because the repository is public. If it becomes private again, account billing blocks every job.
 - Build the solutions one after the other. Tests can then run in parallel with `--no-build`.
 - `npm install` drops two `@emnapi/*` entries from the lock file. Keep them, or `npm ci` fails on Node 24.
