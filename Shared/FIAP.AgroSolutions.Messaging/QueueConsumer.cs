@@ -49,7 +49,7 @@ public sealed class QueueConsumer<TMessage>(
     {
         using var connection = options.Connect();
         using var channel = connection.CreateModel();
-        channel.ConfirmSelect();
+        var confirms = new PublishConfirms(channel);
         channel.BasicQos(prefetchSize: 0, prefetchCount: 10, global: false);
         Topology.Declare(channel);
 
@@ -62,7 +62,7 @@ public sealed class QueueConsumer<TMessage>(
             disconnected.TrySetResult();
             return Task.CompletedTask;
         };
-        consumer.Received += (_, delivery) => ReceiveAsync(channel, delivery, ct);
+        consumer.Received += (_, delivery) => ReceiveAsync(channel, confirms, delivery, ct);
 
         channel.BasicConsume(queue, autoAck: false, consumer);
         logger.LogInformation("Consuming {Queue}.", queue);
@@ -70,7 +70,8 @@ public sealed class QueueConsumer<TMessage>(
         await disconnected.Task.WaitAsync(ct);
     }
 
-    private async Task ReceiveAsync(IModel channel, BasicDeliverEventArgs delivery, CancellationToken ct)
+    private async Task ReceiveAsync(
+        IModel channel, PublishConfirms confirms, BasicDeliverEventArgs delivery, CancellationToken ct)
     {
         // The client reuses the buffer once this method first awaits.
         var body = delivery.Body.ToArray();
@@ -88,7 +89,7 @@ public sealed class QueueConsumer<TMessage>(
                 // Only the type: the message of an exception may quote the payload.
                 activity?.SetStatus(ActivityStatusCode.Error);
                 activity?.SetTag("error.type", failure.GetType().FullName);
-                MoveToDeadLetter(channel, body, failure);
+                MoveToDeadLetter(channel, confirms, body, failure);
             }
 
             channel.BasicAck(delivery.DeliveryTag, multiple: false);
@@ -139,7 +140,7 @@ public sealed class QueueConsumer<TMessage>(
         }
     }
 
-    private void MoveToDeadLetter(IModel channel, byte[] body, Exception failure)
+    private void MoveToDeadLetter(IModel channel, PublishConfirms confirms, byte[] body, Exception failure)
     {
         logger.LogError(failure, "Moving a message of {Queue} to {DeadLetter}.", queue, Topology.DeadLetter(queue));
 
@@ -151,24 +152,8 @@ public sealed class QueueConsumer<TMessage>(
             ["x-failed-at"] = DateTime.UtcNow.ToString("O")
         };
 
-        // The broker confirms even a message that no queue received, but returns it first.
-        var returned = false;
-        EventHandler<BasicReturnEventArgs> onReturn = (_, _) => returned = true;
-        channel.BasicReturn += onReturn;
-        try
-        {
-            channel.BasicPublish(exchange: "", Topology.DeadLetter(queue), mandatory: true, properties, body);
-            channel.WaitForConfirmsOrDie(TimeSpan.FromSeconds(10));
-        }
-        finally
-        {
-            channel.BasicReturn -= onReturn;
-        }
-
         // Throwing leaves the message unacknowledged. Reconnecting declares the queue again.
-        if (returned)
-        {
-            throw new InvalidOperationException($"{Topology.DeadLetter(queue)} did not receive the message.");
-        }
+        channel.BasicPublish(exchange: "", Topology.DeadLetter(queue), mandatory: true, properties, body);
+        confirms.Wait(TimeSpan.FromSeconds(10), $"{Topology.DeadLetter(queue)} did not receive the message.");
     }
 }

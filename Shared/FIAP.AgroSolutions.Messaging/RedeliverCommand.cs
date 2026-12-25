@@ -47,12 +47,8 @@ public static class RedeliverCommand
     {
         using var connection = options.Connect();
         using var channel = connection.CreateModel();
-        channel.ConfirmSelect();
+        var confirms = new PublishConfirms(channel);
         Topology.Declare(channel);
-
-        // The broker confirms even a message that no queue received, but returns it first.
-        var returned = false;
-        channel.BasicReturn += (_, _) => returned = true;
 
         // Only what is there now: a message that fails again comes back, and must not be moved twice.
         var waiting = channel.MessageCount(Topology.DeadLetter(queue));
@@ -65,11 +61,7 @@ public static class RedeliverCommand
             properties.Headers?.Remove("x-failed-at");
 
             channel.BasicPublish(exchange: "", queue, mandatory: true, properties, message.Body);
-            channel.WaitForConfirmsOrDie(TimeSpan.FromSeconds(10));
-            if (returned)
-            {
-                throw new InvalidOperationException($"{queue} did not receive the message.");
-            }
+            confirms.Wait(TimeSpan.FromSeconds(10), $"{queue} did not receive the message.");
 
             // Only now: a failure above leaves the message in the dead-letter queue.
             channel.BasicAck(message.DeliveryTag, multiple: false);
