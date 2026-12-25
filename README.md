@@ -60,7 +60,6 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 ```mermaid
 flowchart LR
     farmer(["👩‍🌾 Farmer"]) --> web["Angular app"]
-    sensor(["📡 Sensor"]) -- "key of its field" --> ingest
 
     web --> farm
     web --> ingest
@@ -96,17 +95,17 @@ sequenceDiagram
 
     F->>W: Simulate sensor, Drought
     W->>I: POST /api/simulate/burst
-    I->>I: Delete the readings of the field and write a "cleared" event, in one commit
-    loop Each simulated reading, from the past until now
-        I->>I: Save the reading and its event in one commit
+    Note over I: Delete the old readings and<br/>write a "cleared" event,<br/>in one commit
+    loop Each simulated reading
+        Note over I: Save the reading and<br/>its event in one commit
     end
     I-->>W: 202 Accepted
     par In the background, already during the loop
         I->>Q: Publish the events of the outbox, in order
         Q-->>I: Confirm
-        Q->>A: "Cleared": delete the old readings, state and alerts
-        Q->>A: Each reading: save it and evaluate the rules
-        A->>A: Moisture below the limit of the crop for 24 h: open the alert
+        Q->>A: "Cleared" event: start the field again
+        Q->>A: Each reading: save, evaluate the rules
+        Note over A: Moisture below the limit<br/>of the crop for 24 h:<br/>open the alert
     and After 1, 3, 6 and 10 seconds
         W->>A: Load the state, charts and alerts
         A-->>W: The field needs attention, and why
