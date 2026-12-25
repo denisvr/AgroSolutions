@@ -78,6 +78,20 @@
               ],
               "outputHashing": "all"
             },
+            "demo": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/auth/auth.providers.ts",
+                  "with": "src/app/core/auth/auth.providers.demo.ts"
+                },
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.demo.ts"
+                }
+              ],
+              "baseHref": "/AgroSolutions/",
+              "outputHashing": "all"
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -94,6 +108,9 @@
             },
             "local": {
               "buildTarget": "agro-frontend:build:local"
+            },
+            "demo": {
+              "buildTarget": "agro-frontend:build:demo"
             },
             "development": {
               "buildTarget": "agro-frontend:build:development"

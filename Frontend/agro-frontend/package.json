@@ -5,9 +5,11 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:demo": "ng build -c demo && node -e \"require('fs').copyFileSync('dist/agro-frontend/browser/index.html','dist/agro-frontend/browser/404.html')\"",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "playwright test -c e2e",
+    "e2e:demo": "playwright test -c e2e-demo",
     "api:types": "openapi-typescript openapi/farm.json -o src/app/api/farm.ts && openapi-typescript openapi/sensor-ingestion.json -o src/app/api/sensor-ingestion.ts && openapi-typescript openapi/alerts.json -o src/app/api/alerts.ts",
     "api:check": "openapi-typescript openapi/farm.json -o src/app/api/farm.ts --check && openapi-typescript openapi/sensor-ingestion.json -o src/app/api/sensor-ingestion.ts --check && openapi-typescript openapi/alerts.json -o src/app/api/alerts.ts --check"
   },

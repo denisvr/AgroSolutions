@@ -1,0 +1,14 @@
+<p>
+  {{ t().demo.line }}
+  <a href="https://github.com/denisvr/AgroSolutions" target="_blank" rel="noopener">{{
+    t().demo.link
+  }}</a>
+</p>
+<details>
+  <summary>{{ t().demo.detailsTitle }}</summary>
+  <ul>
+    @for (item of t().demo.items; track $index) {
+      <li>{{ item }}</li>
+    }
+  </ul>
+</details>

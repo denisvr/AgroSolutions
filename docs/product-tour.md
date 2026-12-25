@@ -1,5 +1,7 @@
 # Product tour
 
+The screens can be tried at **[denisvr.github.io/AgroSolutions](https://denisvr.github.io/AgroSolutions/)**. That page is only a demonstration: the data is made up and [no service runs behind it](running-locally.md#the-demonstration-page).
+
 The pages of the application. The screenshots show version 2.0 in English, with simulated data. Version 1, on Azure in February 2026, is in the [recorded demo](https://www.youtube.com/watch?v=s24TW8aGrFE) (13 minutes, in Portuguese).
 
 The front end was rewritten for version 2.0 around the question a farmer has when opening it: which field needs me now, and why? Every page has a light and a dark theme, works on a phone, and refreshes by itself while it is visible.

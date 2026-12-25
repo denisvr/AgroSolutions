@@ -373,6 +373,22 @@ export const es: Messages = {
     createFailed: (message) => `No se pudo crear la clave. ${message}`,
     removeFailed: (message) => `No se pudo borrar la clave. ${message}`,
   },
+  demo: {
+    visitor: 'Demo',
+    label: 'Aviso de demostración',
+    line: 'Solo una demostración: datos inventados y ningún servidor detrás.',
+    link: 'Ver el proyecto real en GitHub',
+    detailsTitle: 'Lo que no es real aquí',
+    items: [
+      'Las pantallas son las mismas del sistema. Las respuestas vienen de una imitación que funciona en su navegador.',
+      'Los tres servicios, la cola RabbitMQ y las bases de datos no están aquí. El recorrido completo de una lectura solo existe en el sistema real.',
+      'Las lecturas y el pronóstico del tiempo son inventados. Las reglas de alerta son una copia simplificada de las del sistema.',
+      'Lo que cambie queda solo en esta página y desaparece al recargar.',
+      'El mapa es la única parte que usa internet: viene de OpenStreetMap.',
+    ],
+    forecastSource: 'valores inventados',
+    sensorKeyHelp: 'En la demostración no hay sensores: la clave es falsa y no funciona.',
+  },
   rulesPage: {
     title: 'Reglas de alerta',
     intro:

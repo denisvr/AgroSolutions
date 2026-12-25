@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterOutlet } from '@angular/router';
 import { PrimeNG } from 'primeng/config';
+import { DEMO } from './core/demo';
 import { language, t } from './i18n/i18n';
 import { ThemeService } from './shared/theme/theme.service';
 
@@ -14,6 +15,8 @@ import { ThemeService } from './shared/theme/theme.service';
   styleUrl: './app.scss',
 })
 export class App implements OnInit {
+  protected readonly demoNotice = inject(DEMO, { optional: true });
+
   constructor(private theme: ThemeService) {
     const primeng = inject(PrimeNG);
     const router = inject(Router);

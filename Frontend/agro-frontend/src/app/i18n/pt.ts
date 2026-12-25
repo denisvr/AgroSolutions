@@ -401,6 +401,22 @@ export const pt = {
     createFailed: (message: string) => `Não foi possível criar a chave. ${message}`,
     removeFailed: (message: string) => `Não foi possível apagar a chave. ${message}`,
   },
+  demo: {
+    visitor: 'Demo',
+    label: 'Aviso de demonstração',
+    line: 'Só uma demonstração: dados inventados e nenhum servidor por trás.',
+    link: 'Ver o projeto real no GitHub',
+    detailsTitle: 'O que não é real aqui',
+    items: [
+      'As telas são as mesmas do sistema. As respostas vêm de uma imitação que roda no seu navegador.',
+      'Os três serviços, a fila RabbitMQ e os bancos de dados não estão aqui. O caminho completo de uma leitura só existe no sistema real.',
+      'As leituras e a previsão do tempo são inventadas. As regras de alerta são uma cópia simplificada das do sistema.',
+      'O que você mudar fica só nesta página e some ao recarregar.',
+      'O mapa é a única parte que usa a internet: vem do OpenStreetMap.',
+    ],
+    forecastSource: 'valores inventados',
+    sensorKeyHelp: 'Na demonstração não há sensores: a chave é falsa e não funciona.',
+  },
   rulesPage: {
     title: 'Regras de alerta',
     intro:

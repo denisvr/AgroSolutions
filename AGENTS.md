@@ -36,6 +36,7 @@ An event-driven smart-farming MVP: .NET 10 microservices, an Angular 21 front en
 | Map page (`/map`) | `Frontend/agro-frontend/src/app/features/map/`: rules in `map-model.ts`; Leaflet is used by `field-map.component.ts` and `shared/location-picker.component.ts`, with the common setup in `shared/leaflet.ts` |
 | Field dashboard (`/fields/:id`) | `Frontend/agro-frontend/src/app/features/field/`: chart, rule and reading logic in the `*-model.ts` files; sensor key in `sensor-key.component.ts`; only `time-chart.component.ts` uses chart.js |
 | Other pages | `Frontend/agro-frontend/src/app/features/`: `alerts/pages/` (`/alerts`, or `/alerts?fieldId=` for one field), `farm/farms.page.ts` (`/farms`), `rule-engine/rules.page.ts` (`/rules`) |
+| Demonstration page | `Frontend/agro-frontend/src/app/demo/`: `demo-api.interceptor.ts` answers the API calls, `engine.ts` copies the rules, `store.ts` holds the data; tests in `e2e-demo/`; published by `.github/workflows/demo.yml` |
 | End-to-end tests | `Frontend/agro-frontend/e2e/`: Playwright tests against the compose system, also run by CI |
 | Texts and languages | `Frontend/agro-frontend/src/app/i18n/`: `pt.ts` (reference), `en.ts`, `es.ts`, `fr.ts`, typed so a missing key fails the build; to add a language, add its file and an entry in `LANGUAGES` in `i18n.ts` |
 | Shared by the pages | `Frontend/agro-frontend/src/app/shared/` (field state, rule sentences, request state, error messages, auto refresh), global styles and tokens in `src/styles.scss`, open alerts and the menu count in `src/app/core/open-alerts.ts` |
@@ -58,6 +59,7 @@ dotnet test SensorIngestion/FIAP.AgroSolutions.SensorIngestion.slnx
 dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
 cd Frontend/agro-frontend && npm ci && npm run api:check && npm run build && npm test -- --watch=false
 cd Frontend/agro-frontend && npm run e2e   # needs the system up; uses the installed Chrome (E2E_CHANNEL=msedge for Edge)
+cd Frontend/agro-frontend && npm run build:demo && npm run e2e:demo   # the demonstration page; no system needed
 
 # after changing what an API accepts or returns
 UPDATE_OPENAPI=1 dotnet test Farm/FIAP.AgroSolutions.Farm.slnx                  # or SensorIngestion, Alerts
@@ -82,7 +84,9 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 - Messages can arrive more than once, so every message handler must be safe to repeat.
 - The development sign-in (two users, no password) must never work outside development: keep its API code inside `#if DEBUG` and its front-end code out of every build except `local`.
 - There is no user service. Identity comes from Entra ID tokens, or from the development sign-in when running locally. The Users service, its Kubernetes manifests and its Azure Function exist only in the `hackathon-final` tag.
-- Nothing is deployed today. The original Azure DevOps pipelines are also only in that tag.
+- No service is deployed today. Only the demonstration page is public (https://denisvr.github.io/AgroSolutions/, `demo.yml`): static, with invented data. It must always say on every page that it is only a demonstration.
+- The demonstration code (`src/app/demo/`) stays out of every build except `demo`. After changing the engine, its rules or the simulator, update `engine.ts`, `scenarios.ts` and `rules.json` too; `recorded.json` holds answers of the real engine and is never edited to make a test pass.
+- The original Azure DevOps pipelines are also only in that tag.
 - Known limitations are listed in the README.
 
 ## How we work

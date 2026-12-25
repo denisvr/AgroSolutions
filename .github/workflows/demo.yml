@@ -1,0 +1,58 @@
+# Static demonstration of the screens, with invented data: https://denisvr.github.io/AgroSolutions/
+name: Demo
+
+on:
+  pull_request:
+    paths: &paths
+      - Frontend/agro-frontend/**
+      - .github/workflows/demo.yml
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Frontend/agro-frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Frontend/agro-frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run e2e:demo
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: Frontend/agro-frontend/dist/agro-frontend/browser
+
+  deploy:
+    name: Publish on GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

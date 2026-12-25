@@ -2,7 +2,7 @@
 
 From a branch to a running container: how code was versioned, built, tagged and deployed during the hackathon.
 
-Today, [`ci.yml`](../.github/workflows/ci.yml) builds and tests every service and the front end on each pull request, using GitHub Actions. It also starts the whole system with Docker Compose, checks it and runs the end-to-end test. It does not deploy. The rest of this page describes **version 1**, on Azure DevOps. Those pipelines deployed to an environment that is no longer online, so version 2.0 removed them. The links below open them in the `hackathon-final` tag.
+Today, [`ci.yml`](../.github/workflows/ci.yml) builds and tests every service and the front end on each pull request, using GitHub Actions. It also starts the whole system with Docker Compose, checks it and runs the end-to-end test. It does not deploy. [`demo.yml`](../.github/workflows/demo.yml) publishes the [demonstration page](running-locally.md#the-demonstration-page), a static site with no services, on GitHub Pages. The rest of this page describes **version 1**, on Azure DevOps. Those pipelines deployed to an environment that is no longer online, so version 2.0 removed them. The links below open them in the `hackathon-final` tag.
 
 - [Branching: GitFlow with release candidates](#branching-gitflow-with-release-candidates)
 - [Pipelines](#pipelines)

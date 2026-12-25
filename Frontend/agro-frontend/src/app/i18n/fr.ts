@@ -389,6 +389,22 @@ export const fr: Messages = {
     createFailed: (message) => `Impossible de créer la clé. ${message}`,
     removeFailed: (message) => `Impossible de supprimer la clé. ${message}`,
   },
+  demo: {
+    visitor: 'Demo',
+    label: 'Avis de démonstration',
+    line: 'Une simple démonstration : des données inventées et aucun serveur derrière.',
+    link: 'Voir le vrai projet sur GitHub',
+    detailsTitle: 'Ce qui n’est pas réel ici',
+    items: [
+      'Les écrans sont ceux du système. Les réponses viennent d’une imitation qui tourne dans votre navigateur.',
+      'Les trois services, la file RabbitMQ et les bases de données ne sont pas ici. Le parcours complet d’une mesure n’existe que dans le vrai système.',
+      'Les mesures et les prévisions météo sont inventées. Les règles d’alerte sont une copie simplifiée de celles du système.',
+      'Vos modifications restent sur cette page et disparaissent au rechargement.',
+      'La carte est la seule partie qui utilise internet : elle vient d’OpenStreetMap.',
+    ],
+    forecastSource: 'valeurs inventées',
+    sensorKeyHelp: 'La démonstration n’a pas de capteurs : la clé est fausse et ne fonctionne pas.',
+  },
   rulesPage: {
     title: 'Règles d’alerte',
     intro:

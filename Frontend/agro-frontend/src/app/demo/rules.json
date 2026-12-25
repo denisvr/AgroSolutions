@@ -1,0 +1,203 @@
+{
+  "rules": [
+    {
+      "id": "0e0c6e6a-e7d9-48d3-b583-589db3f1ce31",
+      "ruleKey": "ColdStressV1",
+      "name": "Estresse por Frio (temp <= 5°C por 1h)",
+      "kind": "ThresholdDuration",
+      "metric": "TemperatureC",
+      "operator": "LessOrEqual",
+      "thresholdValue": 5.0,
+      "durationMinutes": 60,
+      "cooldownMinutes": null,
+      "isEnabled": true,
+      "type": "ColdStress",
+      "severity": "Warning",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": 1.0
+    },
+    {
+      "id": "e5931510-bd4e-4552-a825-4132e903d364",
+      "ruleKey": "DiseaseRiskV1",
+      "name": "Risco de Doença/Praga (temp 20-32 e umidade >= 70 por 12h)",
+      "kind": "DualMetricDuration",
+      "metric": "SoilMoisturePercent",
+      "operator": "GreaterOrEqual",
+      "thresholdValue": 70.0,
+      "durationMinutes": 720,
+      "cooldownMinutes": null,
+      "isEnabled": true,
+      "type": "DiseaseRisk",
+      "severity": "Warning",
+      "secondaryMetric": "TemperatureC",
+      "secondaryMinValue": 20.0,
+      "secondaryMaxValue": 32.0,
+      "clearMargin": 5.0
+    },
+    {
+      "id": "37f39d3d-5d7c-4065-ac58-f688eee20519",
+      "ruleKey": "DroughtV1",
+      "name": "Alerta de Seca (limite da cultura, ou 30%, por 24h)",
+      "kind": "ThresholdDuration",
+      "metric": "SoilMoisturePercent",
+      "operator": "LessThan",
+      "thresholdValue": 30.0,
+      "durationMinutes": 1440,
+      "cooldownMinutes": null,
+      "isEnabled": true,
+      "type": "Drought",
+      "severity": "Warning",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": 5.0
+    },
+    {
+      "id": "2adfb5bb-f1d5-4b8d-b3a8-10e78af20478",
+      "ruleKey": "HeatStressV1",
+      "name": "Estresse Térmico (temp >= 35°C por 2h)",
+      "kind": "ThresholdDuration",
+      "metric": "TemperatureC",
+      "operator": "GreaterOrEqual",
+      "thresholdValue": 35.0,
+      "durationMinutes": 120,
+      "cooldownMinutes": null,
+      "isEnabled": true,
+      "type": "HeatStress",
+      "severity": "Warning",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": 1.0
+    },
+    {
+      "id": "26245950-7371-4348-b9be-0a408bafe604",
+      "ruleKey": "HeavyRainCriticalV1",
+      "name": "Chuva Extrema (chuva >= 50mm) CRÍTICO",
+      "kind": "WindowSumThreshold",
+      "metric": "RainMm",
+      "operator": "GreaterOrEqual",
+      "thresholdValue": 50.0,
+      "durationMinutes": 60,
+      "cooldownMinutes": 1440,
+      "isEnabled": true,
+      "type": "HeavyRain",
+      "severity": "Critical",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": null
+    },
+    {
+      "id": "30c93843-81de-4e28-bb7a-c6472d1f04ae",
+      "ruleKey": "HeavyRainV1",
+      "name": "Chuva Forte (chuva >= 20mm) com cooldown",
+      "kind": "ThresholdInstantCooldown",
+      "metric": "RainMm",
+      "operator": "GreaterOrEqual",
+      "thresholdValue": 20.0,
+      "durationMinutes": null,
+      "cooldownMinutes": 1440,
+      "isEnabled": true,
+      "type": "HeavyRain",
+      "severity": "Warning",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": null
+    },
+    {
+      "id": "5cb2852a-4838-424d-b77c-adb4943b603c",
+      "ruleKey": "NoRain7dV1",
+      "name": "Sem chuva (soma < 1mm em 7 dias)",
+      "kind": "WindowSumThreshold",
+      "metric": "RainMm",
+      "operator": "LessThan",
+      "thresholdValue": 1.0,
+      "durationMinutes": 10080,
+      "cooldownMinutes": null,
+      "isEnabled": true,
+      "type": "NoRain",
+      "severity": "Warning",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": null
+    },
+    {
+      "id": "ff067969-cb37-4792-b225-7ec5159956f8",
+      "ruleKey": "SensorStaleV1",
+      "name": "Sensor sem leituras (24h)",
+      "kind": "Silence",
+      "metric": "HoursSinceLastReading",
+      "operator": "GreaterOrEqual",
+      "thresholdValue": 24.0,
+      "durationMinutes": null,
+      "cooldownMinutes": null,
+      "isEnabled": true,
+      "type": "SensorStale",
+      "severity": "Warning",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": null
+    },
+    {
+      "id": "9b50e745-6d4d-4cab-9ec6-2a223d1b5b80",
+      "ruleKey": "WaterloggingV1",
+      "name": "Encharcamento (umidade > 80% por 12h)",
+      "kind": "ThresholdDuration",
+      "metric": "SoilMoisturePercent",
+      "operator": "GreaterThan",
+      "thresholdValue": 80.0,
+      "durationMinutes": 720,
+      "cooldownMinutes": null,
+      "isEnabled": true,
+      "type": "Waterlogging",
+      "severity": "Warning",
+      "secondaryMetric": null,
+      "secondaryMinValue": null,
+      "secondaryMaxValue": null,
+      "clearMargin": 5.0
+    }
+  ],
+  "cropLimits": {
+    "defaultLimitPercent": 30.0,
+    "crops": [
+      {
+        "crop": "Soja",
+        "limitPercent": 50
+      },
+      {
+        "crop": "Milho",
+        "limitPercent": 45
+      },
+      {
+        "crop": "Algodão",
+        "limitPercent": 35
+      },
+      {
+        "crop": "Café",
+        "limitPercent": 60
+      },
+      {
+        "crop": "Feijão",
+        "limitPercent": 55
+      },
+      {
+        "crop": "Cana-de-açúcar",
+        "limitPercent": 35
+      },
+      {
+        "crop": "Milheto",
+        "limitPercent": 45
+      },
+      {
+        "crop": "Pastagem",
+        "limitPercent": 40
+      }
+    ]
+  }
+}

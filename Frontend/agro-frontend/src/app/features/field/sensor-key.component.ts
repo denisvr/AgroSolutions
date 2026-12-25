@@ -12,6 +12,7 @@ import {
 import { ConfirmationService } from 'primeng/api';
 import { Observable } from 'rxjs';
 
+import { DEMO } from '../../core/demo';
 import { t } from '../../i18n/i18n';
 import { dateTime } from '../../shared/format';
 import { describeError } from '../../shared/api-error';
@@ -30,6 +31,7 @@ export class SensorKeyComponent {
   private readonly api = inject(SensorApiService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly demo = !!inject(DEMO, { optional: true });
 
   readonly fieldId = input.required<string>();
   readonly version = input(0);

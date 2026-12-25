@@ -126,6 +126,30 @@ It downloads no browser: it uses the installed Google Chrome. Without Chrome, se
 
 On failure, `npx playwright show-report e2e/playwright-report` opens the report.
 
+## The demonstration page
+
+[denisvr.github.io/AgroSolutions](https://denisvr.github.io/AgroSolutions/) shows the same screens as a static page, and says so at the top of every one. **It is not the system.** Inside the browser, an interceptor answers the calls the screens make to the APIs:
+
+| | Demonstration page | Real system (this guide) |
+|---|---|---|
+| Screens | The same | The same |
+| Services, RabbitMQ, SQL Server | None | All of them |
+| Simulation | Readings are created in the page, about a second after the click | Readings go through the outbox, the queue and the rule engine |
+| Alert rules | A simplified copy in TypeScript | The engine in the Alerts service |
+| Weather forecast | Made up | Open-Meteo |
+| Weather history simulation, silent sensor alert, sensor keys that work, sign-in | Not there | There |
+| Data | Starts over when the page reloads | Stored |
+
+The copy of the rules is tested against seven simulations recorded from the real engine (`src/app/demo/recorded.json`): it must open and close the same alerts. To run the page:
+
+```bash
+cd Frontend/agro-frontend
+npm ci
+npx ng serve -c demo
+```
+
+It opens at `http://localhost:4200/AgroSolutions/`, so stop the system first or add `--port 4300`. `npm run build:demo`, then `npm run e2e:demo`, tests it in a browser as it is published.
+
 ## Main endpoints
 
 | Service | Endpoint | Purpose |

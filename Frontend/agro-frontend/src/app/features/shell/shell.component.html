@@ -47,10 +47,12 @@
   >
     <i [class]="theme.theme() === 'dark' ? 'pi pi-sun' : 'pi pi-moon'" aria-hidden="true"></i>
   </button>
-  <button type="button" class="sign-out" (click)="signOut()">
-    <i class="pi pi-sign-out" aria-hidden="true"></i>
-    <span class="label">{{ t().shell.signOut }}</span>
-  </button>
+  @if (!demo) {
+    <button type="button" class="sign-out" (click)="signOut()">
+      <i class="pi pi-sign-out" aria-hidden="true"></i>
+      <span class="label">{{ t().shell.signOut }}</span>
+    </button>
+  }
 </div>
 
 <main id="conteudo" tabindex="-1" #content>

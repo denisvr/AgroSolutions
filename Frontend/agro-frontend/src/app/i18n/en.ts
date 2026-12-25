@@ -366,6 +366,22 @@ export const en: Messages = {
     createFailed: (message) => `We could not create the key. ${message}`,
     removeFailed: (message) => `We could not delete the key. ${message}`,
   },
+  demo: {
+    visitor: 'Demo',
+    label: 'Demonstration notice',
+    line: 'Just a demonstration: made-up data and no server behind it.',
+    link: 'See the real project on GitHub',
+    detailsTitle: 'What is not real here',
+    items: [
+      'The screens are the same as in the system. The answers come from an imitation that runs in your browser.',
+      'The three services, the RabbitMQ queue and the databases are not here. The full path of a reading only exists in the real system.',
+      'The readings and the weather forecast are made up. The alert rules are a simplified copy of the system’s.',
+      'What you change stays on this page only and is gone when you reload.',
+      'The map is the only part that uses the internet: it comes from OpenStreetMap.',
+    ],
+    forecastSource: 'made-up values',
+    sensorKeyHelp: 'The demonstration has no sensors: the key is fake and does not work.',
+  },
   rulesPage: {
     title: 'Alert rules',
     intro:

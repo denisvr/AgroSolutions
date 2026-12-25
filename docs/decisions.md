@@ -134,3 +134,9 @@ The main technical decisions, written in English from the original wiki, the cod
 - **Context:** the [load test](performance.md) showed that the API accepts 400 readings per second, but the engine evaluates about 100, because one consumer works in order.
 - **Decision:** keep it. The target is 100 readings per second, and the queue absorbs bursts above it. Splitting the queue by field is the known next step.
 - **Consequence:** above the limit, alerts are late, not lost.
+
+## 22. Publish a demonstration with an imitated back end
+
+- **Context:** seeing the app required Docker and several minutes. Hosting the three services, SQL Server and RabbitMQ would cost money, or depend on free plans that can stop at any time.
+- **Decision:** publish only the front end, on GitHub Pages. A separate build configuration answers the API calls from memory, with invented data. A notice on every page, which cannot be closed, says that it is only a demonstration and what is missing. The other builds contain none of this code.
+- **Consequence:** the page shows the screens, not the architecture. The alert rules exist a second time, in a simplified copy. A test compares it with answers recorded from the real engine, so changing the engine or its rules means recording them again.

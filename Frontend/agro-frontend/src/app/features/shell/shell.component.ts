@@ -17,6 +17,7 @@ import {
 import { filter, map } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
+import { DEMO } from '../../core/demo';
 import { LastField } from '../../core/last-field';
 import { OpenAlerts } from '../../core/open-alerts';
 import { t } from '../../i18n/i18n';
@@ -40,6 +41,7 @@ export class ShellComponent {
 
   protected readonly t = t;
   protected readonly user = this.auth.getUser();
+  protected readonly demo = !!inject(DEMO, { optional: true });
   protected readonly alertCount = this.openAlerts.count;
   private readonly url = toSignal(
     this.router.events.pipe(

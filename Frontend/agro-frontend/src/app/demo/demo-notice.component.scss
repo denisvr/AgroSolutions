@@ -1,0 +1,44 @@
+// Com o aviso, o app divide a altura: o aviso em cima, a tela no resto.
+app-root:has(> app-demo-notice) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+
+  > app-shell {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
+app-demo-notice {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  max-height: 50dvh;
+  overflow: auto;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--warning-soft);
+  color: var(--text);
+  font-size: 13px;
+
+  p {
+    font-weight: 600;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  details[open] {
+    width: 100%;
+  }
+
+  ul {
+    margin: 4px 0;
+    padding-left: 20px;
+  }
+}

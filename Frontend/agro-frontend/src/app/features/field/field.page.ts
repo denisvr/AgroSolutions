@@ -14,6 +14,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MenuModule } from 'primeng/menu';
 import { Observable, combineLatest, distinctUntilChanged, map, tap } from 'rxjs';
 
+import { DEMO } from '../../core/demo';
 import { LastField } from '../../core/last-field';
 import { OpenAlerts } from '../../core/open-alerts';
 import { alertText } from '../../i18n/alert-text';
@@ -96,6 +97,7 @@ export class FieldPage {
   private readonly openAlerts = inject(OpenAlerts);
   private readonly lastField = inject(LastField);
   private readonly confirmation = inject(ConfirmationService);
+  protected readonly demo = !!inject(DEMO, { optional: true });
 
   protected readonly farms = new Loader<FarmWithFieldsResponse[]>();
   protected readonly status = new Loader<{ value: FieldStatusResponse; at: Date }>();
@@ -213,11 +215,16 @@ export class FieldPage {
         { label: t().field.scenarios.heat, command: () => this.simulate('heat') },
         { label: t().field.scenarios.heavyrain, command: () => this.simulate('heavyrain') },
         { label: t().field.scenarios.disease, command: () => this.simulate('disease') },
-        {
-          label: t().field.scenarios.weather,
-          disabled: !this.current()?.position,
-          command: () => this.simulate('weather'),
-        },
+        // A demonstração não tem de onde tirar o clima real.
+        ...(this.demo
+          ? []
+          : [
+              {
+                label: t().field.scenarios.weather,
+                disabled: !this.current()?.position,
+                command: () => this.simulate('weather'),
+              },
+            ]),
       ],
     },
   ]);

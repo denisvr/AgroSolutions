@@ -1,6 +1,6 @@
 # Observability
 
-The APIs publish metrics and traces. Both can be seen locally; nothing is deployed today.
+The APIs publish metrics and traces. Both can be seen locally; no service is deployed today.
 
 ## Running it locally
 

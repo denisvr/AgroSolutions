@@ -1,6 +1,6 @@
 <section class="panel" aria-labelledby="sensor-key-title">
   <h2 id="sensor-key-title">{{ t().sensorKey.title }}</h2>
-  <p class="muted">{{ t().sensorKey.help }}</p>
+  <p class="muted">{{ demo ? t().demo.sensorKeyHelp : t().sensorKey.help }}</p>
 
   @if (status.error(); as message) {
     <div class="notice" role="alert">

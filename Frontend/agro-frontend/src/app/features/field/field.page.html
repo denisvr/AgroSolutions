@@ -345,7 +345,7 @@
 
       <section class="panel forecast">
         <h2>{{ t().field.forecast }}</h2>
-        <p class="muted small">{{ t().field.source('Open-Meteo') }}</p>
+        <p class="muted small">{{ t().field.source(demo ? t().demo.forecastSource : 'Open-Meteo') }}</p>
         @if (weather.error(); as message) {
           <div class="notice" role="alert">
             <span>{{ t().field.forecastFailed }} {{ message }}</span>

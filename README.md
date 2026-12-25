@@ -33,7 +33,15 @@
 </tr>
 </table>
 
-<div align="center"><sub>Version 2.0 running locally with simulated readings. The engine raised the alerts. More in the <a href="docs/product-tour.md">product tour</a>.</sub></div>
+<div align="center">
+
+**[Try the screens in your browser](https://denisvr.github.io/AgroSolutions/)** · no installation, no sign-in
+
+<sub>⚠️ Only a demonstration, to look at: the data is made up, and an imitation inside the page answers instead of the services.<br>The queue, the databases and the full path of a reading are <b>not</b> there. For the real system, <a href="#run">run it with one command</a>.</sub>
+
+</div>
+
+<div align="center"><sub>In the images, version 2.0 running locally with simulated readings. The engine raised the alerts. More in the <a href="docs/product-tour.md">product tour</a>.</sub></div>
 
 ## The challenge
 
@@ -229,6 +237,7 @@ This run can be followed end to end: PR 82 → commit [`44b713e`](https://github
 | Rule parameters in the database, behaviour in code | Thresholds change without a deployment | New rule types still need code |
 | Version 1: Container Apps for most services, Kubernetes for one | Low cost and effort, plus hands-on Kubernetes | Two deployment models to maintain |
 | Entra ID instead of custom login | No passwords stored | Real sign-in requires an Entra tenant; running locally uses a development-only sign-in |
+| Public demonstration with an imitated back end | Anyone can try the screens, at no cost | It shows nothing of the services, and a copy of the rules has to follow the engine |
 
 **[Read the decision records →](docs/decisions.md)**
 
@@ -269,11 +278,11 @@ cd Frontend/agro-frontend && npm ci && npm test -- --watch=false
 
 Three end-to-end tests drive the running system in a browser: a simulated drought until its alert is resolved, a farm and a field placed on the map, and the choice of language. See [Running locally](docs/running-locally.md#end-to-end-tests).
 
-[GitHub Actions](.github/workflows/ci.yml) builds and tests every service and the front end on each pull request and each push to `main`. It also starts the whole system with Docker Compose for a short smoke check and the end-to-end tests.
+[GitHub Actions](.github/workflows/ci.yml) builds and tests every service and the front end on each pull request and each push to `main`. It also starts the whole system with Docker Compose for a short smoke check and the end-to-end tests. [Another workflow](.github/workflows/demo.yml) tests and publishes the [demonstration page](docs/running-locally.md#the-demonstration-page).
 
 ## Status and what comes next
 
-The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**, except for a database password that was removed. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The code comments are in Portuguese.
+The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**, except for a database password that was removed. Version 2.0 is on `main`. The system itself is not deployed: only the [demonstration page](https://denisvr.github.io/AgroSolutions/) is public, and it has no services behind it. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The code comments are in Portuguese.
 
 Not verified yet in version 2.0: the English, Spanish and French texts by a native speaker, sign-in with a real Entra ID tenant, Apple Silicon, and a screen reader.
 
