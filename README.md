@@ -25,7 +25,15 @@
 
 </details>
 
-<div align="center"><sub>Version 2.0 running locally with simulated readings. The engine raised the alerts.</sub></div>
+<table>
+<tr>
+<td width="43%"><a href="docs/images/app-map.png"><img src="docs/images/app-map.png" alt="Map page: three fields need attention, each with its reason, and their places on the map"></a></td>
+<td width="43%"><a href="docs/images/app-alerts.png"><img src="docs/images/app-alerts.png" alt="Open alerts of every field, critical first, each with its reason and a button to resolve it"></a></td>
+<td width="14%"><a href="docs/images/app-phone.png"><img src="docs/images/app-phone.png" alt="The dashboard on a phone, in the dark theme"></a></td>
+</tr>
+</table>
+
+<div align="center"><sub>Version 2.0 running locally with simulated readings. The engine raised the alerts. More in the <a href="docs/product-tour.md">product tour</a>.</sub></div>
 
 ## The challenge
 
@@ -52,6 +60,7 @@ It had to use microservices, messaging, Kubernetes, observability and automated 
 ```mermaid
 flowchart LR
     farmer(["👩‍🌾 Farmer"]) --> web["Angular app"]
+    sensor(["📡 Sensor"]) -- "key of its field" --> ingest
 
     web --> farm
     web --> ingest
@@ -71,6 +80,41 @@ Around this core, **Microsoft Entra ID** signs users in, **Open-Meteo** supplies
 Sensor ingestion never waits for rule evaluation. Readings are stored, published as events and evaluated independently, so a traffic burst or an outage in Alerts does not stop data coming in.
 
 **[Explore the architecture →](docs/architecture.md)**
+
+### What happens when you simulate a drought
+
+There are no physical sensors, so the dashboard has a simulator. It is not a shortcut: the readings it creates take the same path as those of a real sensor, through the outbox, RabbitMQ and the rule engine.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor F as Farmer
+    participant W as Dashboard
+    participant I as Sensor Ingestion
+    participant Q as RabbitMQ
+    participant A as Alerts + rule engine
+
+    F->>W: Simulate sensor, Drought
+    W->>I: POST /api/simulate/burst
+    I->>I: Delete the readings of the field and write a "cleared" event, in one commit
+    loop Each simulated reading, from the past until now
+        I->>I: Save the reading and its event in one commit
+    end
+    I-->>W: 202 Accepted
+    par In the background, already during the loop
+        I->>Q: Publish the events of the outbox, in order
+        Q-->>I: Confirm
+        Q->>A: "Cleared": delete the old readings, state and alerts
+        Q->>A: Each reading: save it and evaluate the rules
+        A->>A: Moisture below the limit of the crop for 24 h: open the alert
+    and After 1, 3, 6 and 10 seconds
+        W->>A: Load the state, charts and alerts
+        A-->>W: The field needs attention, and why
+    end
+    W-->>F: Warning, with its reason
+```
+
+A month of readings is evaluated in seconds because the rules use the time each value was **measured**, not the clock. **[See the path of one reading →](docs/alert-engine.md#from-reading-to-alert)** · **[See what happens when a message fails →](docs/architecture.md#when-a-message-fails)**
 
 ## Version 1.0 and version 2.0
 
@@ -93,10 +137,10 @@ Both live in this history: the [`hackathon-final`](../../tree/hackathon-final) t
 
 | Non-blank lines | Version 1 | Version 2.0 |
 |---|---:|---:|
-| C# | 5,013 | 5,269 |
+| C# | 5,013 | 5,274 |
 | Front end | 6,277 | 8,527 |
-| YAML | 2,880 | 351 |
-| Tests, C# and front end | 1,101 | 8,025 |
+| YAML | 2,880 | 364 |
+| Tests, C# and front end | 1,101 | 8,079 |
 
 <div align="center"><sub>Same filter for both. The front end of version 2.0 includes 1,835 lines of texts in four languages. Not counted: EF Core migrations and, in version 2.0, 1,634 lines of API types generated from the OpenAPI documents. Removing the Users service and the pipelines of the old Azure environment explains most of the drop in YAML.</sub></div>
 
@@ -131,7 +175,7 @@ Version 2.0 removes the Users service. It only recorded a login history that not
 
 ## What I would point out in a code review
 
-**1. No reading is saved without its event.** The reading and its outbox message share one database commit; a background worker publishes them afterwards and waits for the broker to confirm. Delivery is at least once, so Alerts ignores a reading it has already processed, and a message that keeps failing goes to a dead-letter queue.
+**1. No reading is saved without its event.** The reading and its outbox message share one database commit; a background worker publishes them afterwards and waits for the broker to confirm. Delivery is at least once, so Alerts ignores a reading it has already processed, and a message that keeps failing goes to a dead-letter queue. Repeating the tests on CI showed that the RabbitMQ client sometimes reports a refused message as confirmed, which would lose it; [`PublishConfirms`](Shared/FIAP.AgroSolutions.Messaging/PublishConfirms.cs) closes that gap.
 [`ReadingService`](SensorIngestion/src/FIAP.AgroSolutions.SensorIngestion.Application/Services/ReadingService.cs) · [`OutboxPublisher`](Shared/FIAP.AgroSolutions.Messaging/Outbox/OutboxPublisher.cs) · [`QueueConsumer`](Shared/FIAP.AgroSolutions.Messaging/QueueConsumer.cs) · [`Tests with a real RabbitMQ`](Shared/FIAP.AgroSolutions.Messaging.Tests)
 
 **2. The rule engine understands time.** "Below the limit of this crop for 24 hours" needs memory, not just a comparison. The engine keeps a state per field and rule, tracks when a condition started, avoids repeating active alerts and closes them once the value is safely back. Drought limits by crop come from [FAO-56](docs/alert-engine.md#drought-limit-by-crop), and each alert says why it was raised.
@@ -224,9 +268,9 @@ dotnet test Alerts/FIAP.AgroSolutions.Alerts.slnx
 cd Frontend/agro-frontend && npm ci && npm test -- --watch=false
 ```
 
-One end-to-end test drives the running system in a browser, from a simulated drought to the resolved alert. See [Running locally](docs/running-locally.md#end-to-end-test).
+Three end-to-end tests drive the running system in a browser: a simulated drought until its alert is resolved, a farm and a field placed on the map, and the choice of language. See [Running locally](docs/running-locally.md#end-to-end-tests).
 
-[GitHub Actions](.github/workflows/ci.yml) is set up to build and test every service and the front end on each pull request, and to start the whole system with Docker Compose for a short smoke check and the end-to-end test.
+[GitHub Actions](.github/workflows/ci.yml) builds and tests every service and the front end on each pull request and each push to `main`. It also starts the whole system with Docker Compose for a short smoke check and the end-to-end tests.
 
 ## Status and what comes next
 

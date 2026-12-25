@@ -4,6 +4,8 @@ The pages of the application. The screenshots show version 2.0 in English, with 
 
 The front end was rewritten for version 2.0 around the question a farmer has when opening it: which field needs me now, and why? Every page has a light and a dark theme, works on a phone, and refreshes by itself while it is visible.
 
+<img src="images/app-phone.png" alt="The dashboard on a phone, in the dark theme: selectors, simulation, a critical state with its reason, and the soil moisture" width="260">
+
 The app speaks Portuguese, English, Spanish and French. It opens in the language of the browser, or in English when that is another one, and the selector in the menu and on the sign-in page changes it at once, with dates and numbers. The names of farms and fields stay as they were typed. Alerts opened before this feature, and the details some errors bring from the API, exist only in Portuguese; in the other languages, an error is explained by its status.
 
 There are no physical sensors. For the weather history simulation, the temperature and rainfall are **real hourly history from Open-Meteo** for the coordinates of the field, with slight noise added. Soil moisture is estimated from them: rain adds water, heat evaporates it.
@@ -77,7 +79,7 @@ Each rule as a sentence: when it opens an alert and when it closes it. The sente
 | `disease` | Warm and moist conditions that favour disease |
 | `normal` | Healthy baseline |
 
-The dashboard offers `normal`, `drought`, `heat`, `heavyrain`, `disease` and weather history (30 days); the others are available through the [API](running-locally.md#calling-an-api). Each simulation replaces the readings and alerts of the field, so scenarios do not mix. Readings are processed in the background: the page refreshes a few times and then asks you to use its refresh button if some are still missing. Weather history with a step above one hour gives each reading the rain of the hours skipped. Simulated readings then follow the same path as real ones: storage, outbox, RabbitMQ and rule engine. An alert only appears if the simulated period is long enough for its rule.
+The dashboard offers `normal`, `drought`, `heat`, `heavyrain`, `disease` and weather history (30 days); the others are available through the [API](running-locally.md#calling-an-api). Each simulation replaces the readings and alerts of the field, so scenarios do not mix. Readings are processed in the background: the page refreshes a few times and then asks you to use its refresh button if some are still missing. Weather history with a step above one hour gives each reading the rain of the hours skipped. Simulated readings then follow the same path as real ones: storage, outbox, RabbitMQ and rule engine ([diagram](../README.md#what-happens-when-you-simulate-a-drought)). An alert only appears if the simulated period is long enough for its rule.
 
 ## Video guide
 

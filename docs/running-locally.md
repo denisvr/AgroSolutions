@@ -112,7 +112,7 @@ Containers created before the volume existed hold their databases inside them, s
 
 After changing code, run `docker compose up --build` again.
 
-## End-to-end test
+## End-to-end tests
 
 With the system up, in another terminal (Node.js 24):
 
@@ -122,7 +122,7 @@ npm ci
 npm run e2e
 ```
 
-It downloads no browser: it uses the installed Google Chrome. Without Chrome, set `E2E_CHANNEL=msedge` to use Microsoft Edge (in PowerShell, `$env:E2E_CHANNEL = 'msedge'`). The test signs in as Ana, simulates a drought on the field `Talhão 01 - Soja`, resolves the alert and checks that Bruno cannot see the field. It replaces the readings and alerts of that field.
+It downloads no browser: it uses the installed Google Chrome. Without Chrome, set `E2E_CHANNEL=msedge` to use Microsoft Edge (in PowerShell, `$env:E2E_CHANNEL = 'msedge'`). There are three tests. The first signs in as Ana, simulates a drought on the field `Talhão 01 - Soja`, resolves the alert and checks that Bruno cannot see the field; it replaces the readings and alerts of that field. The second creates a farm and a field on the map and deletes the farm. The third changes the language.
 
 On failure, `npx playwright show-report e2e/playwright-report` opens the report.
 

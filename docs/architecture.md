@@ -9,7 +9,7 @@ The services described here are the current ones. Version 1, delivered for the h
 | Farmer sign-in | Microsoft Entra ID |
 | Farms and fields with their crop | Farm API and management pages |
 | Ingest soil moisture, temperature and rainfall | Sensor Ingestion API, plus a simulator |
-| Historical charts and a status per field | Angular map and field pages (a dashboard in version 1) |
+| Historical charts and a status per field | A dashboard per field and a map of all of them |
 | Alerts, such as moisture below 30% for 24 hours | [Rule engine](alert-engine.md) in the Alerts service |
 | Microservices | Three services, split by business capability (four in version 1) |
 | Messaging | RabbitMQ with a transactional outbox |
@@ -164,6 +164,26 @@ Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns 
 - **Tracing:** the outbox row keeps the trace of the change, and the message carries it in the `traceparent` header. See [Observability](observability.md#traces-from-a-reading-to-its-alert).
 - **Dead letters:** Prometheus [raises an alert](observability.md#dead-letters) while any dead-letter queue has messages. After the cause is fixed, a command of the API images, `redeliver <queue>`, sends them back. It is a command and not an endpoint because there is no administrator role. A message is removed from the dead-letter queue only after RabbitMQ confirms the copy.
 - **Broker offline:** the services start and keep answering, and reconnect by themselves. Their health checks do not include RabbitMQ.
+
+### When a message fails
+
+No copy of a message is discarded before the next place has confirmed that it has it.
+
+```mermaid
+flowchart TB
+    db[("Outbox<br/>saved with the data")] --> pub["Publish"]
+    pub -- "broker offline, message refused<br/>or no queue received it" --> db
+    pub -- "confirmed" --> q[["Queue"]]
+    q --> proc{"Processed?"}
+    proc -- "yes" --> ack(["Acknowledged"])
+    proc -- "no: wait 1, 5 and 15 s,<br/>4 attempts in all" --> proc
+    proc -- "still failing,<br/>or cannot be read" --> dead[["Dead-letter queue<br/>with the error"]]
+    dead --> alert["Alert in Prometheus<br/>after 1 minute"]
+    alert --> fix["Someone fixes the cause"]
+    fix -- "redeliver command" --> q
+```
+
+While a message waits between attempts, the consumer already holds up to 10 of the queue. If the service stops, the messages not acknowledged return to the queue.
 
 ## Security
 
