@@ -158,7 +158,7 @@ Sensor Ingestion and Alerts also keep a copy of which fields exist and who owns 
 | Sensor Ingestion | Alerts | Queue `sensor.readings` |
 | Farm | Sensor Ingestion, Alerts | Exchange `farm.fields`, with one queue per service |
 
-- **Publishing:** an event is marked as processed only after RabbitMQ confirms it. While the broker is offline, events wait in the outbox.
+- **Publishing:** an event is marked as processed only after RabbitMQ confirms it. A refusal by the broker counts as a failure. While the broker is offline, events wait in the outbox.
 - **Consuming:** a message that fails is tried 4 times in about 20 seconds. Then it moves to the dead-letter queue, named after the original with `.dead`, with the error in the `x-error` header. A message that cannot be read goes there directly.
 - **Repeated messages:** delivery is at least once. Alerts ignores a reading it already has, and field events are safe to repeat. A simulation clears a field with an event that carries its time (`clearedAtUtc`); Alerts ignores it if it already has a reading received at or after that time. A deletion wins in any order; for the crop the last event wins, so it depends on the order of delivery.
 - **Tracing:** the outbox row keeps the trace of the change, and the message carries it in the `traceparent` header. See [Observability](observability.md#traces-from-a-reading-to-its-alert).
