@@ -129,6 +129,8 @@ nav {
 
 main {
   grid-area: main;
+  // Os textos só para leitores de tela são absolutos: assim rolam com o conteúdo, não com a página.
+  position: relative;
   min-height: 0;
   overflow: auto;
 
