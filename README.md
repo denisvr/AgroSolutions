@@ -245,3 +245,7 @@ I'm **Denis Silva**, a .NET developer with 12 years of experience.
 This was submitted by a team of four. I designed the architecture and wrote nearly all of the code in this repository: 84 of the 85 non-merge commits are mine. The history came from Azure DevOps, so you can follow how it was built. Only that password and personal data were removed from it, which changed the commit IDs.
 
 [LinkedIn](https://www.linkedin.com/in/denisvr01) · [GitHub](https://github.com/denisvr) · [Docker Hub](https://hub.docker.com/u/denisvr)
+
+## License
+
+[MIT](LICENSE)

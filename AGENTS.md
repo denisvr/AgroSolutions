@@ -104,7 +104,6 @@ The development sign-in is compiled only in Debug. To also check the Release beh
 - GitHub Actions runs because the repository is public. If it becomes private again, account billing blocks every job.
 - Build the solutions one after the other. Tests can then run in parallel with `--no-build`.
 - `npm install` drops two `@emnapi/*` entries from the lock file. Keep them, or `npm ci` fails on Node 24.
-- `RedeliveryTests.A_message_that_fails_again_returns_to_the_dead_queue_and_the_command_ends` failed once, on 24 December 2026, with every suite running in parallel. It passed in the next 11 runs, 9 of them under load. The cause is unknown: if it fails again, keep the message.
 - `docker compose up --wait` returns before the APIs are ready; allow a few seconds.
 - Preserve the line endings and BOM of existing files.
 - On the owner's machine, containers named `supabase_*` belong to another project. Do not stop Docker or prune.
