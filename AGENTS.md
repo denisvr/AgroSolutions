@@ -96,12 +96,12 @@ The development sign-in is compiled only in Debug. To also check the Release beh
   - **Claude Opus 5.6** plans, reviews and tests in the browser.
   - **Claude Sonnet 5.6** implements, as a subagent.
   - **Codex Sol** (`gpt-6.2-sol`) reviews the diff independently, read-only, when the Codex CLI is available. If it is not, say so. Opus checks each finding before acting on it.
-- Ask before making the repository public, creating paid resources or touching accounts. Never move the `hackathon-final` tag, and never add the course material in `../docs`.
+- The repository is public: everything pushed is visible at once. Ask before creating paid resources or touching accounts. Never move the `hackathon-final` tag, and never add the course material in `../docs`.
 - Decided: keep three microservices without Users, Angular with PrimeNG, Leaflet with OpenStreetMap. Out of scope: Kubernetes or infrastructure as code without a real environment, API gateway, MediatR, MassTransit, Aspire, and AI or a DSL in the rule engine.
 
 ## Traps
 
-- GitHub Actions does not start any job because of account billing, which only the owner can fix. Until then, run every test locally.
+- GitHub Actions runs because the repository is public. If it becomes private again, account billing blocks every job.
 - Build the solutions one after the other. Tests can then run in parallel with `--no-build`.
 - `npm install` drops two `@emnapi/*` entries from the lock file. Keep them, or `npm ci` fails on Node 24.
 - `RedeliveryTests.A_message_that_fails_again_returns_to_the_dead_queue_and_the_command_ends` failed once, on 24 December 2026, with every suite running in parallel. It passed in the next 11 runs, 9 of them under load. The cause is unknown: if it fails again, keep the message.

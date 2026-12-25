@@ -27,4 +27,4 @@ The password in `compose.yaml` is for a local database that is not reachable fro
 
 ## Automation
 
-[Dependabot](.github/dependabot.yml) is set to propose updates once a month, and [CodeQL](.github/workflows/codeql.yml) to analyse the C#, the TypeScript and the workflows once the repository is public.
+[Dependabot](.github/dependabot.yml) proposes minor and patch updates once a month; major versions are decided by hand. [CodeQL](.github/workflows/codeql.yml) analyses the C#, the TypeScript and the workflows on each push and pull request.

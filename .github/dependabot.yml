@@ -1,22 +1,35 @@
-# Monthly and grouped: one pull request per ecosystem for the small updates.
+# Monthly and grouped: one pull request per ecosystem for the small updates. A major version is a
+# decision, made by hand: it can bring breaking changes, or a new licence, as FluentAssertions 8 did.
 version: 2
 updates:
   - package-ecosystem: nuget
     directories: ["/Farm/**", "/SensorIngestion/**", "/Alerts/**", "/Shared/**"]
     schedule: { interval: monthly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       dotnet: { update-types: [minor, patch] }
 
   - package-ecosystem: npm
     directory: /Frontend/agro-frontend
     schedule: { interval: monthly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       frontend: { update-types: [minor, patch] }
 
   - package-ecosystem: docker
     directories: ["/Farm/**", "/SensorIngestion/**", "/Alerts/**", "/Frontend/agro-frontend", "/Observability/Prometheus"]
     schedule: { interval: monthly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

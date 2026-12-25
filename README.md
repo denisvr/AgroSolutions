@@ -4,6 +4,7 @@
 
 **An event-driven smart-farming platform that turns field sensor readings into actionable alerts.**
 
+[![CI](https://github.com/denisvr/AgroSolutions/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/denisvr/AgroSolutions/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-event--driven-FF6600?logo=rabbitmq&logoColor=white)
@@ -231,7 +232,7 @@ One end-to-end test drives the running system in a browser, from a simulated dro
 
 The [`hackathon-final`](../../tree/hackathon-final) tag marks the code **as delivered**, except for a database password that was removed. Version 2.0 is on `main`. The Azure environment is no longer online, so the screenshots of version 1 come from the recorded demo. The code comments are in Portuguese.
 
-Not verified yet in version 2.0: the English, Spanish and French texts by a native speaker, sign-in with a real Entra ID tenant, Apple Silicon, a screen reader, and the workflow on GitHub Actions, which has not run. The tests were run locally.
+Not verified yet in version 2.0: the English, Spanish and French texts by a native speaker, sign-in with a real Entra ID tenant, Apple Silicon, and a screen reader.
 
 What to expect about security is in [SECURITY.md](SECURITY.md).
 
