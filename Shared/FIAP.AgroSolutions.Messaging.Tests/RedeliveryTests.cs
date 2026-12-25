@@ -92,6 +92,11 @@ public sealed class RedeliveryTests(DeliveryTests.RunningBroker broker)
     {
         await base.InitializeAsync();
         Broker.DeleteQueues();
+
+        // Empty, but there: a test may count the dead letters before the consumer declares the queue.
+        using var connection = Broker.Connect();
+        using var channel = connection.CreateModel();
+        channel.QueueDeclare(Dead, durable: true, exclusive: false, autoDelete: false);
     }
 
     private RabbitMqOptions Options => new() { HostName = "127.0.0.1", Port = Broker.Port };
